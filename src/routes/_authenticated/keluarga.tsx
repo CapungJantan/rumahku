@@ -1,16 +1,618 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Empty, Header, Screen, TabBar } from "@/components/app/ui";
+import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useState, useMemo } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { homeQuery } from "@/lib/home.functions";
+import { rp, relDay } from "@/lib/format";
+import {
+  Avatar,
+  Badge,
+  Btn,
+  Card,
+  Chip,
+  Field,
+  Header,
+  Screen,
+  SectionTitle,
+  Sheet,
+  TabBar,
+  TextInput,
+  Select,
+} from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/keluarga")({
-  head: () => ({ meta: [{ title: "Keluarga · Rumahku" }, { name: "description", content: "Keluarga keluarga di Rumahku." }, { property: "og:title", content: "Keluarga · Rumahku" }, { property: "og:description", content: "Keluarga keluarga di Rumahku." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
-  component: Page,
+  head: () => ({
+    meta: [
+      { title: "Keluarga · Rumahku" },
+      { name: "description", content: "Profil anggota keluarga, struktur silsilah, permohonan wishlist, dan jurnal cerita keluarga." },
+      { property: "og:title", content: "Keluarga · Rumahku" },
+      { property: "og:description", content: "Profil anggota keluarga, struktur silsilah, permohonan wishlist, dan jurnal cerita keluarga." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(homeQuery()),
+  component: KeluargaPage,
 });
 
-function Page() {
+function KeluargaPage() {
+  const qc = useQueryClient();
+  const { data } = useSuspenseQuery(homeQuery());
+
+  // Tab aktif
+  const [activeTab, setActiveTab] = useState<"anggota" | "requests" | "jurnal">("anggota");
+
+  // Sheet states
+  const [sheetMode, setSheetMode] = useState<"none" | "member" | "request" | "journal">("none");
+  const [busy, setBusy] = useState(false);
+
+  // Form Tambah Anggota
+  const [mName, setMName] = useState("");
+  const [mRelation, setMRelation] = useState("Anak");
+  const [mRole, setMRole] = useState<"parent" | "child">("child");
+  const [mBirthYear, setMBirthYear] = useState("");
+  const [mIsPet, setMIsPet] = useState(false);
+
+  // Form Tambah Permintaan / Wishlist
+  const [reqTitle, setReqTitle] = useState("");
+  const [reqCategory, setReqCategory] = useState("Kebutuhan Sekolah");
+  const [reqAmount, setReqAmount] = useState("");
+  const [reqReason, setReqReason] = useState("");
+
+  // Form Tulis Jurnal
+  const [journalBody, setJournalBody] = useState("");
+  const [journalVisibility, setJournalVisibility] = useState<"Keluarga" | "Pribadi">("Keluarga");
+
+  if (!data) return null;
+  const { family, members, requests, tasks, me } = data;
+
+  const isParent = me.role === "parent" || me.is_head;
+
+  // Query data Jurnal Keluarga
+  const { data: journals = [] } = useQuery({
+    queryKey: ["journals", family.id],
+    queryFn: async () => {
+      const { data: res, error } = await supabase
+        .from("journals")
+        .select("*")
+        .eq("family_id", family.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return res ?? [];
+    },
+  });
+
+  // Hitung XP akumulasi per anggota dari tugas selesai
+  const memberXPMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const t of tasks) {
+      if (t.status === "done" && t.assignee_id) {
+        map[t.assignee_id] = (map[t.assignee_id] || 0) + (t.xp || 5);
+      }
+    }
+    return map;
+  }, [tasks]);
+
+  // Klasifikasi anggota keluarga
+  const parents = useMemo(() => members.filter((m) => m.role === "parent" || m.is_head), [members]);
+  const children = useMemo(() => members.filter((m) => m.role === "child" && !m.is_pet), [members]);
+  const others = useMemo(() => members.filter((m) => m.is_pet || (m.role !== "parent" && m.role !== "child")), [members]);
+
+  // Salin Kode Undangan
+  function handleCopyInviteCode() {
+    navigator.clipboard.writeText(family.invite_code);
+    toast.success(`Kode undangan ${family.invite_code} berhasil disalin!`);
+  }
+
+  // Simpan Anggota Baru
+  async function handleAddMember(e: React.FormEvent) {
+    e.preventDefault();
+    if (!mName.trim()) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("family_members").insert({
+        family_id: family.id,
+        name: mName.trim(),
+        relation: mRelation,
+        role: mRole,
+        birth_year: mBirthYear ? Number(mBirthYear) : null,
+        is_pet: mIsPet,
+        is_head: false,
+      });
+      if (error) throw error;
+      toast.success("Anggota keluarga baru berhasil didaftarkan!");
+      setMName("");
+      setMBirthYear("");
+      setSheetMode("none");
+      qc.invalidateQueries({ queryKey: ["beranda"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal menambah anggota keluarga.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Simpan Permintaan Baru
+  async function handleCreateRequest(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reqTitle.trim()) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("requests").insert({
+        family_id: family.id,
+        member_id: me.id,
+        title: reqTitle.trim(),
+        category: reqCategory,
+        amount: Number(reqAmount.replace(/\D/g, "") || 0),
+        reason: reqReason.trim(),
+        status: "pending",
+      });
+      if (error) throw error;
+      toast.success("Permintaan wishlist berhasil dikirim!");
+      setReqTitle("");
+      setReqAmount("");
+      setReqReason("");
+      setSheetMode("none");
+      qc.invalidateQueries({ queryKey: ["beranda"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal membuat permintaan.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Update Status Permintaan (Khusus Orang Tua)
+  async function handleUpdateRequest(reqId: string, status: "approved" | "rejected") {
+    try {
+      const { error } = await supabase
+        .from("requests")
+        .update({ status, decided_by: me.name })
+        .eq("id", reqId);
+      if (error) throw error;
+      toast.success(status === "approved" ? "Permintaan disetujui!" : "Permintaan ditolak.");
+      qc.invalidateQueries({ queryKey: ["beranda"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal memproses permintaan.");
+    }
+  }
+
+  // Simpan Catatan Jurnal
+  async function handleCreateJournal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!journalBody.trim()) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("journals").insert({
+        family_id: family.id,
+        member_id: me.id,
+        body: journalBody.trim(),
+        visibility: journalVisibility,
+      });
+      if (error) throw error;
+      toast.success("Cerita jurnal keluarga berhasil diposting!");
+      setJournalBody("");
+      setSheetMode("none");
+      qc.invalidateQueries({ queryKey: ["journals", family.id] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal menyimpan jurnal.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="min-h-screen mx-auto max-w-[440px]">
+    <div className="min-h-screen mx-auto max-w-[440px] pb-24">
       <Header title="Keluarga" />
-      <Screen><Empty title="Keluarga belum tersedia" text="Halaman ini sedang dibangun." /></Screen>
+
+      <Screen className="space-y-4 pt-2">
+        {/* Banner Kartu Profil Keluarga */}
+        <Card className="bg-sand/40 border border-line p-4 space-y-3 shadow-float">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted">Keluarga</span>
+              <h2 className="text-[20px] font-bold text-ink font-display">{family.name}</h2>
+              <p className="text-[12px] text-muted mt-0.5">
+                {members.length} Anggota terdaftar
+              </p>
+            </div>
+            <div className="w-12 h-12 rounded-2xl bg-terra/10 flex items-center justify-center text-terra text-2xl">
+              🏡
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-line/60 flex items-center justify-between">
+            <div className="text-[12px]">
+              <span className="text-muted block text-[10px]">Kode Undangan</span>
+              <span className="font-mono font-bold tracking-widest text-terra text-[14px]">
+                {family.invite_code}
+              </span>
+            </div>
+            <button
+              onClick={handleCopyInviteCode}
+              className="text-[11px] font-semibold bg-surface border border-line px-3 py-1.5 rounded-full hover:bg-sand/60 text-ink active:scale-95 transition-transform"
+            >
+              📋 Salin Kode
+            </button>
+          </div>
+        </Card>
+
+        {/* Tab Navigasi Halaman */}
+        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <Chip active={activeTab === "anggota"} onClick={() => setActiveTab("anggota")}>
+            Anggota ({members.length})
+          </Chip>
+          <Chip active={activeTab === "requests"} onClick={() => setActiveTab("requests")}>
+            Wishlist & Permintaan ({requests.length})
+          </Chip>
+          <Chip active={activeTab === "jurnal"} onClick={() => setActiveTab("jurnal")}>
+            Jurnal Cerita ({journals.length})
+          </Chip>
+        </div>
+
+        {/* TAB 1: ANGGOTA & SILSILAH */}
+        {activeTab === "anggota" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <SectionTitle>Struktur Anggota</SectionTitle>
+              {isParent && (
+                <button
+                  onClick={() => setSheetMode("member")}
+                  className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
+                >
+                  + Tambah Anggota
+                </button>
+              )}
+            </div>
+
+            {/* Orang Tua / Kepala Keluarga */}
+            <div className="space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">
+                Orang Tua & Kepala Keluarga
+              </span>
+              <div className="grid grid-cols-1 gap-2">
+                {parents.map((m) => (
+                  <Card key={m.id} className="p-3.5 bg-surface border border-line flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Avatar name={m.name} size="md" />
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-[14px] text-ink">{m.name}</span>
+                          {m.is_head && <Badge tone="terra">Kepala Keluarga</Badge>}
+                        </div>
+                        <span className="text-[12px] text-muted block mt-0.5">
+                          {m.relation} {m.birth_year ? `· Thn ${m.birth_year}` : ""}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[11px] font-bold text-sage block">
+                        ⭐ {memberXPMap[m.id] || 0} XP
+                      </span>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+
+            {/* Anak & Generasi Penerus */}
+            <div className="space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">
+                Anak
+              </span>
+              <div className="grid grid-cols-1 gap-2">
+                {children.map((m) => (
+                  <Card key={m.id} className="p-3.5 bg-surface border border-line flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Avatar name={m.name} size="md" />
+                      <div>
+                        <span className="font-semibold text-[14px] text-ink">{m.name}</span>
+                        <span className="text-[12px] text-muted block mt-0.5">
+                          {m.relation} {m.birth_year ? `· Thn ${m.birth_year}` : ""}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[11px] font-bold text-sage block">
+                        ⭐ {memberXPMap[m.id] || 0} XP
+                      </span>
+                    </div>
+                  </Card>
+                ))}
+                {children.length === 0 && (
+                  <Card className="p-4 text-center text-muted text-[12px] bg-surface/50 border border-line">
+                    Belum ada anak yang didaftarkan.
+                  </Card>
+                )}
+              </div>
+            </div>
+
+            {/* Peliharaan atau Anggota Lainnya */}
+            {others.length > 0 && (
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">
+                  Peliharaan & Lainnya
+                </span>
+                <div className="grid grid-cols-1 gap-2">
+                  {others.map((m) => (
+                    <Card key={m.id} className="p-3 bg-surface border border-line flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-2xl">🐾</span>
+                        <div>
+                          <span className="font-semibold text-[14px] text-ink">{m.name}</span>
+                          <span className="text-[12px] text-muted block">{m.relation}</span>
+                        </div>
+                      </div>
+                      <Badge tone="muted">Peliharaan</Badge>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: PERMINTAAN & WISHLIST */}
+        {activeTab === "requests" && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <SectionTitle>Permintaan Kebutuhan</SectionTitle>
+              <button
+                onClick={() => setSheetMode("request")}
+                className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
+              >
+                + Buat Permintaan
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {requests.map((r) => {
+                const requester = members.find((m) => m.id === r.member_id);
+                const isPending = r.status === "pending";
+                return (
+                  <Card key={r.id} className="p-3.5 bg-surface border border-line space-y-2">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[14px] font-semibold text-ink">{r.title}</span>
+                          <Badge
+                            tone={
+                              r.status === "approved"
+                                ? "sage"
+                                : r.status === "rejected"
+                                ? "ink"
+                                : "terra"
+                            }
+                          >
+                            {r.status === "pending"
+                              ? "Menunggu"
+                              : r.status === "approved"
+                              ? "Disetujui"
+                              : "Ditolak"}
+                          </Badge>
+                        </div>
+                        <span className="text-[11px] text-muted block mt-0.5">
+                          Dari: {requester?.name || "Anggota"} · {r.category}
+                        </span>
+                      </div>
+                      <span className="font-bold text-[14px] text-terra">{rp(r.amount)}</span>
+                    </div>
+
+                    {r.reason && (
+                      <p className="text-[12px] text-ink/80 bg-sand/30 p-2 rounded-xl">
+                        "{r.reason}"
+                      </p>
+                    )}
+
+                    {isParent && isPending && (
+                      <div className="pt-2 border-t border-line flex justify-end gap-2">
+                        <button
+                          onClick={() => handleUpdateRequest(r.id, "rejected")}
+                          className="text-[11px] font-medium text-muted hover:text-ink px-3 py-1"
+                        >
+                          Tolak
+                        </button>
+                        <button
+                          onClick={() => handleUpdateRequest(r.id, "approved")}
+                          className="text-[11px] font-semibold text-white bg-sage px-3.5 py-1 rounded-full shadow-sm"
+                        >
+                          Setujui
+                        </button>
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+
+              {requests.length === 0 && (
+                <Card className="p-8 text-center text-muted text-[13px] bg-surface/60 border border-line">
+                  Belum ada permintaan wishlist dari anggota keluarga.
+                </Card>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: JURNAL CERITA KELUARGA */}
+        {activeTab === "jurnal" && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <SectionTitle>Catatan & Momen Keluarga</SectionTitle>
+              <button
+                onClick={() => setSheetMode("journal")}
+                className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
+              >
+                + Tulis Cerita
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {journals.map((j) => {
+                const author = members.find((m) => m.id === j.member_id);
+                return (
+                  <Card key={j.id} className="p-4 bg-surface border border-line space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Avatar name={author?.name} size="sm" />
+                        <div>
+                          <span className="font-semibold text-[13px] text-ink">
+                            {author?.name || "Anggota"}
+                          </span>
+                          <span className="text-[11px] text-muted block">
+                            {relDay(j.created_at.slice(0, 10))}
+                          </span>
+                        </div>
+                      </div>
+                      <Badge tone={j.visibility === "Keluarga" ? "sand" : "ink"}>
+                        {j.visibility}
+                      </Badge>
+                    </div>
+
+                    <p className="text-[13px] text-ink leading-relaxed whitespace-pre-wrap">
+                      {j.body}
+                    </p>
+                  </Card>
+                );
+              })}
+
+              {journals.length === 0 && (
+                <Card className="p-8 text-center text-muted text-[13px] bg-surface/60 border border-line">
+                  Belum ada jurnal keluarga. Bagikan momen atau pesan indah untuk keluarga hari ini!
+                </Card>
+              )}
+            </div>
+          </div>
+        )}
+      </Screen>
+
+      {/* Sheet Tambah Anggota */}
+      <Sheet open={sheetMode === "member"} onClose={() => setSheetMode("none")} title="Tambah Anggota Keluarga">
+        <form onSubmit={handleAddMember} className="space-y-4">
+          <Field label="Nama Lengkap">
+            <TextInput
+              required
+              placeholder="Contoh: Budi, Sarah"
+              value={mName}
+              onChange={(e) => setMName(e.target.value)}
+            />
+          </Field>
+
+          <Field label="Hubungan / Relasi">
+            <TextInput
+              required
+              placeholder="Contoh: Pasangan, Anak Pertama, Nenek"
+              value={mRelation}
+              onChange={(e) => setMRelation(e.target.value)}
+            />
+          </Field>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Peran">
+              <Select value={mRole} onChange={(e) => setMRole(e.target.value as any)}>
+                <option value="child">Anak / Anggota</option>
+                <option value="parent">Orang Tua / Wali</option>
+              </Select>
+            </Field>
+
+            <Field label="Tahun Kelahiran">
+              <TextInput
+                type="number"
+                placeholder="Contoh: 2012"
+                value={mBirthYear}
+                onChange={(e) => setMBirthYear(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <label className="flex items-center gap-2 cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              checked={mIsPet}
+              onChange={(e) => setMIsPet(e.target.checked)}
+              className="rounded border-line text-terra focus:ring-terra"
+            />
+            <span className="text-[13px] text-ink">Ini adalah hewan peliharaan keluarga</span>
+          </label>
+
+          <Btn type="submit" disabled={busy} className="w-full">
+            {busy ? "Menyimpan…" : "Daftarkan Anggota"}
+          </Btn>
+        </form>
+      </Sheet>
+
+      {/* Sheet Buat Permintaan Wishlist */}
+      <Sheet open={sheetMode === "request"} onClose={() => setSheetMode("none")} title="Ajukan Permintaan / Wishlist">
+        <form onSubmit={handleCreateRequest} className="space-y-4">
+          <Field label="Nama Barang / Kebutuhan">
+            <TextInput
+              required
+              placeholder="Contoh: Buku Pelajaran Baru, Sepatu Olahraga"
+              value={reqTitle}
+              onChange={(e) => setReqTitle(e.target.value)}
+            />
+          </Field>
+
+          <Field label="Kategori">
+            <Select value={reqCategory} onChange={(e) => setReqCategory(e.target.value)}>
+              <option value="Kebutuhan Sekolah">Kebutuhan Sekolah</option>
+              <option value="Kebutuhan Pribadi">Kebutuhan Pribadi</option>
+              <option value="Hobi & Hiburan">Hobi & Hiburan</option>
+              <option value="Kesehatan">Kesehatan</option>
+              <option value="Lainnya">Lainnya</option>
+            </Select>
+          </Field>
+
+          <Field label="Perkiraan Biaya (Rp)">
+            <TextInput
+              required
+              type="number"
+              placeholder="0"
+              value={reqAmount}
+              onChange={(e) => setReqAmount(e.target.value)}
+            />
+          </Field>
+
+          <Field label="Alasan / Catatan">
+            <TextInput
+              placeholder="Contoh: Untuk ujian semester depan"
+              value={reqReason}
+              onChange={(e) => setReqReason(e.target.value)}
+            />
+          </Field>
+
+          <Btn type="submit" disabled={busy} className="w-full">
+            {busy ? "Mengirim Permintaan…" : "Kirim Permintaan"}
+          </Btn>
+        </form>
+      </Sheet>
+
+      {/* Sheet Tulis Cerita Jurnal */}
+      <Sheet open={sheetMode === "journal"} onClose={() => setSheetMode("none")} title="Tulis Cerita Keluarga">
+        <form onSubmit={handleCreateJournal} className="space-y-4">
+          <Field label="Isi Cerita / Momen">
+            <textarea
+              required
+              rows={4}
+              placeholder="Tuliskan cerita bahagia, catatan berharga, atau ucapan hangat untuk keluarga..."
+              value={journalBody}
+              onChange={(e) => setJournalBody(e.target.value)}
+              className="w-full rounded-2xl border border-line bg-surface p-3 text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-terra"
+            />
+          </Field>
+
+          <Field label="Dapat Dibaca Oleh">
+            <Select value={journalVisibility} onChange={(e) => setJournalVisibility(e.target.value as any)}>
+              <option value="Keluarga">Seluruh Keluarga</option>
+              <option value="Pribadi">Hanya Saya (Pribadi)</option>
+            </Select>
+          </Field>
+
+          <Btn type="submit" disabled={busy} className="w-full">
+            {busy ? "Menyimpan Cerita…" : "Bagikan Cerita"}
+          </Btn>
+        </form>
+      </Sheet>
+
       <TabBar />
     </div>
   );
