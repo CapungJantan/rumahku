@@ -10,13 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as GabungRouteImport } from './routes/gabung'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedBerandaRouteImport } from './routes/_authenticated/beranda'
+import { Route as AuthenticatedGoalsRouteImport } from './routes/_authenticated/goals'
+import { Route as AuthenticatedKalenderRouteImport } from './routes/_authenticated/kalender'
+import { Route as AuthenticatedKeluargaRouteImport } from './routes/_authenticated/keluarga'
+import { Route as AuthenticatedKeuanganRouteImport } from './routes/_authenticated/keuangan'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -34,36 +44,107 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedBerandaRoute = AuthenticatedBerandaRouteImport.update({
+  id: '/beranda',
+  path: '/beranda',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedGoalsRoute = AuthenticatedGoalsRouteImport.update({
+  id: '/goals',
+  path: '/goals',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedKalenderRoute = AuthenticatedKalenderRouteImport.update({
+  id: '/kalender',
+  path: '/kalender',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedKeluargaRoute = AuthenticatedKeluargaRouteImport.update({
+  id: '/keluarga',
+  path: '/keluarga',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedKeuanganRoute = AuthenticatedKeuanganRouteImport.update({
+  id: '/keuangan',
+  path: '/keuangan',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/gabung': typeof GabungRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/beranda': typeof AuthenticatedBerandaRoute
+  '/goals': typeof AuthenticatedGoalsRoute
+  '/kalender': typeof AuthenticatedKalenderRoute
+  '/keluarga': typeof AuthenticatedKeluargaRoute
+  '/keuangan': typeof AuthenticatedKeuanganRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/gabung': typeof GabungRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/beranda': typeof AuthenticatedBerandaRoute
+  '/goals': typeof AuthenticatedGoalsRoute
+  '/kalender': typeof AuthenticatedKalenderRoute
+  '/keluarga': typeof AuthenticatedKeluargaRoute
+  '/keuangan': typeof AuthenticatedKeuanganRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/gabung': typeof GabungRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/beranda': typeof AuthenticatedBerandaRoute
+  '/_authenticated/goals': typeof AuthenticatedGoalsRoute
+  '/_authenticated/kalender': typeof AuthenticatedKalenderRoute
+  '/_authenticated/keluarga': typeof AuthenticatedKeluargaRoute
+  '/_authenticated/keuangan': typeof AuthenticatedKeuanganRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/gabung' | '/reset-password'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/gabung'
+    | '/reset-password'
+    | '/beranda'
+    | '/goals'
+    | '/kalender'
+    | '/keluarga'
+    | '/keuangan'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/gabung' | '/reset-password'
-  id: '__root__' | '/' | '/auth' | '/gabung' | '/reset-password'
+  to:
+    | '/'
+    | '/auth'
+    | '/gabung'
+    | '/reset-password'
+    | '/beranda'
+    | '/goals'
+    | '/kalender'
+    | '/keluarga'
+    | '/keuangan'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/gabung'
+    | '/reset-password'
+    | '/_authenticated/beranda'
+    | '/_authenticated/goals'
+    | '/_authenticated/kalender'
+    | '/_authenticated/keluarga'
+    | '/_authenticated/keuangan'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   GabungRoute: typeof GabungRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -76,6 +157,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -99,11 +187,66 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/beranda': {
+      id: '/_authenticated/beranda'
+      path: '/beranda'
+      fullPath: '/beranda'
+      preLoaderRoute: typeof AuthenticatedBerandaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/goals': {
+      id: '/_authenticated/goals'
+      path: '/goals'
+      fullPath: '/goals'
+      preLoaderRoute: typeof AuthenticatedGoalsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/kalender': {
+      id: '/_authenticated/kalender'
+      path: '/kalender'
+      fullPath: '/kalender'
+      preLoaderRoute: typeof AuthenticatedKalenderRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/keluarga': {
+      id: '/_authenticated/keluarga'
+      path: '/keluarga'
+      fullPath: '/keluarga'
+      preLoaderRoute: typeof AuthenticatedKeluargaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/keuangan': {
+      id: '/_authenticated/keuangan'
+      path: '/keuangan'
+      fullPath: '/keuangan'
+      preLoaderRoute: typeof AuthenticatedKeuanganRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedBerandaRoute: typeof AuthenticatedBerandaRoute
+  AuthenticatedGoalsRoute: typeof AuthenticatedGoalsRoute
+  AuthenticatedKalenderRoute: typeof AuthenticatedKalenderRoute
+  AuthenticatedKeluargaRoute: typeof AuthenticatedKeluargaRoute
+  AuthenticatedKeuanganRoute: typeof AuthenticatedKeuanganRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedBerandaRoute: AuthenticatedBerandaRoute,
+  AuthenticatedGoalsRoute: AuthenticatedGoalsRoute,
+  AuthenticatedKalenderRoute: AuthenticatedKalenderRoute,
+  AuthenticatedKeluargaRoute: AuthenticatedKeluargaRoute,
+  AuthenticatedKeuanganRoute: AuthenticatedKeuanganRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   GabungRoute: GabungRoute,
   ResetPasswordRoute: ResetPasswordRoute,

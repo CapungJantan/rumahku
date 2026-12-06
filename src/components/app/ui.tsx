@@ -167,7 +167,7 @@ export function Loading() {
 /** Bottom sheet, kit style: surface, rounded top, grab handle, title + close. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const [show, setShow] = useState(open);
-  useEffect(() => { if (open) setShow(true); else { const t = setTimeout(() => setShow(false), 200); return () => clearTimeout(t); } }, [open]);
+  useEffect(() => { if (open) { setShow(true); return undefined; } const t = setTimeout(() => setShow(false), 200); return () => clearTimeout(t); }, [open]);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
