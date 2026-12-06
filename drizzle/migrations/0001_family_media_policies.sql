@@ -1,0 +1,3 @@
+create policy fm_read on storage.objects for select to authenticated using (bucket_id='family-media' and (storage.foldername(name))[1] = public.my_family_id()::text);
+create policy fm_ins on storage.objects for insert to authenticated with check (bucket_id='family-media' and (storage.foldername(name))[1] = public.my_family_id()::text);
+create policy fm_upd on storage.objects for update to authenticated using (bucket_id='family-media' and (storage.foldername(name))[1] = public.my_family_id()::text);
