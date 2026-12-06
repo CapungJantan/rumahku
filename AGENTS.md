@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Beranda reads through an authenticated server function and TanStack Query; existing RLS remains authoritative, and the full paginated transaction ledger is required for accurate balances.
+- Weather uses Open-Meteo public forecasts and geocoding with device location requested after mount; no invented location or weather is shown when permission or connectivity fails.
+- Accounts without a family use the existing create/join RPCs on Beranda; never create a family automatically or seed dashboard rows on page load.
