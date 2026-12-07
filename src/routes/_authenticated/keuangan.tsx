@@ -237,7 +237,7 @@ function KeuanganPage() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px] pb-24">
+    <div className="min-h-screen mx-auto max-w-[440px] pb-20">
       <Header title="Keuangan" />
       <div className="flex justify-end px-5"><Btn variant="ghost" disabled={isFetching} onClick={() => refetch()} aria-label="Perbarui keuangan">↻ Perbarui</Btn></div>
 
