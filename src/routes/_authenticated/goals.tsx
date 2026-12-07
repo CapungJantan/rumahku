@@ -32,8 +32,7 @@ export const Route = createFileRoute("/_authenticated/goals")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: async ({ context }) => { await context.queryClient.ensureQueryData(homeQuery("goals")); },
-  component: GoalsPage,
+  loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery("goals")); },
 });
 
 function GoalsPage() {
