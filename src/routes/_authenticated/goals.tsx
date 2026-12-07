@@ -72,10 +72,11 @@ function GoalsPage() {
       <div className="min-h-screen mx-auto max-w-[440px] overflow-x-hidden pb-24">
         <Header title="Goals & Arisan" />
         <Screen className="pt-8 text-center text-sm text-muted">Memuat data...</Screen>
-        <TabBar />
       </div>
     );
   }
+
+  const { goals, members, family, me } = data;
 
   // Query data Arisan
   const { data: arisanList = [] } = useQuery({
