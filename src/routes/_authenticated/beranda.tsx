@@ -85,7 +85,6 @@ function Page() {
         </>}
       </Screen>
       <Sheet open={notifications} onClose={() => setNotifications(false)} title="Pengingat">{reminders.length ? reminders.map((r) => <Link key={r.id} to={r.to} className="block py-4 border-b border-line last:border-0"><p className={`text-sm font-semibold break-words ${r.overdue ? "text-terra" : "text-ink"}`}>{r.title}</p><p className="text-muted text-[12px] mt-1">{r.detail}</p></Link>) : <Empty title="Tidak ada pengingat" />}</Sheet>
-      <TabBar />
     </div>
   );
 }
