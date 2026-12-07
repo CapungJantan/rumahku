@@ -973,7 +973,6 @@ function KeuanganPage() {
         </div>
       </Sheet>
 
-      <TabBar />
     </div>
   );
 }
