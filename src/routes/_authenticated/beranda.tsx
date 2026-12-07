@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/beranda")({
 function HomeError() {
   const router = useRouter();
   const { reset } = useQueryErrorResetBoundary();
-  return <div className="mx-auto max-w-[440px] p-5"><Header title="Beranda" /><Empty title="Beranda belum bisa dimuat" text="Periksa koneksi dan coba lagi." action={<Btn onClick={() => { reset(); void router.invalidate(); }}><RefreshCw size={16} />Coba lagi</Btn>} /><TabBar /></div>;
+  return <div className="mx-auto max-w-[440px] p-5"><Header title="Beranda" /><Empty title="Beranda belum bisa dimuat" text="Periksa koneksi dan coba lagi." action={<Btn onClick={() => { reset(); void router.invalidate(); }}><RefreshCw size={16} />Coba lagi</Btn>} /></div>;
 }
 
 const features = [{ to: "/keuangan", label: "Keuangan", Icon: Wallet }, { to: "/kalender", label: "Kalender", Icon: CalendarDays }, { to: "/keluarga", label: "Keluarga", Icon: Users }, { to: "/goals", label: "Goals", Icon: Target }] as const;
