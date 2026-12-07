@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/keluarga")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: async ({ context }) => { await context.queryClient.ensureQueryData(homeQuery("family")); },
+  loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery("family")); },
   component: KeluargaPage,
 });
 
