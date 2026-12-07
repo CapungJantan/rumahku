@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/kalender")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: async ({ context }) => { await context.queryClient.ensureQueryData(homeQuery("calendar")); },
+  loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery("calendar")); },
   component: KalenderPage,
 });
 
