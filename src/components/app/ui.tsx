@@ -54,9 +54,18 @@ export function TabBar() {
           {TABS.map((t) => {
             const active = path === t.to || path.startsWith(t.to + "/");
             return (
-              <Link key={t.to} to={t.to} aria-current={active ? "page" : undefined}
-                className={cn("flex-1 flex flex-col items-center gap-0.5 py-2 rounded-full transition-colors", active && "bg-terra/10 text-terra")}>
-                {t.icon}{t.label}
+              <Link
+                key={t.to}
+                to={t.to}
+                preload="intent"
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex-1 flex flex-col items-center gap-0.5 py-2 rounded-full transition-all duration-150 active:scale-95 select-none",
+                  active ? "bg-terra/10 text-terra font-semibold" : "hover:text-ink"
+                )}
+              >
+                {t.icon}
+                {t.label}
               </Link>
             );
           })}
@@ -65,6 +74,7 @@ export function TabBar() {
     </div>
   );
 }
+
 
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
   return <main className={cn("px-5 pb-32 space-y-2.5", className)}>{children}</main>;
