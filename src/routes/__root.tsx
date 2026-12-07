@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" },
       { name: "theme-color", content: "#F7EFE6" },
       { title: "Rumahku — Keuangan & Keluarga" },
       { name: "description", content: "Rumahku: catat keuangan, agenda, tugas dan goals keluarga dalam satu ruang bersama." },
