@@ -674,23 +674,6 @@ function KalenderPage() {
         )}
       </Screen>
 
-      {/* Floating Action Button (+) */}
-      <button
-        type="button"
-        onClick={() => {
-          setEditingEventId(null);
-          setEventTitle("");
-          setEventNote("");
-          setEventStartTime("08:00");
-          setEventEndTime("09:00");
-          setSheetMode("event");
-        }}
-        className="fixed bottom-20 right-5 max-w-[440px] w-12 h-12 rounded-full bg-terra text-white shadow-float flex items-center justify-center text-2xl active:scale-95 transition-transform z-30"
-        aria-label="Tambah Agenda"
-      >
-        +
-      </button>
-
       {/* Sheet Form Acara (Tambah / Edit) */}
       <Sheet
         open={sheetMode === "event"}
