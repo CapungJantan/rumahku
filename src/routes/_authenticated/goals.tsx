@@ -33,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/goals")({
     ],
   }),
   loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery("goals")); },
+  component: GoalsPage,
 });
 
 function GoalsPage() {
@@ -66,8 +67,15 @@ function GoalsPage() {
   const [arisanNextDate, setArisanNextDate] = useState(() => toISODate(new Date()));
   const [arisanParticipantsText, setArisanParticipantsText] = useState("");
 
-  if (!data) return null;
-  const { goals, members, family, me } = data;
+  if (!data || !data.family || !data.me) {
+    return (
+      <div className="min-h-screen mx-auto max-w-[440px] overflow-x-hidden pb-24">
+        <Header title="Goals & Arisan" />
+        <Screen className="pt-8 text-center text-sm text-muted">Memuat data...</Screen>
+        <TabBar />
+      </div>
+    );
+  }
 
   // Query data Arisan
   const { data: arisanList = [] } = useQuery({
