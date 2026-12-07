@@ -135,15 +135,6 @@ function RootComponent() {
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
 
-  return (
-    <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster position="top-center" />
-    </QueryClientProvider>
-  );
-}
-
   useEffect(() => {
     const prevent = (e: Event) => e.preventDefault();
     const preventMulti = (e: TouchEvent) => {
@@ -158,4 +149,15 @@ function RootComponent() {
       document.removeEventListener("touchstart", preventMulti);
     };
   }, []);
+  
+  return (
+    <QueryClientProvider client={queryClient}>
+      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <Outlet />
+      <Toaster position="top-center" />
+    </QueryClientProvider>
+  );
+}
+
+  
 
