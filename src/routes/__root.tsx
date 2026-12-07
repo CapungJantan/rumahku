@@ -143,3 +143,19 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
+
+  useEffect(() => {
+    const prevent = (e: Event) => e.preventDefault();
+    const preventMulti = (e: TouchEvent) => {
+      if (e.touches.length > 1) e.preventDefault();
+    };
+    document.addEventListener("gesturestart", prevent);
+    document.addEventListener("gesturechange", prevent);
+    document.addEventListener("touchstart", preventMulti, { passive: false });
+    return () => {
+      document.removeEventListener("gesturestart", prevent);
+      document.removeEventListener("gesturechange", prevent);
+      document.removeEventListener("touchstart", preventMulti);
+    };
+  }, []);
+
