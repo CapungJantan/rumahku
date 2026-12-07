@@ -473,45 +473,65 @@ function KalenderPage() {
             </div>
           </div>
 
-          {/* Container Grid Timeline */}
-          <div className="relative pt-2">
-            {/* Garis Penanda Waktu Sekarang (Live) */}
-            {showCurrentTimeLine && (
-              <div
-                className="absolute left-0 right-0 z-20 flex items-center pointer-events-none transition-all duration-500"
-                style={{ top: `${currentTimeTopPx + 8}px` }}
-              >
-                <div className="w-[52px] text-right pr-2">
-                  <span className="text-[11px] font-bold text-terra bg-surface px-1 rounded shadow-xs">
-                    {currentTimeLabel}
-                  </span>
-                </div>
-                <div className="w-2.5 h-2.5 rounded-full bg-terra -ml-1 border-2 border-white shadow-xs" />
-                <div className="flex-1 border-t-2 border-dashed border-terra ml-1" />
-              </div>
-            )}
+                    {/* Container Grid Timeline (Scrollable dengan batas jam 12 siang) */}
+          <div className="mt-2 max-h-[256px] overflow-y-auto overscroll-contain pr-1 divide-y divide-line/40 border-t border-line/40 rounded-lg">
+            {TIMELINE_HOURS.map((hour) => {
+              const hourLabel = `${padZero(hour)}.00`;
+              const eventsAtThisHour = eventsByHour[hour] || [];
+              const hasEvents = eventsAtThisHour.length > 0;
+              const isCurrentHour = isSelectedToday && hour === currentHour;
 
-            {/* Loop Jam 06.00 s/d 22.00 */}
-            <div className="space-y-0">
-              {TIMELINE_HOURS.map((hour) => {
-                const hourLabel = `${padZero(hour)}.00`;
-                const eventsAtThisHour = eventsByHour[hour] || [];
-
-                return (
-                  <div key={hour} className="min-h-[80px] flex group relative border-t border-line/40">
-                    {/* Kolom Jam & Dot Titik */}
-                    <div className="w-[56px] pt-1 pr-2.5 text-right flex items-start justify-end gap-1.5 shrink-0">
-                      <span className="text-[12px] font-medium text-muted">{hourLabel}</span>
-                      <span
-                        className={`w-2 h-2 rounded-full mt-1.5 shrink-0 transition-colors ${
-                          eventsAtThisHour.length > 0 ? "bg-terra" : "bg-transparent group-hover:bg-line"
-                        }`}
-                      />
+              return (
+                <div
+                  key={hour}
+                  className={`flex group relative transition-all ${
+                    hasEvents ? "min-h-[68px]" : "h-8"
+                  }`}
+                >
+                  {/* Penanda Waktu Sekarang (Live) jika berada di jam ini */}
+                  {isCurrentHour && (
+                    <div
+                      className="absolute left-0 right-0 z-20 flex items-center pointer-events-none"
+                      style={{
+                        top: `${Math.max(4, Math.min(94, (currentMinute / 60) * 100))}%`,
+                      }}
+                    >
+                      <div className="w-[50px] text-right pr-2">
+                        <span className="text-[10px] font-bold text-terra bg-surface px-1 py-0.5 rounded shadow-xs border border-terra/20">
+                          {currentTimeLabel}
+                        </span>
+                      </div>
+                      <div className="w-2 h-2 rounded-full bg-terra -ml-1 border-2 border-white shadow-xs" />
+                      <div className="flex-1 border-t-2 border-dashed border-terra ml-1" />
                     </div>
+                  )}
 
-                    {/* Area Konten Jadwal pada Jam Ini */}
-                    <div className="flex-1 pl-2.5 py-1.5 space-y-2 border-l border-line/60">
-                      {eventsAtThisHour.map((ev) => {
+                  {/* Kolom Jam & Dot Titik */}
+                  <div
+                    className={`w-[52px] pr-2.5 text-right flex items-center justify-end gap-1.5 shrink-0 ${
+                      hasEvents ? "pt-2 self-start" : "h-8"
+                    }`}
+                  >
+                    <span className="text-[11px] font-medium text-muted">
+                      {hourLabel}
+                    </span>
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
+                        hasEvents
+                          ? "bg-terra"
+                          : "bg-transparent group-hover:bg-line"
+                      }`}
+                    />
+                  </div>
+
+                  {/* Area Konten Jadwal pada Jam Ini */}
+                  <div
+                    className={`flex-1 pl-2.5 border-l border-line/60 ${
+                      hasEvents ? "py-1.5 space-y-2" : "h-8 flex items-center"
+                    }`}
+                  >
+                    {hasEvents ? (
+                      eventsAtThisHour.map((ev) => {
                         const start = new Date(ev.start_at);
                         const end = new Date(ev.end_at);
                         const creator = members.find((m) => m.id === ev.created_by);
@@ -519,14 +539,14 @@ function KalenderPage() {
                         return (
                           <div
                             key={ev.id}
-                            className="bg-terra/10 border-l-4 border-terra rounded-xl p-3 shadow-xs space-y-2 transition-all hover:shadow-subtle"
+                            className="bg-terra/10 border-l-4 border-terra rounded-xl p-2.5 shadow-xs space-y-1.5 transition-all hover:shadow-subtle"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <h4 className="font-semibold text-[13px] text-ink leading-tight">
                                   {ev.title}
                                 </h4>
-                                <div className="flex items-center gap-1.5 text-[11px] text-muted mt-1">
+                                <div className="flex items-center gap-1.5 text-[11px] text-muted mt-0.5">
                                   <span>
                                     {hhmm(start)} sampai {hhmm(end)}
                                   </span>
@@ -573,12 +593,12 @@ function KalenderPage() {
                             </div>
                           </div>
                         );
-                      })}
-                    </div>
+                      })
+                    ) : null}
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
