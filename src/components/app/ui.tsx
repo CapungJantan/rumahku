@@ -67,17 +67,17 @@ export function TabBar() {
 }
 
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cn("px-5 pb-32 space-y-4", className)}>{children}</main>;
+  return <main className={cn("px-5 pb-32 space-y-2.5", className)}>{children}</main>;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("bg-surface rounded-[28px] p-5", className)}>{children}</section>;
+  return <section className={cn("bg-surface rounded-[20px] p-3.5", className)}>{children}</section>;
 }
 
 export function SectionTitle({ children, action, to, onClick }: { children: ReactNode; action?: string; to?: string; onClick?: () => void }) {
   return (
     <div className="flex items-baseline justify-between">
-      <h2 className="font-semibold text-[17px]">{children}</h2>
+      <h2 className="font-semibold text-[15px]">{children}</h2>
       {action && (to ? <Link to={to} className="text-terra text-[13px] font-semibold">{action}</Link>
         : <button onClick={onClick} className="text-terra text-[13px] font-semibold">{action}</button>)}
     </div>
