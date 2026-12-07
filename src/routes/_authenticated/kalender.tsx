@@ -325,7 +325,7 @@ function KalenderPage() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px] pb-28 relative">
+    <div className="min-h-screen mx-auto max-w-[440px] pb-20 relative">
       <Header title="Kalender & Agenda" />
 
       <Screen className="space-y-4 pt-2">
