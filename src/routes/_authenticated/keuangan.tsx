@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/keuangan")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(financeQuery()),
+  loader: ({ context }) => { void context.queryClient.prefetchQuery(financeQuery()); },
   component: KeuanganPage,
 });
 
