@@ -614,7 +614,6 @@ function KeluargaPage() {
         </form>
       </Sheet>
 
-      <TabBar />
     </div>
   );
 }
