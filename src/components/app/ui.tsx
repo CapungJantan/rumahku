@@ -78,7 +78,7 @@ export function TabBar() {
 
 
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cn("px-5 pb-32 space-y-2.5", className)}>{children}</main>;
+  return <main className={cn("px-5 pb-20 space-y-2.5", className)}>{children}</main>;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
