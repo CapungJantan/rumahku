@@ -13,7 +13,7 @@ import { goalPct } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/beranda")({
   validateSearch: z.object({ q: z.string().optional() }),
-  loader: async ({ context }) => { await context.queryClient.ensureQueryData(homeQuery()); },
+  loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery()); },
   head: () => ({ meta: [{ title: "Beranda · Rumahku" }, { name: "description", content: "Cuaca lokal, pengingat keluarga, goals, saldo dompet, dan transaksi terbaru di Rumahku." }, { property: "og:title", content: "Beranda · Rumahku" }, { property: "og:description", content: "Ringkasan keuangan dan agenda keluarga hari ini." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   pendingComponent: () => <div className="mx-auto max-w-[440px] p-5 text-muted" aria-busy="true">Memuat Beranda…</div>,
   errorComponent: HomeError,
