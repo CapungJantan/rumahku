@@ -1,5 +1,6 @@
-# Beranda
-- [ ] Load real, access-controlled family data and provide create/join for accounts without a family.
-- [ ] Build Beranda reminders, goals, wallet balances and recent transactions from the reference.
-- [ ] Add live local weather with region selection and failure states.
-- [ ] Test calculations and verify the signed-in screen at phone and desktop sizes.
+# Optimasi Rumahku
+- [ ] Hentikan polling data berat dan batasi cache tidak aktif.
+- [ ] Pisahkan data halaman keluarga/kalender/goals dari ledger keuangan.
+- [ ] Ringkas keuangan dari ledger lengkap, muat riwayat bertahap sesuai filter.
+- [ ] Hentikan timer kalender saat tersembunyi dan perbaiki galat preview yang ada.
+- [ ] Uji perhitungan serta alur masuk, navigasi, dan transaksi pada layar ponsel/desktop.

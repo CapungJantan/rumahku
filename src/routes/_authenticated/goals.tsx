@@ -32,13 +32,13 @@ export const Route = createFileRoute("/_authenticated/goals")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(homeQuery()),
+  loader: async ({ context }) => { await context.queryClient.ensureQueryData(homeQuery("goals")); },
   component: GoalsPage,
 });
 
 function GoalsPage() {
   const qc = useQueryClient();
-  const { data } = useSuspenseQuery(homeQuery());
+  const { data } = useSuspenseQuery(homeQuery("goals"));
 
   // Tab: Target Tabungan vs Arisan Keluarga
   const [activeTab, setActiveTab] = useState<"goals" | "arisan">("goals");
@@ -73,6 +73,7 @@ function GoalsPage() {
   // Query data Arisan
   const { data: arisanList = [] } = useQuery({
     queryKey: ["arisan", family.id],
+    enabled: activeTab === "arisan",
     queryFn: async () => {
       const { data: res, error } = await supabase
         .from("arisan")
@@ -365,7 +366,7 @@ function GoalsPage() {
                       <div>
                         <div className="flex items-center gap-1.5">
                           <span className="font-bold text-[15px] text-ink">{a.name}</span>
-                          <Badge tone={isFinished ? "sage" : "sand"}>
+                          <Badge tone={isFinished ? "sage" : "ink"}>
                             {isFinished ? "Selesai" : a.period}
                           </Badge>
                         </div>

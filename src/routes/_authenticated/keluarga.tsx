@@ -32,13 +32,13 @@ export const Route = createFileRoute("/_authenticated/keluarga")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(homeQuery()),
+  loader: async ({ context }) => { await context.queryClient.ensureQueryData(homeQuery("family")); },
   component: KeluargaPage,
 });
 
 function KeluargaPage() {
   const qc = useQueryClient();
-  const { data } = useSuspenseQuery(homeQuery());
+  const { data } = useSuspenseQuery(homeQuery("family"));
 
   // Tab aktif
   const [activeTab, setActiveTab] = useState<"anggota" | "requests" | "jurnal">("anggota");
@@ -72,6 +72,7 @@ function KeluargaPage() {
   // Query data Jurnal Keluarga
   const { data: journals = [] } = useQuery({
     queryKey: ["journals", family.id],
+    enabled: activeTab === "jurnal",
     queryFn: async () => {
       const { data: res, error } = await supabase
         .from("journals")
@@ -274,7 +275,7 @@ function KeluargaPage() {
                 {parents.map((m) => (
                   <Card key={m.id} className="p-3.5 bg-surface border border-line flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <Avatar name={m.name} size="md" />
+                      <Avatar name={m.name} size={44} />
                       <div>
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold text-[14px] text-ink">{m.name}</span>
@@ -304,7 +305,7 @@ function KeluargaPage() {
                 {children.map((m) => (
                   <Card key={m.id} className="p-3.5 bg-surface border border-line flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <Avatar name={m.name} size="md" />
+                      <Avatar name={m.name} size={44} />
                       <div>
                         <span className="font-semibold text-[14px] text-ink">{m.name}</span>
                         <span className="text-[12px] text-muted block mt-0.5">
@@ -343,7 +344,7 @@ function KeluargaPage() {
                           <span className="text-[12px] text-muted block">{m.relation}</span>
                         </div>
                       </div>
-                      <Badge tone="muted">Peliharaan</Badge>
+                      <Badge tone="ink">Peliharaan</Badge>
                     </Card>
                   ))}
                 </div>
@@ -453,7 +454,7 @@ function KeluargaPage() {
                   <Card key={j.id} className="p-4 bg-surface border border-line space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Avatar name={author?.name} size="sm" />
+                        <Avatar name={author?.name ?? null} size={32} />
                         <div>
                           <span className="font-semibold text-[13px] text-ink">
                             {author?.name || "Anggota"}
@@ -463,7 +464,7 @@ function KeluargaPage() {
                           </span>
                         </div>
                       </div>
-                      <Badge tone={j.visibility === "Keluarga" ? "sand" : "ink"}>
+                      <Badge tone={j.visibility === "Keluarga" ? "terra" : "ink"}>
                         {j.visibility}
                       </Badge>
                     </div>

@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useVisibleClock } from "@/hooks/use-visible-clock";
 import { homeQuery } from "@/lib/home.functions";
 import { rp, dayLong, toISODate, hhmm } from "@/lib/format";
 import {
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/kalender")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(homeQuery()),
+  loader: async ({ context }) => { await context.queryClient.ensureQueryData(homeQuery("calendar")); },
   component: KalenderPage,
 });
 
@@ -50,17 +51,13 @@ function padZero(num: number): string {
 
 function KalenderPage() {
   const qc = useQueryClient();
-  const { data } = useSuspenseQuery(homeQuery());
+  const { data } = useSuspenseQuery(homeQuery("calendar"));
 
   const todayStr = useMemo(() => toISODate(new Date()), []);
   const [selectedDate, setSelectedDate] = useState(todayStr);
 
   // Waktu live untuk garis penanda waktu sekarang
-  const [currentTime, setCurrentTime] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 30000);
-    return () => clearInterval(timer);
-  }, []);
+  const currentTime = useVisibleClock(selectedDate === todayStr);
 
   // Navigasi bulan aktif
   const [viewDate, setViewDate] = useState(() => {
@@ -163,9 +160,9 @@ function KalenderPage() {
       if (map[h]) {
         map[h].push(ev);
       } else if (h < 6) {
-        map[6].push(ev);
+        map[6]?.push(ev);
       } else if (h > 22) {
-        map[22].push(ev);
+        map[22]?.push(ev);
       }
     }
     return map;

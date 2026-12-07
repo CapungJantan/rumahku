@@ -32,3 +32,7 @@ use the editor.
 - Beranda reads through an authenticated server function and TanStack Query; existing RLS remains authoritative, and the full paginated transaction ledger is required for accurate balances.
 - Weather uses Open-Meteo public forecasts and geocoding with device location requested after mount; no invented location or weather is shown when permission or connectivity fails.
 - Accounts without a family use the existing create/join RPCs on Beranda; never create a family automatically or seed dashboard rows on page load.
+- Use the shared on-demand query policy for application data; writes invalidate query prefixes and inactive cache expires to avoid repeated ledger downloads.
+- Non-financial pages use scoped home queries without transactions; financial summaries are computed from the full ledger before limiting preview rows, so pagination cannot change balances.
+- Transaction history uses authenticated, family-scoped server pagination with stable date/creation/id ordering and filters applied before pagination; this keeps old records searchable without an unbounded DOM.
+- Calendar clock updates only for the current day in a visible tab; dispose timers and visibility listeners on unmount to avoid idle work.

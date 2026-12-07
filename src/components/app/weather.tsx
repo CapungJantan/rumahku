@@ -36,7 +36,7 @@ export function Weather() {
       return weatherSchema.parse(await res.json());
     },
   });
-  const places = useQuery({ queryKey: ["weather-places", term], enabled: term.length >= 2, queryFn: async ({ signal }) => {
+  const places = useQuery({ queryKey: ["weather-places", term], enabled: open && term.length >= 2, queryFn: async ({ signal }) => {
     const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=8&language=id&format=json`, { signal });
     if (!res.ok) throw new Error("Pencarian gagal");
     return z.object({ results: z.array(placeSchema).optional() }).parse(await res.json()).results ?? [];

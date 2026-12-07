@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useMemo } from "react";
+import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { financeQuery } from "@/lib/finance.functions";
-import { walletBalance, budgetStatus } from "@/lib/finance";
+import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
 import { rp, rpShort, shortDate, toISODate } from "@/lib/format";
 import {
   Btn,
@@ -39,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/keuangan")({
 
 function KeuanganPage() {
   const qc = useQueryClient();
-  const { data } = useSuspenseQuery(financeQuery());
+  const { data, isFetching, refetch } = useSuspenseQuery(financeQuery());
   const [sheetMode, setSheetMode] = useState<"none" | "catat" | "transfer" | "transaksi" | "dompet" | "budget">("none");
 
   // Form states untuk catat transaksi (dengan pilihan tanggal)
@@ -64,6 +63,18 @@ function KeuanganPage() {
   const [filterDate, setFilterDate] = useState("");
   const [searchTx, setSearchTx] = useState("");
 
+  const [historyPage, setHistoryPage] = useState(0);
+  const [historySearch, setHistorySearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => { setHistorySearch(searchTx); setHistoryPage(0); }, 350);
+    return () => clearTimeout(timer);
+  }, [searchTx]);
+  const history = useQuery({
+    ...transactionHistoryQuery({ page: historyPage, type: filterTxType, date: filterDate, search: historySearch }),
+    enabled: sheetMode === "transaksi",
+  });
+  const filteredTransactions = history.data?.rows ?? [];
+
   // States untuk lembar Tambah Dompet
   const [showAddWallet, setShowAddWallet] = useState(false);
   const [wName, setWName] = useState("");
@@ -75,16 +86,9 @@ function KeuanganPage() {
   const [editBudgetAmount, setEditBudgetAmount] = useState("");
 
   if (!data) return null;
-  const { wallets, categories, bills, transactions, me } = data;
+  const { wallets, categories, bills, transactions, me, walletBalances, incomeMonth, expenseMonth, categoryBudgets, monthlyChart } = data;
 
   // 1. Perhitungan Saldo per Dompet & Kas Bebas
-  const walletBalances = useMemo(() => {
-    return wallets.map((w) => ({
-      ...w,
-      balance: walletBalance(w, transactions),
-    }));
-  }, [wallets, transactions]);
-
   const totalKas = useMemo(() => {
     return walletBalances.reduce((sum, w) => sum + w.balance, 0);
   }, [walletBalances]);
@@ -103,39 +107,7 @@ function KeuanganPage() {
     return unpaidBills.filter((b) => b.due_date && b.due_date >= today);
   }, [unpaidBills]);
 
-  // 3. Pemasukan & Pengeluaran Bulan Berjalan
-  const now = new Date();
-  const curMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const { incomeMonth, expenseMonth } = useMemo(() => {
-    let inc = 0;
-    let exp = 0;
-    for (const t of transactions) {
-      if (!t.date.startsWith(curMonthPrefix)) continue;
-      const amt = Number(t.amount);
-      if (t.type === "income") inc += amt;
-      else if (t.type === "expense") exp += amt;
-      else if (t.type === "transfer") exp += Number(t.fee || 0);
-    }
-    return { incomeMonth: inc, expenseMonth: exp };
-  }, [transactions, curMonthPrefix]);
-
   const kekayaanBersih = totalKas - sisaUtang;
-
-  // 4. Analisis Pengeluaran per Kategori & Status Budget
-  const categoryBudgets = useMemo(() => {
-    const spentByCat: Record<string, number> = {};
-    for (const t of transactions) {
-      if (t.type === "expense" && t.category_id && t.date.startsWith(curMonthPrefix)) {
-        spentByCat[t.category_id] = (spentByCat[t.category_id] || 0) + Number(t.amount);
-      }
-    }
-    return categories.map((c) => {
-      const budget = Number(c.budget || 0);
-      const spent = spentByCat[c.id] || 0;
-      const status = budgetStatus(spent, budget);
-      return { ...c, spent, budget, status };
-    });
-  }, [categories, transactions, curMonthPrefix]);
 
   const overBudgetCategories = useMemo(() => {
     return categoryBudgets.filter((c) => c.budget > 0 && c.status.over);
@@ -148,42 +120,6 @@ function KeuanganPage() {
   const totalSpentInBudget = useMemo(() => {
     return categoryBudgets.reduce((sum, c) => sum + c.spent, 0);
   }, [categoryBudgets]);
-
-  // 5. Data Grafik 6 Bulan Terakhir
-  const monthlyChart = useMemo(() => {
-    const months: { label: string; key: string; inc: number; exp: number }[] = [];
-    const blnNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      months.push({ label: blnNames[d.getMonth()]!, key, inc: 0, exp: 0 });
-    }
-    for (const t of transactions) {
-      const ym = t.date.slice(0, 7);
-      const target = months.find((m) => m.key === ym);
-      if (target) {
-        if (t.type === "income") target.inc += Number(t.amount);
-        else if (t.type === "expense") target.exp += Number(t.amount);
-      }
-    }
-    const maxVal = Math.max(...months.map((m) => Math.max(m.inc, m.exp)), 1);
-    return { months, maxVal };
-  }, [transactions, now]);
-
-  // 6. Transaksi Terfilter untuk Sheet Riwayat Transaksi
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((t) => {
-      if (filterTxType !== "all" && t.type !== filterTxType) return false;
-      if (filterDate && t.date !== filterDate) return false;
-      if (searchTx.trim()) {
-        const q = searchTx.toLowerCase();
-        const note = (t.note || "").toLowerCase();
-        const w = wallets.find((item) => item.id === t.wallet_id)?.name.toLowerCase() || "";
-        return note.includes(q) || w.includes(q);
-      }
-      return true;
-    });
-  }, [transactions, filterTxType, filterDate, searchTx, wallets]);
 
   // Simpan Transaksi Baru
   async function handleCatat(e: React.FormEvent) {
@@ -303,6 +239,7 @@ function KeuanganPage() {
   return (
     <div className="min-h-screen mx-auto max-w-[440px] pb-24">
       <Header title="Keuangan" />
+      <div className="flex justify-end px-5"><Btn variant="ghost" disabled={isFetching} onClick={() => refetch()} aria-label="Perbarui keuangan">↻ Perbarui</Btn></div>
 
       <Screen className="space-y-6 pt-2">
         {/* Kartu Utama: Kekayaan Keluarga */}
@@ -384,6 +321,7 @@ function KeuanganPage() {
             <button
               onClick={() => {
                 setFilterDate("");
+                setHistoryPage(0);
                 setSheetMode("transaksi");
               }}
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
@@ -478,8 +416,8 @@ function KeuanganPage() {
               </span>
             </Card>
 
-            <Card
-              className="p-3.5 bg-surface border border-line cursor-pointer active:scale-98 transition-transform"
+            <Btn variant="secondary"
+              className="!h-auto !p-3.5 !rounded-[28px] !block text-left border border-line"
               onClick={() => {
                 setEditCatId(null);
                 setSheetMode("budget");
@@ -490,7 +428,7 @@ function KeuanganPage() {
                 {overBudgetCategories.length}
               </span>
               <span className="text-[11px] text-muted mt-0.5 block">dari {categories.length} kategori</span>
-            </Card>
+            </Btn>
 
             <Card className="p-3.5 bg-surface border border-line">
               <span className="text-[10px] text-muted font-semibold block uppercase">Tagihan Mendatang</span>
@@ -509,6 +447,7 @@ function KeuanganPage() {
             <button
               onClick={() => {
                 setFilterDate("");
+                setHistoryPage(0);
                 setSheetMode("transaksi");
               }}
               className="text-[12px] text-terra font-semibold active:opacity-75"
@@ -642,7 +581,7 @@ function KeuanganPage() {
             <Select value={txWalletId} onChange={(e) => setTxWalletId(e.target.value)}>
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>
-                  {w.name} ({rpShort(walletBalance(w, transactions))})
+                  {w.name} ({rpShort(walletBalances.find((item) => item.id === w.id)?.balance ?? 0)})
                 </option>
               ))}
             </Select>
@@ -690,7 +629,7 @@ function KeuanganPage() {
             <Select value={trFromId} onChange={(e) => setTrFromId(e.target.value)}>
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>
-                  {w.name} ({rpShort(walletBalance(w, transactions))})
+                  {w.name} ({rpShort(walletBalances.find((item) => item.id === w.id)?.balance ?? 0)})
                 </option>
               ))}
             </Select>
@@ -757,13 +696,13 @@ function KeuanganPage() {
                 <TextInput
                   type="date"
                   value={filterDate}
-                  onChange={(e) => setFilterDate(e.target.value)}
+                  onChange={(e) => { setFilterDate(e.target.value); setHistoryPage(0); }}
                 />
               </div>
               {filterDate && (
                 <button
                   type="button"
-                  onClick={() => setFilterDate("")}
+                  onClick={() => { setFilterDate(""); setHistoryPage(0); }}
                   className="text-[12px] text-terra font-semibold px-2 py-1 shrink-0"
                 >
                   Semua Tanggal
@@ -773,16 +712,16 @@ function KeuanganPage() {
           </div>
 
           <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            <Chip active={filterTxType === "all"} onClick={() => setFilterTxType("all")}>
+            <Chip active={filterTxType === "all"} onClick={() => { setFilterTxType("all"); setHistoryPage(0); }}>
               Semua
             </Chip>
-            <Chip active={filterTxType === "expense"} onClick={() => setFilterTxType("expense")}>
+            <Chip active={filterTxType === "expense"} onClick={() => { setFilterTxType("expense"); setHistoryPage(0); }}>
               Pengeluaran
             </Chip>
-            <Chip active={filterTxType === "income"} onClick={() => setFilterTxType("income")}>
+            <Chip active={filterTxType === "income"} onClick={() => { setFilterTxType("income"); setHistoryPage(0); }}>
               Pemasukan
             </Chip>
-            <Chip active={filterTxType === "transfer"} onClick={() => setFilterTxType("transfer")}>
+            <Chip active={filterTxType === "transfer"} onClick={() => { setFilterTxType("transfer"); setHistoryPage(0); }}>
               Transfer
             </Chip>
           </div>
@@ -828,11 +767,18 @@ function KeuanganPage() {
                 </div>
               );
             })}
-            {filteredTransactions.length === 0 && (
+            {history.isFetching && <p className="text-muted text-sm" role="status">Memuat transaksi…</p>}
+            {history.isError && <div role="alert" className="text-terra text-sm">Riwayat belum tersedia. <Btn variant="ghost" onClick={() => history.refetch()}>Coba lagi</Btn></div>}
+            {!history.isFetching && !history.isError && filteredTransactions.length === 0 && (
               <div className="p-8 text-center text-muted text-[13px]">
                 Tidak ada transaksi yang cocok.
               </div>
             )}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <Btn variant="secondary" aria-label="Halaman transaksi sebelumnya" disabled={historyPage === 0 || history.isFetching} onClick={() => setHistoryPage((p) => p - 1)}>‹</Btn>
+            <span className="text-muted text-[12px]">Halaman {historyPage + 1}</span>
+            <Btn variant="secondary" aria-label="Halaman transaksi berikutnya" disabled={!history.data?.hasNext || history.isFetching} onClick={() => setHistoryPage((p) => p + 1)}>›</Btn>
           </div>
         </div>
       </Sheet>
@@ -989,7 +935,7 @@ function KeuanganPage() {
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-[15px]">{cat.icon || "🏷️"}</span>
+                    <span className="text-[15px]">{"🏷️"}</span>
                     <span className="text-[13px] font-semibold text-ink">{cat.name}</span>
                   </div>
                   <div className="text-right">
