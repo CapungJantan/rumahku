@@ -220,7 +220,7 @@ function GoalsPage() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px] pb-24">
+    <div className="min-h-screen mx-auto max-w-[440px] pb-20">
       <Header title="Goals & Arisan" />
 
       <Screen className="space-y-4 pt-2">
