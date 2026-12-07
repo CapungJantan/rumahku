@@ -458,14 +458,15 @@ function KeuanganPage() {
           <Card className="p-0 overflow-hidden bg-surface border border-line">
             {transactions.slice(0, 5).map((t, idx) => {
               const w = wallets.find((item) => item.id === t.wallet_id);
+              const cat = categories.find((c) => c.id === t.category_id);
               const isIncome = t.type === "income";
               const isTransfer = t.type === "transfer";
               return (
                 <div
                   key={t.id}
-                  className={`p-3.5 flex items-center justify-between ${
-                    idx !== 0 ? "border-t border-line/60" : ""
-                  }`}
+                  className={`px-3.5 py-2.5 flex items-center justify-between ${
+                    isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"
+                  } ${idx !== 0 ? "border-t border-line/60" : ""}`}
                 >
                   <div className="flex items-center gap-3">
                     <span
@@ -479,9 +480,10 @@ function KeuanganPage() {
                     >
                       {isIncome ? "↙" : isTransfer ? "⇄" : "↗"}
                     </span>
-                    <div>
-                      <div className="text-[13px] font-semibold text-ink">{t.note || "Transaksi"}</div>
-                      <div className="text-[11px] text-muted mt-0.5">
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold text-ink">{cat?.name || (isIncome ? "Pemasukan" : isTransfer ? "Transfer" : "Pengeluaran")}</div>
+                      <div className="text-[11px] text-ink/70 break-words">Ket: {t.note || "—"}</div>
+                      <div className="text-[11px] text-muted">
                         {shortDate(new Date(t.date))} · {w?.name || "Dompet"}
                       </div>
                     </div>
@@ -562,6 +564,7 @@ function KeuanganPage() {
             <TextInput
               required
               type="date"
+              className="block appearance-none text-left leading-[3rem] min-w-0 [&::-webkit-date-and-time-value]:text-left"
               value={txDate}
               onChange={(e) => setTxDate(e.target.value)}
             />
@@ -620,6 +623,7 @@ function KeuanganPage() {
             <TextInput
               required
               type="date"
+              className="block appearance-none text-left leading-[3rem] min-w-0 [&::-webkit-date-and-time-value]:text-left"
               value={trDate}
               onChange={(e) => setTrDate(e.target.value)}
             />
@@ -738,7 +742,7 @@ function KeuanganPage() {
               return (
                 <div
                   key={t.id}
-                  className="p-3 bg-sand/30 rounded-2xl flex items-center justify-between"
+                  className={`p-3 rounded-2xl flex items-center justify-between ${isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"}`}
                 >
                   <div className="flex items-center gap-2.5">
                     <span
@@ -752,11 +756,11 @@ function KeuanganPage() {
                     >
                       {isIncome ? "↙" : isTransfer ? "⇄" : "↗"}
                     </span>
-                    <div>
-                      <div className="text-[13px] font-semibold text-ink">{t.note || "Transaksi"}</div>
-                      <div className="text-[11px] text-muted mt-0.5">
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold text-ink">{cat?.name || (isIncome ? "Pemasukan" : isTransfer ? "Transfer" : "Pengeluaran")}</div>
+                      <div className="text-[11px] text-ink/70 break-words">Ket: {t.note || "—"}</div>
+                      <div className="text-[11px] text-muted">
                         {shortDate(new Date(t.date))} · {w?.name || "Dompet"}
-                        {cat ? ` · ${cat.name}` : ""}
                       </div>
                     </div>
                   </div>
