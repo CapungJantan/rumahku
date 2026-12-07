@@ -535,7 +535,7 @@ function KeuanganPage() {
       </Screen>
 
       {/* Sheet Catat Transaksi (dengan pilihan tanggal) */}
-      <Sheet open={sheetMode === "catat"} onClose={() => setSheetMode("none")} title="Catat Transaksi">
+      {sheetMode === "catat" && ( <Sheet open={true} onClose={() => setSheetMode("none")} title="Catat Transaksi">
         <form onSubmit={handleCatat} className="space-y-4">
           <div className="flex rounded-full bg-sand/60 p-1">
             <button
@@ -614,7 +614,7 @@ function KeuanganPage() {
       </Sheet>
 
       {/* Sheet Transfer Antar Dompet (dengan pilihan tanggal) */}
-      <Sheet open={sheetMode === "transfer"} onClose={() => setSheetMode("none")} title="Transfer Antar Dompet">
+      {sheetMode === "transfer" && ( <Sheet open={true} onClose={() => setSheetMode("none")} title="Transfer Antar Dompet">
         <form onSubmit={handleTransfer} className="space-y-4">
           <Field label="Tanggal Transfer">
             <TextInput
@@ -677,13 +677,16 @@ function KeuanganPage() {
           </Btn>
         </form>
       </Sheet>
-
+      )}
+      
       {/* Sheet Semua Transaksi (Riwayat Lengkap) */}
-      <Sheet
-        open={sheetMode === "transaksi"}
-        onClose={() => setSheetMode("none")}
-        title="Riwayat Transaksi"
-      >
+      {sheetMode === "transaksi" && (
+        <Sheet
+          open={true}
+          onClose={() => setSheetMode("none")}
+          title="Riwayat Transaksi"
+        >
+
         <div className="space-y-4">
           <div className="space-y-2">
             <TextInput
@@ -782,13 +785,16 @@ function KeuanganPage() {
           </div>
         </div>
       </Sheet>
-
+      )}
+      
       {/* Sheet Kelola & Tambah Dompet */}
-      <Sheet
-        open={sheetMode === "dompet"}
-        onClose={() => setSheetMode("none")}
-        title={showAddWallet ? "Tambah Dompet Baru" : "Daftar Dompet"}
-      >
+      {sheetMode === "dompet" && (
+        <Sheet
+          open={true}
+          onClose={() => setSheetMode("none")}
+          title={showAddWallet ? "Tambah Dompet Baru" : "Daftar Dompet"}
+        >
+
         {showAddWallet ? (
           <form onSubmit={handleAddWallet} className="space-y-4">
             <Field label="Nama Dompet / Rekening">
@@ -865,13 +871,16 @@ function KeuanganPage() {
           </div>
         )}
       </Sheet>
-
+      )}
+      
       {/* Sheet Anggaran / Budget Lengkap */}
-      <Sheet
-        open={sheetMode === "budget"}
-        onClose={() => setSheetMode("none")}
-        title="Anggaran Bulanan"
-      >
+      {sheetMode === "budget" && (
+        <Sheet
+          open={true}
+          onClose={() => setSheetMode("none")}
+          title="Anggaran Bulanan"
+        >
+
         <div className="space-y-4">
           <div className="bg-sand/40 rounded-2xl p-4 space-y-2">
             <div className="flex items-center justify-between text-[12px]">
@@ -972,7 +981,8 @@ function KeuanganPage() {
           </div>
         </div>
       </Sheet>
-
+      )}
+      
     </div>
   );
 }
