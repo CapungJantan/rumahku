@@ -772,7 +772,6 @@ function KalenderPage() {
         </form>
       </Sheet>
 
-      <TabBar />
     </div>
   );
 }
