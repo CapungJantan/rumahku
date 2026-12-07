@@ -592,7 +592,6 @@ function GoalsPage() {
         </form>
       </Sheet>
 
-      <TabBar />
     </div>
   );
 }
