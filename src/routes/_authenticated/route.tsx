@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ context }) => {
     // Membaca sesi dari cache lokal HP (0 ms) tanpa memanggil server HTTP berulang kali
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) throw redirect({ to: "/auth" });
+    if (!session?.user) throw redirect({ to: "/" });
     // Show the last saved numbers instantly; they refresh quietly in the background.
     restoreSnapshot(context.queryClient, session.user.id);
     persistSnapshots(context.queryClient, session.user.id);
