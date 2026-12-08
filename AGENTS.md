@@ -36,3 +36,5 @@ use the editor.
 - Non-financial pages use scoped home queries without transactions; financial summaries are computed from the full ledger before limiting preview rows, so pagination cannot change balances.
 - Transaction history uses authenticated, family-scoped server pagination with stable date/creation/id ordering and filters applied before pagination; this keeps old records searchable without an unbounded DOM.
 - Calendar clock updates only for the current day in a visible tab; dispose timers and visibility listeners on unmount to avoid idle work.
+
+- Cold opens restore a per-user localStorage snapshot of beranda/keuangan summary queries (marked stale, refreshed in background, cleared on sign-out); history pages are never snapshotted.

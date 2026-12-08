@@ -1,5 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Mark } from "@/components/app/ui";
 
@@ -14,14 +13,16 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  // Client-only so the saved sign-in can be read before anything paints.
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) throw redirect({ to: "/beranda", replace: true });
+  },
   component: Welcome,
 });
 
 function Welcome() {
-  const navigate = useNavigate();
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { if (data.session) navigate({ to: "/beranda", replace: true }); });
-  }, [navigate]);
   return (
     <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-6 py-10">
       <div className="flex items-center gap-1.5"><Mark className="w-5 h-5 text-terra" /><span className="font-brand text-[18px] font-medium">Rumahku</span></div>
