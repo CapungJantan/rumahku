@@ -77,6 +77,8 @@ function GoalsPage() {
     );
   }
 
+  const { goals, members, family, me } = data;
+
   // Query data Arisan
   const { data: arisanList = [] } = useQuery({
     queryKey: ["arisan", family.id],
