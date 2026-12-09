@@ -229,8 +229,6 @@ function GoalsPage() {
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
-      <Header meName={me?.name} familyName={family?.name} />
-
 
       <Screen className="space-y-4 pt-2">
         {/* Ringkasan Akumulasi Impian */}
