@@ -26,8 +26,7 @@ import {
   Select,
 } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/keuangan")({
-  const WALLET_PALETTE = [
+const WALLET_PALETTE = [
     { id: "terra", bg: "bg-terra", label: "Terakota" },
     { id: "ink", bg: "bg-ink", label: "Hitam Arang" },
     { id: "sage", bg: "bg-sage", label: "Hijau Sage" },
@@ -38,6 +37,7 @@ export const Route = createFileRoute("/_authenticated/keuangan")({
     { id: "amber", bg: "bg-[#9E6229]", label: "Emas Amber" },
   ];
 
+export const Route = createFileRoute("/_authenticated/keuangan")({
   head: () => ({
     meta: [
       { title: "Keuangan · Rumahku" },
