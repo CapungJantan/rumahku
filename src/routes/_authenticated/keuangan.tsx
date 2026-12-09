@@ -233,15 +233,17 @@ function KeuanganPage() {
         {/* Menu Keuangan (5 Grid Akses Cepat Lengkap) */}
         <div>
           <SectionTitle>Menu Keuangan</SectionTitle>
-          <div className="grid grid-cols-5 gap-2">
+                    <div className="grid grid-cols-5 gap-2">
             <button
               onClick={() => {
                 setSheetMode("catat");
               }}
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
-              <span className="w-8 h-8 rounded-full bg-terra/10 text-terra flex items-center justify-center font-bold text-[17px]">
-                +
+              <span className="w-8 h-8 rounded-full bg-terra/10 text-terra flex items-center justify-center">
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
               </span>
               <span className="text-[11px] font-medium text-ink">Catat</span>
             </button>
@@ -252,8 +254,10 @@ function KeuanganPage() {
               }}
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
-              <span className="w-8 h-8 rounded-full bg-sand text-ink flex items-center justify-center font-bold text-[15px]">
-                ⇄
+              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path d="M7 10h14l-4-4M17 14H3l4 4" />
+                </svg>
               </span>
               <span className="text-[11px] font-medium text-ink">Transfer</span>
             </button>
@@ -266,8 +270,11 @@ function KeuanganPage() {
               }}
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
-              <span className="w-8 h-8 rounded-full bg-sand text-ink flex items-center justify-center font-bold text-[14px]">
-                📑
+              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <rect x="4" y="4" width="16" height="16" rx="2.5" />
+                  <path d="M8 9h8M8 13h6M8 17h4" />
+                </svg>
               </span>
               <span className="text-[11px] font-medium text-ink">Transaksi</span>
             </button>
@@ -280,8 +287,12 @@ function KeuanganPage() {
               }}
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
-              <span className="w-8 h-8 rounded-full bg-sand text-ink flex items-center justify-center font-bold text-[14px]">
-                💳
+              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <rect x="3" y="6" width="18" height="12" rx="2.5" />
+                  <path d="M16 12h2" />
+                  <circle cx="16" cy="12" r="1" fill="currentColor" />
+                </svg>
               </span>
               <span className="text-[11px] font-medium text-ink">Dompet</span>
             </button>
@@ -293,8 +304,10 @@ function KeuanganPage() {
               }}
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
-              <span className="w-8 h-8 rounded-full bg-clay/30 text-ink flex items-center justify-center font-bold text-[14px]">
-                📊
+              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path d="M18 20V10M12 20V4M6 20v-6" />
+                </svg>
               </span>
               <span className="text-[11px] font-medium text-ink">Budget</span>
             </button>
