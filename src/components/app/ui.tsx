@@ -1,6 +1,8 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
-import { ArrowLeft, Bell, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, LogOut, X } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { initial } from "@/lib/format";
 
@@ -21,21 +23,109 @@ export function Brand({ tone = "ink" }: { tone?: "ink" | "surface" }) {
   );
 }
 
-export function Header({ title, subtitle, onBell, tone = "ink" }: { title: string; subtitle?: string; onBell?: () => void; tone?: "ink" | "surface" }) {
+export function Header({
+  title,
+  meName = "Saya",
+  familyName = "Keluarga",
+  tone = "ink",
+}: {
+  title?: string;
+  subtitle?: string;
+  meName?: string;
+  familyName?: string;
+  onBell?: () => void;
+  tone?: "ink" | "surface";
+}) {
+  const router = useRouter();
+  const [panel, setPanel] = useState<"none" | "profile" | "alerts">("none");
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function signOut() {
+    setBusy(true);
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setBusy(false);
+      toast.error("Belum bisa keluar. Coba lagi.");
+      return;
+    }
+    setPanel("none");
+    setConfirmOut(false);
+    setBusy(false);
+    await router.navigate({ to: "/", replace: true });
+  }
+
   return (
-    <div className={cn("h-16 px-5 flex items-center justify-between", tone === "ink" ? "bg-bg text-ink" : "bg-terra text-surface")}>
-      <Brand tone={tone} />
-      <div className="flex flex-col items-end min-w-0 mx-3 flex-1 text-right">
-        <h1 className="font-display font-semibold text-[16px] leading-tight truncate">{title}</h1>
-        {subtitle && <p className="text-[12px] truncate opacity-75">{subtitle}</p>}
+    <>
+      <div className={cn("h-16 px-5 flex items-center justify-between", tone === "ink" ? "bg-bg text-ink" : "bg-terra text-surface")}>
+        {/* Sisi Kiri: Logo Berlingkar + Nama Rumahku */}
+        <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
+          <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs border border-line">
+            <Mark className="w-5 h-5" />
+          </span>
+          <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Rumahku</span>
+        </Link>
+
+        {/* Tengah: Judul Laman */}
+        {title && (
+          <span className="font-display font-semibold text-[15px] text-muted truncate mx-2">
+            {title}
+          </span>
+        )}
+
+        {/* Sisi Kanan: Avatar Profil */}
+        <button
+          type="button"
+          onClick={() => { setConfirmOut(false); setPanel("profile"); }}
+          aria-label="Buka profil"
+          className="w-10 h-10 shrink-0 rounded-full grid place-items-center active:scale-95 transition-transform"
+        >
+          <Avatar name={meName} size={36} ring />
+        </button>
       </div>
-      <button onClick={onBell} aria-label="Notifikasi" className="w-11 h-11 shrink-0 rounded-full bg-surface text-ink border border-line grid place-items-center relative">
-        <Bell size={18} strokeWidth={1.7} />
-        <span className="absolute top-2.5 right-3 w-2 h-2 rounded-full bg-terra" />
-      </button>
-    </div>
+
+      {/* Lembar Notifikasi */}
+      <Sheet open={panel === "alerts"} onClose={() => setPanel("none")} title="Pengingat & Notifikasi">
+        <div className="py-6 text-center text-muted text-[13px]">
+          Tidak ada notifikasi baru saat ini.
+        </div>
+      </Sheet>
+
+      {/* Lembar Profil */}
+      <Sheet open={panel === "profile"} onClose={() => { setPanel("none"); setConfirmOut(false); }} title="Profil">
+        <div className="space-y-3 pb-2">
+          <div className="flex items-center gap-3 bg-sand rounded-[22px] p-4">
+            <Avatar name={meName} size={52} />
+            <div className="min-w-0">
+              <p className="font-semibold text-[15px] break-words">{meName}</p>
+              <p className="text-muted text-[12px] mt-0.5 break-words">{familyName}</p>
+            </div>
+          </div>
+          <Btn variant="secondary" className="w-full !justify-start !px-4" onClick={() => { setConfirmOut(false); setPanel("alerts"); }}>
+            <Bell size={18} />
+            <span className="flex-1 text-left">Notifikasi</span>
+            <ChevronRight size={16} />
+          </Btn>
+          {confirmOut ? (
+            <div className="bg-terra/10 rounded-[22px] p-4">
+              <p className="text-[13px]">Keluar dari Rumahku? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p>
+              <div className="flex gap-2 mt-3">
+                <Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn>
+                <Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn>
+              </div>
+            </div>
+          ) : (
+            <Btn variant="secondary" className="w-full" onClick={() => setConfirmOut(true)}>
+              <LogOut size={18} />
+              Keluar
+            </Btn>
+          )}
+        </div>
+      </Sheet>
+    </>
   );
 }
+
 
 const TABS = [
   { to: "/beranda", label: "Beranda", icon: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg> },
