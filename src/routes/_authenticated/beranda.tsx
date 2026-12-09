@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, ChevronRight, CalendarDays, CircleCheck, LogOut, Wallet, RefreshCw } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, ChevronRight, CalendarDays, CircleCheck, LogOut, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Btn, Empty, Header, Mark, Ring, Screen, SectionTitle, Sheet } from "@/components/app/ui";
@@ -11,6 +11,7 @@ import { homeQuery } from "@/lib/home.functions";
 import { homeSummary } from "@/lib/home";
 import { dayLong, greeting, parseDate, rp, rpShort, shortDate, toISODate } from "@/lib/format";
 import { goalPct } from "@/lib/finance";
+import { WalletCarousel } from "@/components/app/wallet-carousel";
 
 export const Route = createFileRoute("/_authenticated/beranda")({
   loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery()); },
@@ -77,8 +78,7 @@ function Page() {
         </div></section>
         <section className="bg-surface rounded-[28px] p-5"><p className="text-[11px] text-muted uppercase">Goal Terdekat</p><div className="space-y-2 mt-3">{summary.activeGoals.slice(0, 3).map((g) => <Link key={g.id} to="/goals" className="flex items-center gap-3 rounded-2xl bg-sand p-3"><Ring pct={goalPct(g.saved, g.target)} size={42}><span className="text-[10px] font-bold">{goalPct(g.saved, g.target)}%</span></Ring><div className="min-w-0"><p className="text-[12px] font-semibold break-words">{g.name}</p><p className="text-[11px] text-muted mt-1">kurang {rpShort(Math.max(0, g.target - g.saved))}</p></div></Link>)}{!summary.activeGoals.length && <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} action={<Link to="/goals" className="text-terra text-sm">Lihat Goals →</Link>} />}</div></section>
         <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><p className="font-display text-[30px] break-all">{rp(summary.balance)}</p></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
-          <div className="grid grid-cols-2 gap-3">{summary.balances.map((w, i) => <Link key={w.id} to="/keuangan" className={i % 2 === 0 ? "rounded-[22px] bg-terra text-surface p-4 min-w-0" : "rounded-[22px] bg-clay text-ink p-4 min-w-0"}><Wallet size={18} strokeWidth={1.5} /><p className="text-[13px] font-semibold mt-3 break-words">{w.name}</p><p className="text-[10px] uppercase opacity-70 mt-3">Saldo</p><p className="font-display text-[20px] break-all">{rp(w.balance)}</p><p className="text-[10px] opacity-70 mt-3 break-words">{w.label || w.kind}</p></Link>)}</div>
-          {!data.wallets.length && <Empty title="Belum ada dompet" />}
+          <WalletCarousel wallets={summary.balances} />
           <div className="grid grid-cols-2 gap-3"><div className="bg-surface rounded-[22px] p-4 min-w-0"><p className="text-muted text-[11px]">Keluar Bln Ini</p><p className="text-terra font-display text-[22px] mt-1 break-all">{rpShort(summary.expense)}</p><p className="text-muted text-[11px] mt-1">masuk {rpShort(summary.income)}</p></div><Link to="/kalender" className="bg-surface rounded-[22px] p-4"><p className="text-muted text-[11px]">Agenda 7 Hari</p><p className="font-display text-[22px] mt-1">{summary.upcomingEvents.length} <ArrowUpRight size={16} className="inline text-terra" /></p><p className="text-muted text-[11px] mt-1">agenda mendatang</p></Link></div>
         </section>
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Agenda Terdekat</SectionTitle>{summary.upcomingEvents.slice(0, 3).map((e) => <Link key={e.id} to="/kalender" className="flex items-start gap-3 py-3 border-b border-line last:border-0"><CalendarDays size={18} className="text-terra mt-1 shrink-0" /><div><p className="text-[13px] font-semibold break-words">{e.title}</p><p className="text-[11px] text-muted mt-1">{shortDate(new Date(e.start_at))} · {new Date(e.start_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p></div></Link>)}{!summary.upcomingEvents.length && <Empty title="Belum ada agenda mendatang" />}</section>

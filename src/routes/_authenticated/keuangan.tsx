@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
 import { CatatSheet, TransferSheet } from "@/components/app/finance-sheets";
+import { WalletCarousel } from "@/components/app/wallet-carousel";
+import { deleteWallet } from "@/lib/wallet-actions";
+import type { Wallet } from "@/lib/data";
 import { rp, rpShort, shortDate, toISODate } from "@/lib/format";
 import {
   Btn,
@@ -43,6 +47,8 @@ function KeuanganPage() {
   const [sheetMode, setSheetMode] = useState<"none" | "catat" | "transfer" | "transaksi" | "dompet" | "budget">("none");
 
   const [busy, setBusy] = useState(false);
+  const [walletToDelete, setWalletToDelete] = useState<Wallet | null>(null);
+  const [deletingWallet, setDeletingWallet] = useState(false);
 
   // States untuk lembar Semua Transaksi (Filter tipe, tanggal, & pencarian)
   const [filterTxType, setFilterTxType] = useState<"all" | "expense" | "income" | "transfer">("all");
@@ -131,6 +137,24 @@ function KeuanganPage() {
       toast.error(err.message || "Gagal menambahkan dompet.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleDeleteWallet() {
+    if (!walletToDelete || deletingWallet) return;
+    setDeletingWallet(true);
+    try {
+      await deleteWallet(walletToDelete.id, me.family_id);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["keuangan"] }),
+        qc.invalidateQueries({ queryKey: ["beranda"] }),
+      ]);
+      setWalletToDelete(null);
+      toast.success("Dompet berhasil dihapus.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal menghapus dompet. Coba lagi.");
+    } finally {
+      setDeletingWallet(false);
     }
   }
 
@@ -250,6 +274,7 @@ function KeuanganPage() {
 
             <button
               onClick={() => {
+                setWalletToDelete(null);
                 setShowAddWallet(false);
                 setSheetMode("dompet");
               }}
@@ -282,6 +307,7 @@ function KeuanganPage() {
             <SectionTitle>Dompet & Kartu</SectionTitle>
             <button
               onClick={() => {
+                setWalletToDelete(null);
                 setShowAddWallet(true);
                 setSheetMode("dompet");
               }}
@@ -290,28 +316,7 @@ function KeuanganPage() {
               + Tambah
             </button>
           </div>
-          <div className="space-y-2.5">
-            {walletBalances.map((w, idx) => (
-              <div
-                key={w.id}
-                className={`rounded-[24px] p-4 text-white shadow-sm flex items-center justify-between ${
-                  idx % 2 === 0 ? "bg-[#C65A33]" : "bg-[#2B211B]"
-                }`}
-              >
-                <div>
-                  <div className="text-[11px] font-medium opacity-80 uppercase tracking-wider">{w.kind}</div>
-                  <div className="text-[16px] font-semibold mt-0.5">{w.name}</div>
-                  <div className="text-[11px] opacity-75 mt-1">
-                    {w.last4 ? `•••• •••• ${w.last4}` : w.label || "Dompet Aktif"}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-[10px] opacity-75 block font-medium">SALDO</span>
-                  <span className="text-[17px] font-bold tracking-tight">{rp(w.balance)}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <WalletCarousel wallets={walletBalances} />
         </div>
 
         {/* Sorotan Perlu Perhatian */}
@@ -571,11 +576,20 @@ function KeuanganPage() {
       {sheetMode === "dompet" && (
         <Sheet
           open={true}
-          onClose={() => setSheetMode("none")}
+          onClose={() => { if (deletingWallet) return; setWalletToDelete(null); setSheetMode("none"); }}
           title={showAddWallet ? "Tambah Dompet Baru" : "Daftar Dompet"}
         >
 
-        {showAddWallet ? (
+        {walletToDelete ? (
+          <div className="space-y-3" role="alert">
+            <p className="font-semibold break-words">Hapus dompet {walletToDelete.name}?</p>
+            <p className="text-[13px] text-muted">Semua transaksi terkait dompet ini, termasuk transfer dari atau ke dompet lain, juga akan terhapus. Saldo dan ringkasan keuangan akan berubah. Tindakan ini tidak dapat dibatalkan.</p>
+            <div className="flex gap-2">
+              <Btn variant="secondary" className="flex-1" disabled={deletingWallet} onClick={() => setWalletToDelete(null)}>Batal</Btn>
+              <Btn className="flex-1 bg-destructive text-destructive-foreground" disabled={deletingWallet} onClick={handleDeleteWallet}><Trash2 size={16} />{deletingWallet ? "Menghapus…" : "Ya, Hapus"}</Btn>
+            </div>
+          </div>
+        ) : showAddWallet ? (
           <form onSubmit={handleAddWallet} className="space-y-4">
             <Field label="Nama Dompet / Rekening">
               <TextInput
@@ -632,22 +646,24 @@ function KeuanganPage() {
               {walletBalances.map((w) => (
                 <div
                   key={w.id}
-                  className="p-3.5 bg-sand/30 rounded-2xl flex items-center justify-between"
+                  className="p-3.5 bg-sand/30 rounded-2xl flex items-center justify-between gap-2"
                 >
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="text-[10px] text-muted uppercase font-semibold">{w.kind}</div>
-                    <div className="text-[14px] font-semibold text-ink mt-0.5">{w.name}</div>
+                    <div className="text-[14px] font-semibold text-ink mt-0.5 break-words">{w.name}</div>
                     <div className="text-[11px] text-muted">
                       {w.last4 ? `•••• ${w.last4}` : w.label || "Akun Aktif"}
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right min-w-0">
                     <span className="text-[10px] text-muted block font-medium">Saldo</span>
-                    <span className="text-[14px] font-bold text-ink">{rp(w.balance)}</span>
+                    <span className="text-[14px] font-bold text-ink break-all">{rp(w.balance)}</span>
                   </div>
+                  <Btn variant="ghost" className="!h-10 !w-10 !p-0 shrink-0 text-destructive" aria-label={`Hapus dompet ${w.name}`} title={`Hapus dompet ${w.name}`} onClick={() => setWalletToDelete(w)}><Trash2 size={18} /></Btn>
                 </div>
               ))}
             </div>
+            {!wallets.length && <p className="text-muted text-[13px] text-center py-3">Belum ada dompet.</p>}
           </div>
         )}
       </Sheet>

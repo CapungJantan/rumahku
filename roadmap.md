@@ -1,4 +1,5 @@
 # Optimasi Rumahku
+- [x] Kartu dompet geser ke samping di Beranda/Keuangan dan hapus dengan konfirmasi; 9 tes lulus, akun uji memverifikasi batal/tutup konfirmasi, hapus dompet berisi pemasukan/transfer, saldo dan daftar setelah muat ulang, serta layar 320/390/625/1280 piksel tanpa overflow; belum dipublikasikan.
 - [x] Hapus jarak bawah ganda di semua halaman menu; akun uji pada layar 390, 625, dan 1280 piksel menunjukkan jarak akhir 8–8,5 piksel pada halaman panjang, tanpa guliran pada halaman yang muat di layar dan tanpa konten tertutup menu.
 - [x] Satukan logo dalam kotak sambutan Beranda dengan lingkaran pemisah, tempatkan profil di kanan atas, dan pindahkan notifikasi ke profil; diuji dengan akun uji pada layar 390, 625, dan 1280 piksel.
 - [x] Hentikan polling data berat dan batasi cache tidak aktif.
