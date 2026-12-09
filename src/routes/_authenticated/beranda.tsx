@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarDays, CircleCheck, LogOut, Wallet, RefreshCw } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, ChevronRight, CalendarDays, CircleCheck, LogOut, Wallet, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, Btn, Empty, Header, Ring, Screen, SectionTitle, Sheet } from "@/components/app/ui";
+import { Avatar, Btn, Empty, Header, Mark, Ring, Screen, SectionTitle, Sheet } from "@/components/app/ui";
 import { Weather } from "@/components/app/weather";
 import { FamilyStart } from "@/components/app/family-start";
 import { homeQuery } from "@/lib/home.functions";
@@ -52,9 +52,15 @@ function Page() {
   }
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
-      <Header title="Beranda" onBell={() => setPanel("alerts")} />
       <section className="bg-terra text-surface rounded-b-[32px] px-5 pt-5 pb-6">
-        <div className="flex justify-between items-start gap-3"><div className="min-w-0"><p className="text-[12px] opacity-80">{greeting(now.getHours())}</p><h2 className="font-display font-semibold text-[30px] leading-tight break-words">{data.me.name}</h2><p className="text-[11px] opacity-75 mt-1">{dayLong(now)}</p></div><button onClick={() => setPanel("profile")} aria-label="Buka profil" className="shrink-0 rounded-full"><Avatar name={data.me.name} size={36} ring /></button></div>
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
+            <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center"><Mark className="w-5 h-5" /></span>
+            <span className="font-brand text-[20px] font-medium">Rumahku</span>
+          </Link>
+          <Btn variant="ghost" onClick={() => { setConfirmOut(false); setPanel("profile"); }} aria-label="Buka profil" className="!w-11 !h-11 !p-0 shrink-0"><Avatar name={data.me.name} size={36} ring /></Btn>
+        </div>
+        <div className="mt-4 min-w-0"><p className="text-[12px] opacity-80">{greeting(now.getHours())}</p><h1 className="font-display font-semibold text-[30px] leading-tight break-words">{data.me.name}</h1><p className="text-[11px] opacity-75 mt-1">{dayLong(now)}</p></div>
         <div className="mt-5 rounded-[22px] bg-surface/15 border border-surface/20 grid grid-cols-2 p-4 gap-4">
           <Weather />
           <Link to="/goals" className="border-l border-surface/20 pl-4 min-w-0"><p className="text-[10px] uppercase opacity-75">Goals</p><p className="text-[25px] mt-1">{summary.goalProgress}% <span className="text-[10px] opacity-75">tercapai</span></p><p className="text-[11px] opacity-85 mt-1">{summary.activeGoals.length} aktif · {summary.completedGoals} selesai</p></Link>
@@ -83,6 +89,7 @@ function Page() {
       <Sheet open={panel === "profile"} onClose={() => { setPanel("none"); setConfirmOut(false); }} title="Profil">
         <div className="space-y-3 pb-2">
           <div className="flex items-center gap-3 bg-sand rounded-[22px] p-4"><Avatar name={data.me.name} size={52} /><div className="min-w-0"><p className="font-semibold text-[15px] break-words">{data.me.name}</p><p className="text-muted text-[12px] mt-0.5 break-words">{data.me.relation || "Anggota keluarga"}</p></div></div>
+          <Btn variant="secondary" className="w-full !justify-start !px-4" onClick={() => { setConfirmOut(false); setPanel("alerts"); }}><Bell size={18} /><span className="flex-1 text-left">Notifikasi</span><span className="text-[12px] text-muted">{reminders.length}</span><ChevronRight size={16} /></Btn>
           <div className="bg-surface border border-line rounded-[22px]"><div className="p-4"><p className="text-muted text-[11px] uppercase">Keluarga</p><p className="text-[14px] font-semibold mt-1 break-words">{data.family.name}</p></div><div className="p-4 border-t border-line"><p className="text-muted text-[11px] uppercase">Anggota</p><p className="text-[14px] font-semibold mt-1">{data.members.length} orang</p></div></div>
           {confirmOut ? <div className="bg-terra/10 rounded-[22px] p-4"><p className="text-[13px]">Keluar dari Rumahku? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p><div className="flex gap-2 mt-3"><Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn><Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn></div></div> : <Btn variant="secondary" className="w-full" onClick={() => setConfirmOut(true)}><LogOut size={18} />Keluar</Btn>}
         </div>

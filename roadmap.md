@@ -1,4 +1,5 @@
 # Optimasi Rumahku
+- [x] Satukan logo dalam kotak sambutan Beranda dengan lingkaran pemisah, tempatkan profil di kanan atas, dan pindahkan notifikasi ke profil; diuji dengan akun uji pada layar 390, 625, dan 1280 piksel.
 - [x] Hentikan polling data berat dan batasi cache tidak aktif.
 - [x] Pisahkan data halaman keluarga/kalender/goals dari ledger keuangan.
 - [x] Ringkas keuangan dari ledger lengkap, muat riwayat bertahap sesuai filter.
