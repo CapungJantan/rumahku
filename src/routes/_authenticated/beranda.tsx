@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarDays, CircleCheck, Search, Target, Users, Wallet, RefreshCw } from "lucide-react";
-import { z } from "zod";
-import { Avatar, Btn, Empty, Header, Ring, Screen, SectionTitle, Sheet, TabBar, TextInput } from "@/components/app/ui";
+import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarDays, CircleCheck, LogOut, Wallet, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Avatar, Btn, Empty, Header, Ring, Screen, SectionTitle, Sheet } from "@/components/app/ui";
 import { Weather } from "@/components/app/weather";
 import { FamilyStart } from "@/components/app/family-start";
 import { homeQuery } from "@/lib/home.functions";
@@ -12,7 +13,6 @@ import { dayLong, greeting, parseDate, rp, rpShort, shortDate, toISODate } from 
 import { goalPct } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/beranda")({
-  validateSearch: z.object({ q: z.string().optional() }),
   loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery()); },
   head: () => ({ meta: [{ title: "Beranda · Rumahku" }, { name: "description", content: "Cuaca lokal, pengingat keluarga, goals, saldo dompet, dan transaksi terbaru di Rumahku." }, { property: "og:title", content: "Beranda · Rumahku" }, { property: "og:description", content: "Ringkasan keuangan dan agenda keluarga hari ini." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   pendingComponent: () => <div className="mx-auto max-w-[440px] p-5 text-muted" aria-busy="true">Memuat Beranda…</div>,
@@ -27,35 +27,34 @@ function HomeError() {
   return <div className="mx-auto max-w-[440px] p-5"><Header title="Beranda" /><Empty title="Beranda belum bisa dimuat" text="Periksa koneksi dan coba lagi." action={<Btn onClick={() => { reset(); void router.invalidate(); }}><RefreshCw size={16} />Coba lagi</Btn>} /></div>;
 }
 
-const features = [{ to: "/keuangan", label: "Keuangan", Icon: Wallet }, { to: "/kalender", label: "Kalender", Icon: CalendarDays }, { to: "/keluarga", label: "Keluarga", Icon: Users }, { to: "/goals", label: "Goals", Icon: Target }] as const;
-
 function Page() {
   const { data, isFetching, isRefetchError, refetch } = useSuspenseQuery(homeQuery());
-  const [notifications, setNotifications] = useState(false);
-  const { q = "" } = Route.useSearch();
-  const navigate = Route.useNavigate();
+  const [panel, setPanel] = useState<"none" | "alerts" | "profile">("none");
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
   const now = new Date();
   const today = toISODate(now);
-  if (!data) return <div className="min-h-screen mx-auto max-w-[440px]"><Header title="Beranda" onBell={() => setNotifications(true)} /><Screen><FamilyStart /></Screen></div>;
+  if (!data) return <div className="min-h-screen mx-auto max-w-[440px]"><Header title="Beranda" onBell={() => setPanel("alerts")} /><Screen><FamilyStart /></Screen></div>;
   const summary = homeSummary(data.wallets, data.transactions, data.goals, data.bills, data.tasks, data.events, today);
-  const search = q.toLocaleLowerCase("id");
   const reminders = [
     ...summary.dueBills.map((b) => ({ id: b.id, title: b.name, detail: `${rp(b.amount)} · ${b.due_date ? shortDate(parseDate(b.due_date)) : ""}`, to: "/keuangan", overdue: false })),
     ...summary.overdueBills.map((b) => ({ id: b.id, title: `Terlewat: ${b.name}`, detail: `${rp(b.amount)} · ${b.due_date ? shortDate(parseDate(b.due_date)) : ""}`, to: "/keuangan", overdue: true })),
     ...summary.dueTasks.map((t) => ({ id: t.id, title: t.title, detail: `Tugas · ${shortDate(parseDate(t.due_date))}`, to: "/keluarga", overdue: t.due_date < today })),
     ...data.requests.map((r) => ({ id: r.id, title: r.title, detail: `Menunggu persetujuan · ${rp(r.amount)}`, to: "/keluarga", overdue: false })),
   ];
-  const results = [
-    ...features.map((f) => ({ id: f.to, title: f.label, detail: "Fitur", to: f.to })),
-    ...data.transactions.map((t) => ({ id: t.id, title: t.note || "Transaksi", detail: `${rp(t.amount)} · ${shortDate(parseDate(t.date))}`, to: "/keuangan" })),
-    ...data.goals.map((g) => ({ id: g.id, title: g.name, detail: "Goal", to: "/goals" })),
-    ...data.events.map((e) => ({ id: e.id, title: e.title, detail: "Agenda", to: "/kalender" })),
-  ].filter((r) => r.title.toLocaleLowerCase("id").includes(search)).slice(0, 12);
+  async function signOut() {
+    setBusy(true);
+    const { error } = await supabase.auth.signOut();
+    if (error) { setBusy(false); toast.error("Belum bisa keluar. Coba lagi."); return; }
+    setPanel("none"); setConfirmOut(false); setBusy(false);
+    await router.navigate({ to: "/", replace: true });
+  }
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
-      <Header title="Beranda" onBell={() => setNotifications(true)} />
+      <Header title="Beranda" onBell={() => setPanel("alerts")} />
       <section className="bg-terra text-surface rounded-b-[32px] px-5 pt-5 pb-6">
-        <div className="flex justify-between items-start gap-3"><div className="min-w-0"><p className="text-[12px] opacity-80">{greeting(now.getHours())}</p><h2 className="font-display font-semibold text-[30px] leading-tight break-words">{data.me.name}</h2><p className="text-[11px] opacity-75 mt-1">{dayLong(now)}</p></div><Avatar name={data.me.name} size={36} ring /></div>
+        <div className="flex justify-between items-start gap-3"><div className="min-w-0"><p className="text-[12px] opacity-80">{greeting(now.getHours())}</p><h2 className="font-display font-semibold text-[30px] leading-tight break-words">{data.me.name}</h2><p className="text-[11px] opacity-75 mt-1">{dayLong(now)}</p></div><button onClick={() => setPanel("profile")} aria-label="Buka profil" className="shrink-0 rounded-full"><Avatar name={data.me.name} size={36} ring /></button></div>
         <div className="mt-5 rounded-[22px] bg-surface/15 border border-surface/20 grid grid-cols-2 p-4 gap-4">
           <Weather />
           <Link to="/goals" className="border-l border-surface/20 pl-4 min-w-0"><p className="text-[10px] uppercase opacity-75">Goals</p><p className="text-[25px] mt-1">{summary.goalProgress}% <span className="text-[10px] opacity-75">tercapai</span></p><p className="text-[11px] opacity-85 mt-1">{summary.activeGoals.length} aktif · {summary.completedGoals} selesai</p></Link>
@@ -63,28 +62,31 @@ function Page() {
       </section>
       <Screen className="pt-4">
         {isRefetchError && <div role="alert" className="text-[12px] text-terra">Pembaruan gagal. Data terakhir ditampilkan. <Btn variant="ghost" className="!h-8 !px-2 !text-[12px]" onClick={() => refetch()}>Coba lagi</Btn></div>}
-        <div className="relative"><Search size={16} className="absolute left-4 top-4 text-terra" /><TextInput className="bg-surface pl-11 !text-[12px]" placeholder="Cari fitur, transaksi, goal, agenda…" aria-label="Cari di Beranda" value={q} onChange={(e) => navigate({ search: { q: e.target.value || undefined }, replace: true })} /></div>
-        {q ? <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Hasil pencarian</SectionTitle>{results.length === 0 ? <Empty title="Tidak ditemukan" /> : results.map((r) => <Link key={r.id} to={r.to} className="block py-3 border-b border-line last:border-0"><p className="text-sm font-semibold break-words">{r.title}</p><p className="text-[11px] text-muted mt-1">{r.detail}</p></Link>)}</section> : <>
-          <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Fitur Utama</SectionTitle><div className="grid grid-cols-4 gap-3 mt-4">{features.map(({ to, label, Icon }) => <Link key={to} to={to} className="flex flex-col items-center gap-2 text-[10px] text-muted"><span className="w-11 h-11 rounded-2xl border border-line text-terra grid place-items-center"><Icon size={18} strokeWidth={1.5} /></span>{label}</Link>)}</div></section>
-          <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" onClick={() => setNotifications(true)}>Hari Ini</SectionTitle><div className="mt-3 space-y-2">
-            {summary.dueBills.length > 0 && <Link to="/keuangan" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{summary.dueBills.length} kewajiban jatuh tempo minggu ini</Link>}
-            {data.requests.length > 0 && <Link to="/keluarga" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{data.requests.length} pengajuan menunggu persetujuan</Link>}
-            {summary.dueTasks.length > 0 && <Link to="/keluarga" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{summary.dueTasks.length} tugas jatuh tempo</Link>}
-            {summary.overdueBills.slice(0, 2).map((b) => <Link key={b.id} to="/keuangan" className="block bg-terra/10 rounded-r-xl border-l-2 border-terra p-3 text-terra text-[12px]">Terlewat: {b.name}</Link>)}
-            {!reminders.length && <p className="text-muted text-[13px] flex items-center gap-2 py-2"><CircleCheck size={18} className="text-sage" />Tidak ada pengingat hari ini.</p>}
-          </div></section>
-          <section className="bg-surface rounded-[28px] p-5"><p className="text-[11px] text-muted uppercase">Goal Terdekat</p><div className="space-y-2 mt-3">{summary.activeGoals.slice(0, 3).map((g) => <Link key={g.id} to="/goals" className="flex items-center gap-3 rounded-2xl bg-sand p-3"><Ring pct={goalPct(g.saved, g.target)} size={42}><span className="text-[10px] font-bold">{goalPct(g.saved, g.target)}%</span></Ring><div className="min-w-0"><p className="text-[12px] font-semibold break-words">{g.name}</p><p className="text-[11px] text-muted mt-1">kurang {rpShort(Math.max(0, g.target - g.saved))}</p></div></Link>)}{!summary.activeGoals.length && <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} action={<Link to="/goals" className="text-terra text-sm">Lihat Goals →</Link>} />}</div></section>
-          <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><p className="font-display text-[30px] break-all">{rp(summary.balance)}</p></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
-            <div className="grid grid-cols-2 gap-3">{summary.balances.map((w, i) => <Link key={w.id} to="/keuangan" className={i % 2 === 0 ? "rounded-[22px] bg-terra text-surface p-4 min-w-0" : "rounded-[22px] bg-clay text-ink p-4 min-w-0"}><Wallet size={18} strokeWidth={1.5} /><p className="text-[13px] font-semibold mt-3 break-words">{w.name}</p><p className="text-[10px] uppercase opacity-70 mt-3">Saldo</p><p className="font-display text-[20px] break-all">{rp(w.balance)}</p><p className="text-[10px] opacity-70 mt-3 break-words">{w.label || w.kind}</p></Link>)}</div>
-            {!data.wallets.length && <Empty title="Belum ada dompet" />}
-            <div className="grid grid-cols-2 gap-3"><div className="bg-surface rounded-[22px] p-4 min-w-0"><p className="text-muted text-[11px]">Keluar Bln Ini</p><p className="text-terra font-display text-[22px] mt-1 break-all">{rpShort(summary.expense)}</p><p className="text-muted text-[11px] mt-1">masuk {rpShort(summary.income)}</p></div><Link to="/kalender" className="bg-surface rounded-[22px] p-4"><p className="text-muted text-[11px]">Agenda 7 Hari</p><p className="font-display text-[22px] mt-1">{summary.upcomingEvents.length} <ArrowUpRight size={16} className="inline text-terra" /></p><p className="text-muted text-[11px] mt-1">agenda mendatang</p></Link></div>
-          </section>
-          <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Agenda Terdekat</SectionTitle>{summary.upcomingEvents.slice(0, 3).map((e) => <Link key={e.id} to="/kalender" className="flex items-start gap-3 py-3 border-b border-line last:border-0"><CalendarDays size={18} className="text-terra mt-1 shrink-0" /><div><p className="text-[13px] font-semibold break-words">{e.title}</p><p className="text-[11px] text-muted mt-1">{shortDate(new Date(e.start_at))} · {new Date(e.start_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p></div></Link>)}{!summary.upcomingEvents.length && <Empty title="Belum ada agenda mendatang" />}</section>
-          <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? ArrowDownLeft : t.type === "transfer" ? ArrowLeftRight : ArrowUpRight; return <Link key={t.id} to="/keuangan" className="flex items-center gap-2.5 py-3 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}>{t.type === "income" ? "+" : t.type === "expense" ? "−" : ""}{rpShort(t.amount)}</span></Link>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
-          <div className="flex items-center justify-between gap-2 text-muted text-[10px]"><span className="truncate">{data.family.name}</span><Btn variant="ghost" className="!h-8 !text-[11px] !px-2" disabled={isFetching} onClick={() => refetch()} aria-label="Perbarui data keluarga"><RefreshCw size={12} className={isFetching ? "animate-spin" : ""} />Perbarui</Btn></div>
-        </>}
+        <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" onClick={() => setPanel("alerts")}>Hari Ini</SectionTitle><div className="mt-3 space-y-2">
+          {summary.dueBills.length > 0 && <Link to="/keuangan" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{summary.dueBills.length} kewajiban jatuh tempo minggu ini</Link>}
+          {data.requests.length > 0 && <Link to="/keluarga" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{data.requests.length} pengajuan menunggu persetujuan</Link>}
+          {summary.dueTasks.length > 0 && <Link to="/keluarga" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{summary.dueTasks.length} tugas jatuh tempo</Link>}
+          {summary.overdueBills.slice(0, 2).map((b) => <Link key={b.id} to="/keuangan" className="block bg-terra/10 rounded-r-xl border-l-2 border-terra p-3 text-terra text-[12px]">Terlewat: {b.name}</Link>)}
+          {!reminders.length && <p className="text-muted text-[13px] flex items-center gap-2 py-2"><CircleCheck size={18} className="text-sage" />Tidak ada pengingat hari ini.</p>}
+        </div></section>
+        <section className="bg-surface rounded-[28px] p-5"><p className="text-[11px] text-muted uppercase">Goal Terdekat</p><div className="space-y-2 mt-3">{summary.activeGoals.slice(0, 3).map((g) => <Link key={g.id} to="/goals" className="flex items-center gap-3 rounded-2xl bg-sand p-3"><Ring pct={goalPct(g.saved, g.target)} size={42}><span className="text-[10px] font-bold">{goalPct(g.saved, g.target)}%</span></Ring><div className="min-w-0"><p className="text-[12px] font-semibold break-words">{g.name}</p><p className="text-[11px] text-muted mt-1">kurang {rpShort(Math.max(0, g.target - g.saved))}</p></div></Link>)}{!summary.activeGoals.length && <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} action={<Link to="/goals" className="text-terra text-sm">Lihat Goals →</Link>} />}</div></section>
+        <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><p className="font-display text-[30px] break-all">{rp(summary.balance)}</p></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
+          <div className="grid grid-cols-2 gap-3">{summary.balances.map((w, i) => <Link key={w.id} to="/keuangan" className={i % 2 === 0 ? "rounded-[22px] bg-terra text-surface p-4 min-w-0" : "rounded-[22px] bg-clay text-ink p-4 min-w-0"}><Wallet size={18} strokeWidth={1.5} /><p className="text-[13px] font-semibold mt-3 break-words">{w.name}</p><p className="text-[10px] uppercase opacity-70 mt-3">Saldo</p><p className="font-display text-[20px] break-all">{rp(w.balance)}</p><p className="text-[10px] opacity-70 mt-3 break-words">{w.label || w.kind}</p></Link>)}</div>
+          {!data.wallets.length && <Empty title="Belum ada dompet" />}
+          <div className="grid grid-cols-2 gap-3"><div className="bg-surface rounded-[22px] p-4 min-w-0"><p className="text-muted text-[11px]">Keluar Bln Ini</p><p className="text-terra font-display text-[22px] mt-1 break-all">{rpShort(summary.expense)}</p><p className="text-muted text-[11px] mt-1">masuk {rpShort(summary.income)}</p></div><Link to="/kalender" className="bg-surface rounded-[22px] p-4"><p className="text-muted text-[11px]">Agenda 7 Hari</p><p className="font-display text-[22px] mt-1">{summary.upcomingEvents.length} <ArrowUpRight size={16} className="inline text-terra" /></p><p className="text-muted text-[11px] mt-1">agenda mendatang</p></Link></div>
+        </section>
+        <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Agenda Terdekat</SectionTitle>{summary.upcomingEvents.slice(0, 3).map((e) => <Link key={e.id} to="/kalender" className="flex items-start gap-3 py-3 border-b border-line last:border-0"><CalendarDays size={18} className="text-terra mt-1 shrink-0" /><div><p className="text-[13px] font-semibold break-words">{e.title}</p><p className="text-[11px] text-muted mt-1">{shortDate(new Date(e.start_at))} · {new Date(e.start_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p></div></Link>)}{!summary.upcomingEvents.length && <Empty title="Belum ada agenda mendatang" />}</section>
+        <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? ArrowDownLeft : t.type === "transfer" ? ArrowLeftRight : ArrowUpRight; return <Link key={t.id} to="/keuangan" className="flex items-center gap-2.5 py-3 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}>{t.type === "income" ? "+" : t.type === "expense" ? "−" : ""}{rpShort(t.amount)}</span></Link>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
+        <div className="flex items-center justify-between gap-2 text-muted text-[10px]"><span className="truncate">{data.family.name}</span><div className="flex items-center gap-1"><Btn variant="ghost" className="!h-8 !text-[11px] !px-2" disabled={isFetching} onClick={() => refetch()} aria-label="Perbarui data keluarga"><RefreshCw size={12} className={isFetching ? "animate-spin" : ""} />Perbarui</Btn><Btn variant="ghost" className="!h-8 !text-[11px] !px-2" onClick={() => { setConfirmOut(true); setPanel("profile"); }} aria-label="Keluar akun"><LogOut size={12} />Keluar</Btn></div></div>
       </Screen>
-      <Sheet open={notifications} onClose={() => setNotifications(false)} title="Pengingat">{reminders.length ? reminders.map((r) => <Link key={r.id} to={r.to} className="block py-4 border-b border-line last:border-0"><p className={`text-sm font-semibold break-words ${r.overdue ? "text-terra" : "text-ink"}`}>{r.title}</p><p className="text-muted text-[12px] mt-1">{r.detail}</p></Link>) : <Empty title="Tidak ada pengingat" />}</Sheet>
+      <Sheet open={panel === "alerts"} onClose={() => setPanel("none")} title="Pengingat">{reminders.length ? reminders.map((r) => <Link key={r.id} to={r.to} className="block py-4 border-b border-line last:border-0"><p className={`text-sm font-semibold break-words ${r.overdue ? "text-terra" : "text-ink"}`}>{r.title}</p><p className="text-muted text-[12px] mt-1">{r.detail}</p></Link>) : <Empty title="Tidak ada pengingat" />}</Sheet>
+      <Sheet open={panel === "profile"} onClose={() => { setPanel("none"); setConfirmOut(false); }} title="Profil">
+        <div className="space-y-3 pb-2">
+          <div className="flex items-center gap-3 bg-sand rounded-[22px] p-4"><Avatar name={data.me.name} size={52} /><div className="min-w-0"><p className="font-semibold text-[15px] break-words">{data.me.name}</p><p className="text-muted text-[12px] mt-0.5 break-words">{data.me.relation || "Anggota keluarga"}</p></div></div>
+          <div className="bg-surface border border-line rounded-[22px]"><div className="p-4"><p className="text-muted text-[11px] uppercase">Keluarga</p><p className="text-[14px] font-semibold mt-1 break-words">{data.family.name}</p></div><div className="p-4 border-t border-line"><p className="text-muted text-[11px] uppercase">Anggota</p><p className="text-[14px] font-semibold mt-1">{data.members.length} orang</p></div></div>
+          {confirmOut ? <div className="bg-terra/10 rounded-[22px] p-4"><p className="text-[13px]">Keluar dari Rumahku? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p><div className="flex gap-2 mt-3"><Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn><Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn></div></div> : <Btn variant="secondary" className="w-full" onClick={() => setConfirmOut(true)}><LogOut size={18} />Keluar</Btn>}
+        </div>
+      </Sheet>
     </div>
   );
 }
