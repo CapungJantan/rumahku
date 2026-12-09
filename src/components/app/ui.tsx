@@ -179,6 +179,24 @@ export function Loading() {
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const [show, setShow] = useState(open);
   useEffect(() => { if (open) { setShow(true); return undefined; } const t = setTimeout(() => setShow(false), 200); return () => clearTimeout(t); }, [open]);
+
+  // Di dalam export function Sheet({ open, onClose, title, children }: ...)
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevTouch = document.body.style.touchAction;
+    
+    // Kunci scroll layar belakang
+    document.body.style.overflow = "hidden";
+    document.body.style.touchAction = "none";
+  
+    return () => {
+      // Kembalikan seperti semula saat sheet ditutup
+      document.body.style.overflow = prevOverflow;
+      document.body.style.touchAction = prevTouch;
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
