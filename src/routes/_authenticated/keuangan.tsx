@@ -496,6 +496,7 @@ function KeuanganPage() {
               <div className="flex-1">
                 <TextInput
                   type="date"
+                  className="block appearance-none text-left leading-[3rem] min-w-0 [&::-webkit-date-and-time-value]:text-left"
                   value={filterDate}
                   onChange={(e) => { setFilterDate(e.target.value); setHistoryPage(0); }}
                 />
