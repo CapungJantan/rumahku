@@ -55,12 +55,13 @@ export function Header({
     await router.navigate({ to: "/", replace: true });
   }
 
-  return (
+    return (
     <>
-      <div className={cn("h-16 px-5 flex items-center justify-between", tone === "ink" ? "bg-bg text-ink" : "bg-terra text-surface")}>
-        {/* Sisi Kiri: Logo Berlingkar + Nama Rumahku */}
+      {/* Header Freeze (Sticky) Berlatar Terakota */}
+      <div className="sticky top-0 z-30 h-16 px-5 flex items-center justify-between bg-terra text-surface shadow-xs">
+        {/* Sisi Kiri: Logo Berlingkar Putih + Nama Rumahku */}
         <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
-          <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs border border-line">
+          <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
             <Mark className="w-5 h-5" />
           </span>
           <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Rumahku</span>
@@ -68,7 +69,7 @@ export function Header({
 
         {/* Tengah: Judul Laman */}
         {title && (
-          <span className="font-display font-semibold text-[15px] text-muted truncate mx-2">
+          <span className="font-display font-semibold text-[15px] text-surface/85 truncate mx-2">
             {title}
           </span>
         )}
