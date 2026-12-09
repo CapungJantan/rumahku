@@ -51,22 +51,43 @@ function Page() {
     setPanel("none"); setConfirmOut(false); setBusy(false);
     await router.navigate({ to: "/", replace: true });
   }
-  return (
+    return (
     <div className="min-h-screen mx-auto max-w-[440px]">
-      <section className="bg-terra text-surface rounded-b-[32px] px-5 pt-5 pb-6">
-        <div className="flex items-center justify-between gap-3">
-          <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
-            <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center"><Mark className="w-5 h-5" /></span>
-            <span className="font-brand text-[20px] font-medium">Rumahku</span>
-          </Link>
-          <Btn variant="ghost" onClick={() => { setConfirmOut(false); setPanel("profile"); }} aria-label="Buka profil" className="!w-11 !h-11 !p-0 shrink-0"><Avatar name={data.me.name} size={36} ring /></Btn>
+      {/* Baris Header Freeze di Atas */}
+      <div className="sticky top-0 z-30 bg-terra text-surface h-16 px-5 flex items-center justify-between gap-3">
+        <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
+          <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center">
+            <Mark className="w-5 h-5" />
+          </span>
+          <span className="font-brand text-[20px] font-medium">Rumahku</span>
+        </Link>
+        <Btn
+          variant="ghost"
+          onClick={() => { setConfirmOut(false); setPanel("profile"); }}
+          aria-label="Buka profil"
+          className="!w-11 !h-11 !p-0 shrink-0"
+        >
+          <Avatar name={data.me.name} size={36} ring />
+        </Btn>
+      </div>
+
+      {/* Sambutan & Cuaca mengalir di bawah header */}
+      <section className="bg-terra text-surface rounded-b-[32px] px-5 pt-1 pb-6">
+        <div className="min-w-0">
+          <p className="text-[12px] opacity-80">{greeting(now.getHours())}</p>
+          <h1 className="font-display font-semibold text-[30px] leading-tight break-words">{data.me.name}</h1>
+          <p className="text-[11px] opacity-75 mt-1">{dayLong(now)}</p>
         </div>
-        <div className="mt-4 min-w-0"><p className="text-[12px] opacity-80">{greeting(now.getHours())}</p><h1 className="font-display font-semibold text-[30px] leading-tight break-words">{data.me.name}</h1><p className="text-[11px] opacity-75 mt-1">{dayLong(now)}</p></div>
         <div className="mt-5 rounded-[22px] bg-surface/15 border border-surface/20 grid grid-cols-2 p-4 gap-4">
           <Weather />
-          <Link to="/goals" className="border-l border-surface/20 pl-4 min-w-0"><p className="text-[10px] uppercase opacity-75">Goals</p><p className="text-[25px] mt-1">{summary.goalProgress}% <span className="text-[10px] opacity-75">tercapai</span></p><p className="text-[11px] opacity-85 mt-1">{summary.activeGoals.length} aktif · {summary.completedGoals} selesai</p></Link>
+          <Link to="/goals" className="border-l border-surface/20 pl-4 min-w-0">
+            <p className="text-[10px] uppercase opacity-75">Goals</p>
+            <p className="text-[25px] mt-1">{summary.goalProgress}% <span className="text-[10px] opacity-75">tercapai</span></p>
+            <p className="text-[11px] opacity-85 mt-1">{summary.activeGoals.length} aktif · {summary.completedGoals} selesai</p>
+          </Link>
         </div>
       </section>
+
       <Screen className="pt-4">
         {isRefetchError && <div role="alert" className="text-[12px] text-terra">Pembaruan gagal. Data terakhir ditampilkan. <Btn variant="ghost" className="!h-8 !px-2 !text-[12px]" onClick={() => refetch()}>Coba lagi</Btn></div>}
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" onClick={() => setPanel("alerts")}>Hari Ini</SectionTitle><div className="mt-3 space-y-2">
