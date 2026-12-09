@@ -204,7 +204,6 @@ function KeluargaPage() {
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
-      <Header title="Keluarga" />
 
       <Screen className="space-y-4 pt-2">
         {/* Banner Kartu Profil Keluarga */}
