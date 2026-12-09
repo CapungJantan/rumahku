@@ -621,7 +621,7 @@ function KeuanganPage() {
             <Field label="Nama Dompet / Rekening">
               <TextInput
                 required
-                placeholder="Contoh: BCA Utama, GoPay, Dompet Tunai"
+                placeholder="Contoh: Nama Bank, GoPay, DANA"
                 value={wName}
                 onChange={(e) => setWName(e.target.value)}
               />
