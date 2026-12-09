@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
-import { Btn, Mark, TextInput } from "@/components/app/ui";
+import { Btn, Field, Mark, TextInput } from "@/components/app/ui";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -72,38 +72,33 @@ function Welcome() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-5 py-6 gap-3">
-      {/* Kotak Terakota: Logo Rumahku di dalam + Kalimat Sambutan di bawahnya */}
-      <div className="bg-terra text-surface rounded-[22px] p-5">
-        <div className="flex items-center gap-2 mb-2.5">
-          <Mark className="w-6 h-6 text-surface" />
-          <span className="font-brand text-[18px] font-medium tracking-tight">Rumahku</span>
-        </div>
-        <h1 className="font-display font-semibold text-[21px] leading-[1.15]">
+    <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-5 py-6 gap-4">
+      <div className="flex items-center gap-1.5">
+        <Mark className="w-5 h-5 text-terra" />
+        <span className="font-brand text-[18px] font-medium">Rumahku</span>
+      </div>
+
+      <div className="bg-terra text-surface rounded-[24px] p-5">
+        <Mark className="w-9 h-9 mb-3 opacity-90" />
+        <h1 className="font-display font-semibold text-[24px] leading-[1.15]">
           Satu rumah untuk keuangan & keluarga.
         </h1>
-        <p className="mt-1.5 opacity-85 text-[12.5px]">
+        <p className="mt-2 opacity-85 text-[13px]">
           Catat keuangan, atur agenda, dan kejar goals keluarga bersama.
         </p>
       </div>
 
       {sent ? (
-        <div className="bg-surface rounded-[20px] p-4 space-y-3">
-          <p className="text-[13px]">{sent}</p>
-          <Btn variant="secondary" className="w-full h-10 text-[13px]" onClick={() => { setSent(null); setMode("in"); }}>
+        <div className="bg-surface rounded-[24px] p-5 space-y-4">
+          <p>{sent}</p>
+          <Btn variant="secondary" className="w-full" onClick={() => { setSent(null); setMode("in"); }}>
             Kembali ke Masuk
           </Btn>
         </div>
       ) : (
-        /* Kotak Entry Rapat & Minimalis (Tanpa Tulisan Judul Masuk) */
-        <div className="bg-surface rounded-[20px] p-4 space-y-2.5">
-          {mode === "reset" && (
-            <p className="text-[12px] text-muted">Masukkan email untuk atur ulang kata sandi:</p>
-          )}
-
-          <form onSubmit={submit} className="space-y-2">
-            <div className="space-y-1">
-              <span className="text-[12px] text-muted ml-1">Email</span>
+        <div className="bg-surface rounded-[24px] p-5 space-y-3">
+          <form onSubmit={submit} className="space-y-3">
+            <Field label="Email">
               <TextInput
                 type="email"
                 required
@@ -111,13 +106,11 @@ function Welcome() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@email.com"
-                className="h-10 text-[13.5px] px-4"
               />
-            </div>
+            </Field>
 
             {mode !== "reset" && (
-              <div className="space-y-1">
-                <span className="text-[12px] text-muted ml-1">Kata sandi</span>
+              <Field label="Kata sandi">
                 <TextInput
                   type="password"
                   required
@@ -126,20 +119,16 @@ function Welcome() {
                   value={pw}
                   onChange={(e) => setPw(e.target.value)}
                   placeholder="Minimal 6 karakter"
-                  className="h-10 text-[13.5px] px-4"
                 />
-              </div>
+              </Field>
             )}
 
-            <div className="pt-1">
-              <Btn type="submit" disabled={busy} className="w-full h-10 text-[13.5px]">
-                {busy ? "Memproses…" : mode === "up" ? "Daftar" : mode === "reset" ? "Kirim tautan" : "Masuk"}
-              </Btn>
-            </div>
+            <Btn type="submit" disabled={busy} className="w-full">
+              {busy ? "Memproses…" : mode === "up" ? "Daftar" : mode === "reset" ? "Kirim tautan" : "Masuk"}
+            </Btn>
           </form>
 
-          {/* Tautan beralih akun */}
-          <div className="flex justify-between items-center text-[11.5px] pt-0.5">
+          <div className="flex justify-between text-[12px]">
             <button type="button" className="text-muted" onClick={() => setMode(mode === "in" ? "up" : "in")}>
               {mode === "in" ? (
                 <>Belum punya akun? <span className="text-terra font-semibold">Daftar</span></>
@@ -148,7 +137,7 @@ function Welcome() {
               )}
             </button>
             {mode === "in" && (
-              <button type="button" className="text-muted hover:text-ink" onClick={() => setMode("reset")}>
+              <button type="button" className="text-muted" onClick={() => setMode("reset")}>
                 Lupa kata sandi?
               </button>
             )}
@@ -156,17 +145,16 @@ function Welcome() {
         </div>
       )}
 
-      {/* Tombol Masuk Pihak Ketiga di Bawah */}
-      <div className="space-y-2 mt-auto pt-1">
-        <div className="flex items-center gap-3 text-muted text-[11.5px]">
+      <div className="space-y-2.5 mt-auto">
+        <div className="flex items-center gap-3 text-muted text-[12px]">
           <span className="h-px bg-line flex-1" />atau<span className="h-px bg-line flex-1" />
         </div>
         <button
           type="button"
           onClick={() => oauth("google")}
-          className="w-full h-11 rounded-full border border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] font-medium text-[13.5px] flex items-center justify-center gap-2.5 active:scale-[0.99] transition-transform"
+          className="w-full h-12 rounded-full border border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] font-medium text-[14px] flex items-center justify-center gap-2.5"
         >
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
             <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
             <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
@@ -177,11 +165,11 @@ function Welcome() {
         <button
           type="button"
           onClick={() => oauth("apple")}
-          className="w-full h-11 rounded-full bg-[#000000] text-[#FFFFFF] font-medium text-[13.5px] flex items-center justify-center active:scale-[0.99] transition-transform"
+          className="w-full h-12 rounded-full bg-[#000000] text-[#FFFFFF] font-medium text-[14px] flex items-center justify-center"
         >
           Continue with Apple
         </button>
-        <p className="text-center text-muted text-[11.5px] pt-0.5">
+        <p className="text-center text-muted text-[12px] pt-1">
           Punya kode undangan? Masuk dulu, lalu pilih “Gabung keluarga”.
         </p>
       </div>
