@@ -326,7 +326,6 @@ function KalenderPage() {
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px] relative">
-      <Header title="Kalender & Agenda" />
 
       <Screen className="space-y-4 pt-2">
         {/* 1. Kartu Kalender Bulanan */}
