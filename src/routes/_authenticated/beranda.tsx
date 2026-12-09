@@ -53,23 +53,6 @@ function Page() {
   }
     return (
     <div className="min-h-screen mx-auto max-w-[440px]">
-      {/* Baris Header Freeze di Atas */}
-      <div className="sticky top-0 z-30 bg-terra text-surface h-16 px-5 flex items-center justify-between gap-3">
-        <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
-          <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center">
-            <Mark className="w-5 h-5" />
-          </span>
-          <span className="font-brand text-[20px] font-medium">Rumahku</span>
-        </Link>
-        <Btn
-          variant="ghost"
-          onClick={() => { setConfirmOut(false); setPanel("profile"); }}
-          aria-label="Buka profil"
-          className="!w-11 !h-11 !p-0 shrink-0"
-        >
-          <Avatar name={data.me.name} size={36} ring />
-        </Btn>
-      </div>
 
       {/* Sambutan & Cuaca mengalir di bawah header */}
       <section className="bg-terra text-surface rounded-b-[32px] px-5 pt-1 pb-6">
