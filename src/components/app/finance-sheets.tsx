@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,12 +50,55 @@ const amountOf = (s: string) => Number(s.replace(/\D/g, "") || 0);
 export function CatatSheet({ onClose, me, wallets, categories, walletBalances }: {
   onClose: () => void; me: Me; wallets: Wallet[]; categories: Category[]; walletBalances: WalletBalance[];
 }) {
+  const qc = useQueryClient();
   const [txType, setTxType] = useState<"expense" | "income">("expense");
   const [txDate, setTxDate] = useState(() => toISODate(new Date()));
   const [txAmount, setTxAmount] = useState("");
   const [txWalletId, setTxWalletId] = useState(wallets[0]?.id ?? "");
   const [txCatId, setTxCatId] = useState(categories[0]?.id ?? "");
   const [txNote, setTxNote] = useState("");
+
+  // State untuk tambah kategori baru
+  const [catList, setCatList] = useState(categories);
+  const [isAddingCat, setIsAddingCat] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [creatingCat, setCreatingCat] = useState(false);
+
+  useEffect(() => {
+    setCatList(categories);
+    if (!txCatId && categories[0]) setTxCatId(categories[0].id);
+  }, [categories]);
+
+  async function handleAddCategory(e: React.MouseEvent) {
+    e.preventDefault();
+    if (!newCatName.trim()) return;
+    setCreatingCat(true);
+    try {
+      const { data, error } = await supabase
+        .from("categories")
+        .insert({
+          family_id: me.family_id,
+          name: newCatName.trim(),
+          kind: txType,
+          budget: 0,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      toast.success("Kategori baru ditambahkan!");
+      setCatList((prev) => [...prev, data]);
+      setTxCatId(data.id);
+      setNewCatName("");
+      setIsAddingCat(false);
+      void qc.invalidateQueries({ queryKey: ["keuangan"] });
+      void qc.invalidateQueries({ queryKey: ["beranda"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal menambah kategori.");
+    } finally {
+      setCreatingCat(false);
+    }
+  }
+
   const save = useOptimisticTx("Transaksi berhasil dicatat!", "Gagal mencatat transaksi.");
 
   function submit(e: React.FormEvent) {
@@ -95,12 +138,41 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
             ))}
           </Select>
         </Field>
-        {txType === "expense" && categories.length > 0 && (
-          <Field label="Kategori">
-            <Select value={txCatId} onChange={(e) => setTxCatId(e.target.value)}>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
-          </Field>
+        {txType === "expense" && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-[13px] font-semibold text-muted">Kategori</label>
+              <button
+                type="button"
+                onClick={() => { setIsAddingCat(!isAddingCat); setNewCatName(""); }}
+                className="text-[12px] font-semibold text-terra hover:underline"
+              >
+                {isAddingCat ? "Batal" : "+ Tambah Baru"}
+              </button>
+            </div>
+            {isAddingCat ? (
+              <div className="flex gap-2">
+                <TextInput
+                  autoFocus
+                  placeholder="Nama kategori baru..."
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                />
+                <Btn
+                  type="button"
+                  disabled={creatingCat || !newCatName.trim()}
+                  onClick={handleAddCategory}
+                  className="shrink-0 px-4"
+                >
+                  {creatingCat ? "..." : "Simpan"}
+                </Btn>
+              </div>
+            ) : (
+              <Select value={txCatId} onChange={(e) => setTxCatId(e.target.value)}>
+                {catList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Select>
+            )}
+          </div>
         )}
         <Field label="Catatan / Keperluan">
           <TextInput placeholder="Contoh: Belanja mingguan" value={txNote} onChange={(e) => setTxNote(e.target.value)} />
