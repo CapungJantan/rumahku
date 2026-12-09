@@ -50,7 +50,7 @@ export function TabBar() {
   return (
     <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
       <div className="mx-auto max-w-[440px] px-4 app-tab-offset pointer-events-auto">
-        <nav aria-label="Menu utama" className="h-[var(--app-tab-height)] bg-surface rounded-full shadow-float flex p-1.5 text-[11px] font-medium text-muted">
+         <nav aria-label="Menu utama" className="h-[var(--app-tab-height)] bg-terra border border-surface/25 shadow-float flex p-1.5 text-[11px] font-medium text-surface/75 rounded-full">
           {TABS.map((t) => {
             const active = path === t.to || path.startsWith(t.to + "/");
             return (
