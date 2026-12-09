@@ -50,7 +50,7 @@ export function TabBar() {
   return (
     <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
       <div className="mx-auto max-w-[440px] px-4 app-tab-offset pointer-events-auto">
-                <nav aria-label="Menu utama" className="h-[var(--app-tab-height)] bg-terra rounded-full shadow-float flex p-1.5 text-[11px] font-medium text-surface/70">
+        <nav aria-label="Menu utama" className="h-[var(--app-tab-height)] bg-surface rounded-full shadow-float flex p-1.5 text-[11px] font-medium text-muted">
           {TABS.map((t) => {
             const active = path === t.to || path.startsWith(t.to + "/");
             return (
@@ -61,7 +61,7 @@ export function TabBar() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex-1 flex flex-col items-center gap-0.5 py-2 rounded-full transition-all duration-150 active:scale-95 select-none",
-                  active ? "bg-surface text-terra font-semibold shadow-sm" : "hover:text-surface"
+                  active ? "bg-terra/10 text-terra font-semibold" : "hover:text-ink"
                 )}
               >
                 {t.icon}
