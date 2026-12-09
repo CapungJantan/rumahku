@@ -38,3 +38,4 @@ use the editor.
 - Calendar clock updates only for the current day in a visible tab; dispose timers and visibility listeners on unmount to avoid idle work.
 
 - Cold opens restore a per-user localStorage snapshot of beranda/keuangan summary queries (marked stale, refreshed in background, cleared on sign-out); history pages are never snapshotted.
+- Screen owns bottom navigation clearance using shared tab height, safe-area offset, and content-gap tokens; page wrappers must not add bottom padding, to prevent duplicate scroll space.

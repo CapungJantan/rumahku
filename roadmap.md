@@ -1,4 +1,5 @@
 # Optimasi Rumahku
+- [x] Hapus jarak bawah ganda di semua halaman menu; akun uji pada layar 390, 625, dan 1280 piksel menunjukkan jarak akhir 8–8,5 piksel pada halaman panjang, tanpa guliran pada halaman yang muat di layar dan tanpa konten tertutup menu.
 - [x] Satukan logo dalam kotak sambutan Beranda dengan lingkaran pemisah, tempatkan profil di kanan atas, dan pindahkan notifikasi ke profil; diuji dengan akun uji pada layar 390, 625, dan 1280 piksel.
 - [x] Hentikan polling data berat dan batasi cache tidak aktif.
 - [x] Pisahkan data halaman keluarga/kalender/goals dari ledger keuangan.

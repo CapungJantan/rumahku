@@ -49,8 +49,8 @@ export function TabBar() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
-      <div className="mx-auto max-w-[440px] px-4 pb-5 pointer-events-auto">
-        <nav aria-label="Menu utama" className="bg-surface rounded-full shadow-float flex p-1.5 text-[11px] font-medium text-muted">
+      <div className="mx-auto max-w-[440px] px-4 app-tab-offset pointer-events-auto">
+        <nav aria-label="Menu utama" className="h-[var(--app-tab-height)] bg-surface rounded-full shadow-float flex p-1.5 text-[11px] font-medium text-muted">
           {TABS.map((t) => {
             const active = path === t.to || path.startsWith(t.to + "/");
             return (
@@ -78,7 +78,7 @@ export function TabBar() {
 
 
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cn("px-5 pb-20 space-y-2.5", className)}>{children}</main>;
+  return <main className={cn("px-5 app-content-clearance space-y-2.5", className)}>{children}</main>;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {

@@ -45,6 +45,9 @@
 
 :root {
   --radius: 1rem;
+  --app-tab-height: 66px;
+  --app-tab-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  --app-content-gap: 8px;
   --bg: #F7EFE6;
   --surface: #FFFDF9;
   --ink: #2B211B;
@@ -91,3 +94,5 @@
 @utility shadow-float { box-shadow: var(--shadow-float); }
 @utility bg-goal { background-image: var(--gradient-goal); }
 @utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+@utility app-tab-offset { padding-bottom: var(--app-tab-bottom); }
+@utility app-content-clearance { padding-bottom: calc(var(--app-tab-height) + var(--app-tab-bottom) + var(--app-content-gap)); }

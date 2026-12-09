@@ -69,7 +69,7 @@ function GoalsPage() {
 
   if (!data || !data.family || !data.me) {
     return (
-      <div className="min-h-screen mx-auto max-w-[440px] overflow-x-hidden pb-24">
+      <div className="min-h-screen mx-auto max-w-[440px] overflow-x-hidden">
         <Header title="Goals & Arisan" />
         <Screen className="pt-8 text-center text-sm text-muted">Memuat data...</Screen>
       </div>
@@ -228,7 +228,7 @@ function GoalsPage() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px] pb-20">
+    <div className="min-h-screen mx-auto max-w-[440px]">
       <Header title="Goals & Arisan" />
 
       <Screen className="space-y-4 pt-2">
