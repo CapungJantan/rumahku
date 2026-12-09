@@ -22,11 +22,13 @@ export const getFinance = createServerFn({ method: "GET" })
     if (!me) return null;
     const id = me.family_id;
 
-    const [walletsRes, categoriesRes, billsRes] = await Promise.all([
+    const [walletsRes, categoriesRes, billsRes, membersRes] = await Promise.all([
       supabase.from("wallets").select("*").eq("family_id", id).order("sort"),
       supabase.from("categories").select("*").eq("family_id", id).order("name"),
       supabase.from("bills").select("*").eq("family_id", id).order("due_date"),
+      supabase.from("family_members").select("id,name,role,is_pet").eq("family_id", id).order("created_at"),
     ]);
+    if (membersRes.error) throw membersRes.error;
 
     if (walletsRes.error) throw walletsRes.error;
     if (categoriesRes.error) throw categoriesRes.error;
@@ -53,6 +55,7 @@ export const getFinance = createServerFn({ method: "GET" })
       wallets: walletsRes.data ?? [],
       categories: categoriesRes.data ?? [],
       bills: billsRes.data ?? [],
+      members: membersRes.data ?? [],
       ...financeOverview(walletsRes.data ?? [], categoriesRes.data ?? [], transactions, data.month),
     };
   });

@@ -688,6 +688,7 @@ export type Database = {
       }
       my_family_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_member_id: { Args: Record<PropertyKey, never>; Returns: string }
+      transfer_family_head: { Args: { _member: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

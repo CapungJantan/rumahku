@@ -84,13 +84,14 @@ function KeuanganPage() {
   const [wKind, setWKind] = useState<"bank" | "ewallet" | "cash">("bank");
   const [wLast4, setWLast4] = useState("");
   const [wColor, setWColor] = useState("terra");
+  const [wOwner, setWOwner] = useState("");
 
   // States untuk Ubah Budget Kategori
   const [editCatId, setEditCatId] = useState<string | null>(null);
   const [editBudgetAmount, setEditBudgetAmount] = useState("");
 
   if (!data) return null;
-  const { wallets, categories, bills, transactions, me, walletBalances, incomeMonth, expenseMonth, categoryBudgets, monthlyChart } = data;
+  const { wallets, categories, bills, transactions, me, members, walletBalances, incomeMonth, expenseMonth, categoryBudgets, monthlyChart } = data;
 
   // 1. Perhitungan Saldo per Dompet & Kas Bebas
   const totalKas = useMemo(() => {
@@ -136,6 +137,8 @@ function KeuanganPage() {
         name: wName.trim(),
         kind: wKind,
         color: wColor,
+        owner_member_id: wOwner || null,
+        label: wOwner ? `Dompet ${members.find((m) => m.id === wOwner)?.name ?? "anak"}` : "Rekening keluarga",
         last4: wLast4.trim() || "",
         sort: wallets.length,
       });
@@ -143,6 +146,7 @@ function KeuanganPage() {
       toast.success("Dompet baru berhasil ditambahkan!");
       setWName("");
       setWLast4("");
+      setWOwner("");
       setShowAddWallet(false);
       qc.invalidateQueries({ queryKey: ["keuangan"] });
       qc.invalidateQueries({ queryKey: ["beranda"] });
@@ -640,6 +644,15 @@ function KeuanganPage() {
                 value={wLast4}
                 onChange={(e) => setWLast4(e.target.value)}
               />
+            </Field>
+
+            <Field label="Pemilik Dompet">
+              <Select value={wOwner} onChange={(e) => setWOwner(e.target.value)}>
+                <option value="">Keluarga (khusus orang tua)</option>
+                {members.filter((m) => m.role === "child" && !m.is_pet).map((m) => (
+                  <option key={m.id} value={m.id}>{m.name} (anak)</option>
+                ))}
+              </Select>
             </Field>
 
             <Field label="Warna Kartu Dompet">
