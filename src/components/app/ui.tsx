@@ -173,8 +173,8 @@ export function Screen({ children, className }: { children: ReactNode; className
   return <main className={cn("px-5 app-content-clearance space-y-2.5", className)}>{children}</main>;
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("bg-surface rounded-[20px] p-3.5", className)}>{children}</section>;
+export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: (() => void) | undefined }) {
+  return <section onClick={onClick} className={cn("bg-surface rounded-[20px] p-3.5", className)}>{children}</section>;
 }
 
 export function SectionTitle({ children, action, to, onClick }: { children: ReactNode; action?: string; to?: string; onClick?: () => void }) {
