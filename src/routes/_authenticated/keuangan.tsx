@@ -27,6 +27,17 @@ import {
 } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/keuangan")({
+  const WALLET_PALETTE = [
+    { id: "terra", bg: "bg-terra", label: "Terakota" },
+    { id: "ink", bg: "bg-ink", label: "Hitam Arang" },
+    { id: "sage", bg: "bg-sage", label: "Hijau Sage" },
+    { id: "clay", bg: "bg-clay", label: "Cokelat Clay" },
+    { id: "navy", bg: "bg-[#2B4C6F]", label: "Biru Navy" },
+    { id: "forest", bg: "bg-[#2D5A46]", label: "Hijau Pinus" },
+    { id: "plum", bg: "bg-[#6B2D46]", label: "Merah Plum" },
+    { id: "amber", bg: "bg-[#9E6229]", label: "Emas Amber" },
+  ];
+
   head: () => ({
     meta: [
       { title: "Keuangan · Rumahku" },
@@ -72,6 +83,7 @@ function KeuanganPage() {
   const [wName, setWName] = useState("");
   const [wKind, setWKind] = useState<"bank" | "ewallet" | "cash">("bank");
   const [wLast4, setWLast4] = useState("");
+  const [wColor, setWColor] = useState("terra");
 
   // States untuk Ubah Budget Kategori
   const [editCatId, setEditCatId] = useState<string | null>(null);
@@ -123,6 +135,7 @@ function KeuanganPage() {
         family_id: me.family_id,
         name: wName.trim(),
         kind: wKind,
+        color: wColor,
         last4: wLast4.trim() || "",
         sort: wallets.length,
       });
@@ -628,6 +641,28 @@ function KeuanganPage() {
                 value={wLast4}
                 onChange={(e) => setWLast4(e.target.value)}
               />
+            </Field>
+
+            <Field label="Warna Kartu Dompet">
+              <div className="flex items-center gap-2.5 overflow-x-auto py-1.5 no-scrollbar">
+                {WALLET_PALETTE.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setWColor(c.id)}
+                    className={`w-7 h-7 rounded-full shrink-0 ${c.bg} transition-transform flex items-center justify-center ${
+                      wColor === c.id
+                        ? "scale-115 ring-2 ring-offset-2 ring-terra shadow-sm"
+                        : "opacity-85 hover:opacity-100"
+                    }`}
+                    title={c.label}
+                  >
+                    {wColor === c.id && (
+                      <span className="text-white text-[10px] font-bold leading-none">✓</span>
+                    )}
+                  </button>
+                ))}
+              </div>
             </Field>
 
             <div className="flex gap-2 pt-2">
