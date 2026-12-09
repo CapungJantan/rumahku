@@ -26,11 +26,11 @@ describe("on-demand data lifetime", () => {
     unsubscribe();
     client.clear();
   });
-  it("releases inactive data after two minutes", async () => {
+  it("releases inactive data after thirty minutes", async () => {
     vi.useFakeTimers();
     const client = new QueryClient({ defaultOptions: { queries: appQueryPolicy } });
     await client.fetchQuery({ queryKey: ["old-ledger"], queryFn: async () => [1, 2, 3] });
-    await vi.advanceTimersByTimeAsync(120_001);
+    await vi.advanceTimersByTimeAsync(30 * 60_000 + 1);
     expect(client.getQueryData(["old-ledger"])).toBeUndefined();
     client.clear();
     vi.useRealTimers();

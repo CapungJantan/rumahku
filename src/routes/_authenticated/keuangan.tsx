@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
+import { CatatSheet, TransferSheet } from "@/components/app/finance-sheets";
 import { rp, rpShort, shortDate, toISODate } from "@/lib/format";
 import {
   Btn,
@@ -41,22 +42,7 @@ function KeuanganPage() {
   const { data, isFetching, refetch } = useSuspenseQuery(financeQuery());
   const [sheetMode, setSheetMode] = useState<"none" | "catat" | "transfer" | "transaksi" | "dompet" | "budget">("none");
 
-  // Form states untuk catat transaksi (dengan pilihan tanggal)
-  const [txType, setTxType] = useState<"expense" | "income">("expense");
-  const [txDate, setTxDate] = useState(() => toISODate(new Date()));
-  const [txAmount, setTxAmount] = useState("");
-  const [txWalletId, setTxWalletId] = useState("");
-  const [txCatId, setTxCatId] = useState("");
-  const [txNote, setTxNote] = useState("");
   const [busy, setBusy] = useState(false);
-
-  // Form states untuk transfer (dengan pilihan tanggal)
-  const [trFromId, setTrFromId] = useState("");
-  const [trToId, setTrToId] = useState("");
-  const [trDate, setTrDate] = useState(() => toISODate(new Date()));
-  const [trAmount, setTrAmount] = useState("");
-  const [trFee, setTrFee] = useState("0");
-  const [trNote, setTrNote] = useState("");
 
   // States untuk lembar Semua Transaksi (Filter tipe, tanggal, & pencarian)
   const [filterTxType, setFilterTxType] = useState<"all" | "expense" | "income" | "transfer">("all");
@@ -120,70 +106,6 @@ function KeuanganPage() {
   const totalSpentInBudget = useMemo(() => {
     return categoryBudgets.reduce((sum, c) => sum + c.spent, 0);
   }, [categoryBudgets]);
-
-  // Simpan Transaksi Baru
-  async function handleCatat(e: React.FormEvent) {
-    e.preventDefault();
-    if (!txAmount || !txWalletId) return;
-    setBusy(true);
-    try {
-      const { error } = await supabase.from("transactions").insert({
-        family_id: me.family_id,
-        member_id: me.id,
-        wallet_id: txWalletId,
-        category_id: txCatId || null,
-        type: txType,
-        amount: Number(txAmount.replace(/\D/g, "")),
-        fee: 0,
-        date: txDate || toISODate(new Date()),
-        note: txNote.trim(),
-      });
-      if (error) throw error;
-      toast.success("Transaksi berhasil dicatat!");
-      setSheetMode("none");
-      setTxAmount("");
-      setTxNote("");
-      setTxDate(toISODate(new Date()));
-      qc.invalidateQueries({ queryKey: ["keuangan"] });
-      qc.invalidateQueries({ queryKey: ["beranda"] });
-    } catch (err: any) {
-      toast.error(err.message || "Gagal mencatat transaksi.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // Simpan Transfer Antar Dompet
-  async function handleTransfer(e: React.FormEvent) {
-    e.preventDefault();
-    if (!trFromId || !trToId || trFromId === trToId || !trAmount) return;
-    setBusy(true);
-    try {
-      const { error } = await supabase.from("transactions").insert({
-        family_id: me.family_id,
-        member_id: me.id,
-        wallet_id: trFromId,
-        to_wallet_id: trToId,
-        type: "transfer",
-        amount: Number(trAmount.replace(/\D/g, "")),
-        fee: Number(trFee.replace(/\D/g, "") || 0),
-        date: trDate || toISODate(new Date()),
-        note: trNote.trim() || "Transfer antar dompet",
-      });
-      if (error) throw error;
-      toast.success("Transfer berhasil dicatat!");
-      setSheetMode("none");
-      setTrAmount("");
-      setTrNote("");
-      setTrDate(toISODate(new Date()));
-      qc.invalidateQueries({ queryKey: ["keuangan"] });
-      qc.invalidateQueries({ queryKey: ["beranda"] });
-    } catch (err: any) {
-      toast.error(err.message || "Gagal memproses transfer.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   // Tambah Dompet Baru
   async function handleAddWallet(e: React.FormEvent) {
@@ -290,9 +212,6 @@ function KeuanganPage() {
           <div className="grid grid-cols-5 gap-2">
             <button
               onClick={() => {
-                setTxWalletId(wallets[0]?.id || "");
-                setTxCatId(categories[0]?.id || "");
-                setTxDate(toISODate(new Date()));
                 setSheetMode("catat");
               }}
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
@@ -305,9 +224,6 @@ function KeuanganPage() {
 
             <button
               onClick={() => {
-                setTrFromId(wallets[0]?.id || "");
-                setTrToId(wallets[1]?.id || wallets[0]?.id || "");
-                setTrDate(toISODate(new Date()));
                 setSheetMode("transfer");
               }}
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
@@ -536,154 +452,13 @@ function KeuanganPage() {
         </Card>
       </Screen>
 
-      {/* Sheet Catat Transaksi (dengan pilihan tanggal) */}
-      {sheetMode === "catat" && ( <Sheet open={true} onClose={() => setSheetMode("none")} title="Catat Transaksi">
-        <form onSubmit={handleCatat} className="space-y-4">
-          <div className="flex rounded-full bg-sand/60 p-1">
-            <button
-              type="button"
-              onClick={() => setTxType("expense")}
-              className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
-                txType === "expense" ? "bg-terra text-white shadow-sm" : "text-muted"
-              }`}
-            >
-              Pengeluaran
-            </button>
-            <button
-              type="button"
-              onClick={() => setTxType("income")}
-              className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
-                txType === "income" ? "bg-sage text-white shadow-sm" : "text-muted"
-              }`}
-            >
-              Pemasukan
-            </button>
-          </div>
-
-          <Field label="Tanggal Transaksi">
-            <TextInput
-              required
-              type="date"
-              className="block appearance-none text-left leading-[3rem] min-w-0 [&::-webkit-date-and-time-value]:text-left"
-              value={txDate}
-              onChange={(e) => setTxDate(e.target.value)}
-            />
-          </Field>
-
-          <Field label="Nominal (Rp)">
-            <TextInput
-              required
-              type="number"
-              placeholder="0"
-              value={txAmount}
-              onChange={(e) => setTxAmount(e.target.value)}
-            />
-          </Field>
-
-          <Field label="Pilih Dompet / Akun">
-            <Select value={txWalletId} onChange={(e) => setTxWalletId(e.target.value)}>
-              {wallets.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name} ({rpShort(walletBalances.find((item) => item.id === w.id)?.balance ?? 0)})
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          {txType === "expense" && categories.length > 0 && (
-            <Field label="Kategori">
-              <Select value={txCatId} onChange={(e) => setTxCatId(e.target.value)}>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          )}
-
-          <Field label="Catatan / Keperluan">
-            <TextInput
-              placeholder="Contoh: Belanja mingguan"
-              value={txNote}
-              onChange={(e) => setTxNote(e.target.value)}
-            />
-          </Field>
-
-          <Btn type="submit" disabled={busy} className="w-full">
-            {busy ? "Menyimpan…" : "Simpan Transaksi"}
-          </Btn>
-        </form>
-      </Sheet>
-      )}                         
-
-      {/* Sheet Transfer Antar Dompet (dengan pilihan tanggal) */}
-      {sheetMode === "transfer" && ( <Sheet open={true} onClose={() => setSheetMode("none")} title="Transfer Antar Dompet">
-        <form onSubmit={handleTransfer} className="space-y-4">
-          <Field label="Tanggal Transfer">
-            <TextInput
-              required
-              type="date"
-              className="block appearance-none text-left leading-[3rem] min-w-0 [&::-webkit-date-and-time-value]:text-left"
-              value={trDate}
-              onChange={(e) => setTrDate(e.target.value)}
-            />
-          </Field>
-
-          <Field label="Dari Dompet">
-            <Select value={trFromId} onChange={(e) => setTrFromId(e.target.value)}>
-              {wallets.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name} ({rpShort(walletBalances.find((item) => item.id === w.id)?.balance ?? 0)})
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <Field label="Ke Dompet">
-            <Select value={trToId} onChange={(e) => setTrToId(e.target.value)}>
-              {wallets.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <Field label="Nominal Transfer (Rp)">
-            <TextInput
-              required
-              type="number"
-              placeholder="0"
-              value={trAmount}
-              onChange={(e) => setTrAmount(e.target.value)}
-            />
-          </Field>
-
-          <Field label="Biaya Admin (jika ada)">
-            <TextInput
-              type="number"
-              placeholder="0"
-              value={trFee}
-              onChange={(e) => setTrFee(e.target.value)}
-            />
-          </Field>
-
-          <Field label="Catatan">
-            <TextInput
-              placeholder="Contoh: Isi saldo dompet harian"
-              value={trNote}
-              onChange={(e) => setTrNote(e.target.value)}
-            />
-          </Field>
-
-          <Btn type="submit" disabled={busy} className="w-full">
-            {busy ? "Menyimpan…" : "Kirim Transfer"}
-          </Btn>
-        </form>
-      </Sheet>
+      {sheetMode === "catat" && (
+        <CatatSheet onClose={() => setSheetMode("none")} me={me} wallets={wallets} categories={categories} walletBalances={walletBalances} />
       )}
-      
+      {sheetMode === "transfer" && (
+        <TransferSheet onClose={() => setSheetMode("none")} me={me} wallets={wallets} walletBalances={walletBalances} />
+      )}
+
       {/* Sheet Semua Transaksi (Riwayat Lengkap) */}
       {sheetMode === "transaksi" && (
         <Sheet
