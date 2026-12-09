@@ -7,7 +7,17 @@ export function WalletCarousel({ wallets }: { wallets: (Wallet & { balance: numb
   return (
     <div role="region" aria-label="Daftar kartu dompet" tabIndex={0} className="flex gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar py-1">
       {wallets.map((wallet, index) => (
-        <Link key={wallet.id} to="/keuangan" className={`w-[85%] shrink-0 snap-start rounded-[22px] p-4 min-w-0 text-surface ${index % 2 === 0 ? "bg-terra" : "bg-ink"}`}>
+        <Link key={wallet.id} to="/keuangan" className={`w-[85%] shrink-0 snap-start rounded-[22px] p-4 min-w-0 text-surface ${
+          wallet.color === "sage" ? "bg-sage" :
+          wallet.color === "clay" ? "bg-clay" :
+          wallet.color === "navy" ? "bg-[#2B4C6F]" :
+          wallet.color === "forest" ? "bg-[#2D5A46]" :
+          wallet.color === "plum" ? "bg-[#6B2D46]" :
+          wallet.color === "amber" ? "bg-[#9E6229]" :
+          wallet.color === "ink" ? "bg-ink" :
+          wallet.color === "terra" ? "bg-terra" :
+          (index % 2 === 0 ? "bg-terra" : "bg-ink")
+        }`}>
           <div className="flex items-center justify-between gap-2"><WalletIcon size={20} strokeWidth={1.5} /><span className="text-[11px] uppercase opacity-80 truncate">{wallet.kind}</span></div>
           <p className="text-[16px] font-semibold mt-3 truncate" title={wallet.name}>{wallet.name}</p>
           <p className="text-[10px] opacity-75 mt-3">SALDO</p>
