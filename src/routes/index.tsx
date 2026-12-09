@@ -145,7 +145,7 @@ function Welcome() {
         </div>
       )}
 
-      <div className="space-y-2.5 mt-auto">
+      <div className="space-y-2 mt-2">
         <div className="flex items-center gap-3 text-muted text-[12px]">
           <span className="h-px bg-line flex-1" />atau<span className="h-px bg-line flex-1" />
         </div>
