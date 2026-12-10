@@ -684,7 +684,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
             </div>
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar mt-2">
             <Chip active={filterTxType === "all"} onClick={() => { setFilterTxType("all"); setHistoryPage(0); }}>
               Semua
             </Chip>
