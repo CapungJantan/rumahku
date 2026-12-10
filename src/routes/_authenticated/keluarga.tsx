@@ -333,8 +333,6 @@ function KeluargaPage() {
 
             {/* Orang Tua / Kepala Keluarga */}
             <div className="space-y-2">
-                          {/* Orang Tua / Kepala Keluarga */}
-            <div className="space-y-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">
                 Orang Tua & Kepala Keluarga
               </span>
