@@ -27,15 +27,21 @@ import {
 } from "@/components/app/ui";
 
 const WALLET_PALETTE = [
-    { id: "terra", bg: "bg-terra", label: "Terakota" },
-    { id: "ink", bg: "bg-ink", label: "Hitam Arang" },
-    { id: "sage", bg: "bg-sage", label: "Hijau Sage" },
-    { id: "clay", bg: "bg-clay", label: "Cokelat Clay" },
-    { id: "navy", bg: "bg-[#2B4C6F]", label: "Biru Navy" },
-    { id: "forest", bg: "bg-[#2D5A46]", label: "Hijau Pinus" },
-    { id: "plum", bg: "bg-[#6B2D46]", label: "Merah Plum" },
-    { id: "amber", bg: "bg-[#9E6229]", label: "Emas Amber" },
-  ];
+  { id: "terra", bg: "bg-terra", label: "Terakota" },
+  { id: "ink", bg: "bg-ink", label: "Hitam Arang" },
+  { id: "sage", bg: "bg-sage", label: "Hijau Sage" },
+  { id: "clay", bg: "bg-clay", label: "Cokelat Clay" },
+  { id: "navy", bg: "bg-[#2B4C6F]", label: "Biru Navy" },
+  { id: "forest", bg: "bg-[#2D5A46]", label: "Hijau Pinus" },
+  { id: "plum", bg: "bg-[#6B2D46]", label: "Merah Plum" },
+  { id: "amber", bg: "bg-[#9E6229]", label: "Emas Amber" },
+  { id: "teal", bg: "bg-[#206371]", label: "Samudera Teal" },
+  { id: "rose", bg: "bg-[#A64B54]", label: "Mawar Rose" },
+  { id: "espresso", bg: "bg-[#4A3525]", label: "Kopi Espresso" },
+  { id: "steel", bg: "bg-[#3D5266]", label: "Biru Baja" },
+  { id: "olive", bg: "bg-[#5B6338]", label: "Zaitun Olive" },
+  { id: "mauve", bg: "bg-[#6D4968]", label: "Ungu Mauve" },
+];
 
 export const Route = createFileRoute("/_authenticated/keuangan")({
   head: () => ({
@@ -60,6 +66,7 @@ function KeuanganPage() {
   const [busy, setBusy] = useState(false);
   const [walletToDelete, setWalletToDelete] = useState<Wallet | null>(null);
   const [deletingWallet, setDeletingWallet] = useState(false);
+  const [editingWalletColorId, setEditingWalletColorId] = useState<string | null>(null);
 
   // States untuk lembar Semua Transaksi (Filter tipe, tanggal, & pencarian)
   const [filterTxType, setFilterTxType] = useState<"all" | "expense" | "income" | "transfer">("all");
@@ -174,6 +181,21 @@ function KeuanganPage() {
       toast.error(error instanceof Error ? error.message : "Gagal menghapus dompet. Coba lagi.");
     } finally {
       setDeletingWallet(false);
+    }
+  }
+  async function handleUpdateWalletColor(walletId: string, newColor: string) {
+    try {
+      const { error } = await supabase
+        .from("wallets")
+        .update({ color: newColor })
+        .eq("id", walletId);
+      if (error) throw error;
+      toast.success("Warna dompet berhasil diubah!");
+      setEditingWalletColorId(null);
+      void qc.invalidateQueries({ queryKey: ["keuangan"] });
+      void qc.invalidateQueries({ queryKey: ["beranda"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal mengubah warna dompet.");
     }
   }
 
@@ -663,26 +685,23 @@ function KeuanganPage() {
             </Field>
 
             <Field label="Warna Kartu Dompet">
-              <div className="flex items-center gap-2.5 overflow-x-auto py-1.5 no-scrollbar">
+              <div className="flex items-center gap-2.5 overflow-x-auto py-1.5 -mr-4 pr-4 no-scrollbar">
                 {WALLET_PALETTE.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => setWColor(c.id)}
-                    className={`w-7 h-7 rounded-full shrink-0 ${c.bg} transition-transform flex items-center justify-center ${
-                      wColor === c.id
-                        ? "scale-115 ring-2 ring-offset-2 ring-terra shadow-sm"
-                        : "opacity-85 hover:opacity-100"
-                    }`}
+                    className={`w-7 h-7 rounded-full shrink-0 ${c.bg} flex items-center justify-center`}
                     title={c.label}
                   >
                     {wColor === c.id && (
-                      <span className="text-white text-[10px] font-bold leading-none">✓</span>
+                      <span className="text-white text-[12px] font-bold leading-none">✓</span>
                     )}
                   </button>
                 ))}
               </div>
             </Field>
+
 
             <div className="flex gap-2 pt-2">
               <Btn
@@ -711,24 +730,76 @@ function KeuanganPage() {
             </div>
 
             <div className="max-h-[50vh] overflow-y-auto space-y-2.5 pr-1">
-              {walletBalances.map((w) => (
-                <div
-                  key={w.id}
-                  className="p-3.5 bg-sand/30 rounded-2xl flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[10px] text-muted uppercase font-semibold">{w.kind}</div>
-                    <div className="text-[14px] font-semibold text-ink mt-0.5 break-words">{w.name}</div>
-                    <div className="text-[11px] text-muted">
-                      {w.last4 ? `•••• ${w.last4}` : w.label || "Akun Aktif"}
+              {walletBalances.map((w) => {
+                const currentColorObj = WALLET_PALETTE.find((c) => c.id === w.color);
+                const isEditingThisColor = editingWalletColorId === w.id;
+
+                return (
+                  <div
+                    key={w.id}
+                    className="p-3.5 bg-sand/30 rounded-2xl space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      {/* 1. Bulatan warna dompet (klik untuk ubah warna) */}
+                      <button
+                        type="button"
+                        onClick={() => setEditingWalletColorId(isEditingThisColor ? null : w.id)}
+                        className={`w-6 h-6 rounded-full shrink-0 ${currentColorObj?.bg || "bg-terra"} flex items-center justify-center`}
+                        title="Klik untuk ubah warna"
+                      >
+                        <span className="text-[9px] text-white/90">✎</span>
+                      </button>
+
+                      {/* 2. Informasi Nama & Tipe Dompet */}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] text-muted uppercase font-semibold">{w.kind}</div>
+                        <div className="text-[14px] font-semibold text-ink mt-0.5 break-words">{w.name}</div>
+                        <div className="text-[11px] text-muted">
+                          {w.last4 ? `•••• ${w.last4}` : w.label || "Akun Aktif"}
+                        </div>
+                      </div>
+
+                      {/* 3. Saldo */}
+                      <div className="text-right min-w-0">
+                        <span className="text-[10px] text-muted block font-medium">Saldo</span>
+                        <span className="text-[14px] font-bold text-ink break-all">{rp(w.balance)}</span>
+                      </div>
+
+                      {/* 4. Tombol Hapus Dompet */}
+                      <Btn
+                        variant="ghost"
+                        className="!h-10 !w-10 !p-0 shrink-0 text-destructive"
+                        aria-label={`Hapus dompet ${w.name}`}
+                        title={`Hapus dompet ${w.name}`}
+                        onClick={() => setWalletToDelete(w)}
+                      >
+                        <Trash2 size={18} />
+                      </Btn>
                     </div>
+
+                    {/* 5. Deretan warna yang terbuka saat bulatan warna di atas diklik */}
+                    {isEditingThisColor && (
+                      <div className="pt-2 border-t border-line/60">
+                        <div className="text-[11px] font-medium text-muted mb-1.5">Pilih warna baru:</div>
+                        <div className="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
+                          {WALLET_PALETTE.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => handleUpdateWalletColor(w.id, c.id)}
+                              className={`w-6 h-6 rounded-full shrink-0 ${c.bg} flex items-center justify-center`}
+                              title={c.label}
+                            >
+                              {w.color === c.id && (
+                                <span className="text-white text-[10px] font-bold leading-none">✓</span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="text-right min-w-0">
-                    <span className="text-[10px] text-muted block font-medium">Saldo</span>
-                    <span className="text-[14px] font-bold text-ink break-all">{rp(w.balance)}</span>
-                  </div>
-                  <Btn variant="ghost" className="!h-10 !w-10 !p-0 shrink-0 text-destructive" aria-label={`Hapus dompet ${w.name}`} title={`Hapus dompet ${w.name}`} onClick={() => setWalletToDelete(w)}><Trash2 size={18} /></Btn>
-                </div>
+                );
               ))}
             </div>
             {!wallets.length && <p className="text-muted text-[13px] text-center py-3">Belum ada dompet.</p>}
@@ -761,7 +832,7 @@ function KeuanganPage() {
             )}
           </div>
 
-                    {editCatId ? (
+          {editCatId ? (
             <form onSubmit={handleSaveBudget} className="p-4 bg-surface border border-line rounded-2xl space-y-3">
               <div className="text-[13px] font-semibold text-ink">
                 Ubah Nama & Batas Anggaran
