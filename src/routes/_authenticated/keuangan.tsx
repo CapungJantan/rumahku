@@ -88,7 +88,9 @@ function KeuanganPage() {
 
   // States untuk Ubah Budget Kategori
   const [editCatId, setEditCatId] = useState<string | null>(null);
+  const [editCatName, setEditCatName] = useState("");
   const [editBudgetAmount, setEditBudgetAmount] = useState("");
+
 
   if (!data) return null;
   const { wallets, categories, bills, transactions, me, members, walletBalances, incomeMonth, expenseMonth, categoryBudgets, monthlyChart } = data;
@@ -175,29 +177,34 @@ function KeuanganPage() {
     }
   }
 
-  // Simpan Batas Budget Kategori
+  // Simpan Perubahan Kategori & Budget
   async function handleSaveBudget(e: React.FormEvent) {
     e.preventDefault();
-    if (!editCatId) return;
+    if (!editCatId || !editCatName.trim()) return;
     setBusy(true);
     try {
       const val = Number(editBudgetAmount.replace(/\D/g, "") || 0);
       const { error } = await supabase
         .from("categories")
-        .update({ budget: val })
+        .update({ 
+          name: editCatName.trim(),
+          budget: val 
+        })
         .eq("id", editCatId);
       if (error) throw error;
-      toast.success("Batas anggaran berhasil diperbarui!");
+      toast.success("Kategori berhasil diperbarui!");
       setEditCatId(null);
+      setEditCatName("");
       setEditBudgetAmount("");
       qc.invalidateQueries({ queryKey: ["keuangan"] });
       qc.invalidateQueries({ queryKey: ["beranda"] });
     } catch (err: any) {
-      toast.error(err.message || "Gagal memperbarui anggaran.");
+      toast.error(err.message || "Gagal memperbarui kategori.");
     } finally {
       setBusy(false);
     }
   }
+
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
@@ -754,11 +761,19 @@ function KeuanganPage() {
             )}
           </div>
 
-          {editCatId ? (
+                    {editCatId ? (
             <form onSubmit={handleSaveBudget} className="p-4 bg-surface border border-line rounded-2xl space-y-3">
               <div className="text-[13px] font-semibold text-ink">
-                Atur Batas Anggaran: {categories.find((c) => c.id === editCatId)?.name}
+                Ubah Nama & Batas Anggaran
               </div>
+              <Field label="Nama Kategori">
+                <TextInput
+                  required
+                  placeholder="Nama kategori..."
+                  value={editCatName}
+                  onChange={(e) => setEditCatName(e.target.value)}
+                />
+              </Field>
               <Field label="Nominal Budget Bulanan (Rp)">
                 <TextInput
                   required
@@ -778,10 +793,11 @@ function KeuanganPage() {
                   Batal
                 </Btn>
                 <Btn type="submit" disabled={busy} className="flex-1">
-                  {busy ? "Menyimpan…" : "Simpan Budget"}
+                  {busy ? "Menyimpan…" : "Simpan Perubahan"}
                 </Btn>
               </div>
             </form>
+
           ) : (
             <div className="flex items-center justify-between">
               <span className="text-[12px] text-muted font-medium">Batas Anggaran per Kategori</span>
@@ -795,8 +811,10 @@ function KeuanganPage() {
                 key={cat.id}
                 onClick={() => {
                   setEditCatId(cat.id);
+                  setEditCatName(cat.name);
                   setEditBudgetAmount(String(cat.budget || ""));
                 }}
+
                 className="p-3.5 bg-sand/30 hover:bg-sand/50 transition-colors rounded-2xl cursor-pointer space-y-2"
               >
                 <div className="flex items-center justify-between">
