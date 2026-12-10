@@ -2,14 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { debtsQuery, debtTotals } from "@/lib/debts";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
-import { Trash2 } from "lucide-react";
+      import { Trash2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
 import { CatatSheet, TransferSheet } from "@/components/app/finance-sheets";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
 import { deleteWallet } from "@/lib/wallet-actions";
-import type { Wallet } from "@/lib/data";
+      import type { Wallet, Tx } from "@/lib/data";
 import { rp, rpShort, shortDate, toISODate } from "@/lib/format";
 import {
   Btn,
@@ -99,7 +99,20 @@ function KeuanganPage() {
   const [editCatName, setEditCatName] = useState("");
   const [editBudgetAmount, setEditBudgetAmount] = useState("");
 
-
+              // State Edit dan Hapus Transaksi
+              const [editingTx, setEditingTx] = useState<Tx | null>(null);
+              const [deletingTx, setDeletingTx] = useState<Tx | null>(null);
+              
+              const [editTxType, setEditTxType] = useState<"income" | "expense">("expense");
+              const [editTxAmount, setEditTxAmount] = useState("");
+              const [editTxDate, setEditTxDate] = useState("");
+              const [editTxWalletId, setEditTxWalletId] = useState("");
+              const [editTxCategoryId, setEditTxCategoryId] = useState("");
+              const [editTxNote, setEditTxNote] = useState("");
+              
+              const [savingTx, setSavingTx] = useState(false);
+              const [deletingTxBusy, setDeletingTxBusy] = useState(false);
+  
   const { data: debtList = [] } = useQuery(debtsQuery());
   const debtSum = useMemo(() => debtTotals(debtList), [debtList]);
   if (!data) return null;
@@ -230,6 +243,113 @@ function KeuanganPage() {
     }
   }
 
+  
+// Membuka formulir edit transaksi
+function openEditTransaction(t: Tx) {
+  if (t.type === "transfer") {
+    toast.error("Transaksi transfer harus diedit melalui menu Transfer agar saldo kedua dompet tetap sesuai.");
+    return;
+  }
+
+  setEditingTx(t);
+  setEditTxType(t.type as "income" | "expense");
+  setEditTxAmount(String(t.amount));
+  setEditTxDate(t.date.slice(0, 10));
+  setEditTxWalletId(t.wallet_id);
+  setEditTxCategoryId(t.category_id ?? "");
+  setEditTxNote(t.note ?? "");
+}
+
+// Menyimpan perubahan transaksi
+async function handleSaveTransaction(e: React.FormEvent) {
+  e.preventDefault();
+
+  if (!editingTx || savingTx) return;
+
+  const amount = Number(editTxAmount);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    toast.error("Nominal transaksi harus lebih dari 0.");
+    return;
+  }
+
+  if (!editTxDate || !editTxWalletId) {
+    toast.error("Tanggal dan dompet wajib diisi.");
+    return;
+  }
+
+  setSavingTx(true);
+
+  try {
+    const { data: updated, error } = await supabase
+      .from("transactions")
+      .update({
+        type: editTxType,
+        amount,
+        date: editTxDate,
+        wallet_id: editTxWalletId,
+        category_id: editTxCategoryId || null,
+        note: editTxNote.trim() || null,
+      })
+      .eq("id", editingTx.id)
+      .eq("family_id", me.family_id)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!updated) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk diubah.");
+
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["keuangan"] }),
+      qc.invalidateQueries({ queryKey: ["beranda"] }),
+    ]);
+
+    setEditingTx(null);
+    toast.success("Transaksi berhasil diperbarui!");
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : "Gagal memperbarui transaksi.");
+  } finally {
+    setSavingTx(false);
+  }
+}
+
+                // Menghapus transaksi
+                async function handleDeleteTransaction() {
+                  if (!deletingTx || deletingTxBusy) return;
+                
+                  // Jangan menghapus satu sisi transfer saja
+                  if (deletingTx.type === "transfer") {
+                    toast.error("Transfer tidak bisa dihapus satu sisi. Gunakan pengelolaan transfer.");
+                    return;
+                  }
+                
+                  setDeletingTxBusy(true);
+                
+                  try {
+                    const { data: deleted, error } = await supabase
+                      .from("transactions")
+                      .delete()
+                      .eq("id", deletingTx.id)
+                      .eq("family_id", me.family_id)
+                      .select("id")
+                      .maybeSingle();
+                
+                    if (error) throw error;
+                    if (!deleted) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk dihapus.");
+                
+                    await Promise.all([
+                      qc.invalidateQueries({ queryKey: ["keuangan"] }),
+                      qc.invalidateQueries({ queryKey: ["beranda"] }),
+                    ]);
+                
+                    setDeletingTx(null);
+                    toast.success("Transaksi berhasil dihapus!");
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "Gagal menghapus transaksi.");
+                  } finally {
+                    setDeletingTxBusy(false);
+                  }
+                }
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
@@ -579,47 +699,245 @@ function KeuanganPage() {
             </Chip>
           </div>
 
+
+                                    {editingTx && (
+                                      <form
+                                        onSubmit={handleSaveTransaction}
+                                        className="p-4 bg-surface border border-line rounded-2xl space-y-3"
+                                      >
+                                        <div className="flex items-center justify-between">
+                                          <h3 className="font-semibold text-ink">Edit Transaksi</h3>
+                                          <button
+                                            type="button"
+                                            onClick={() => setEditingTx(null)}
+                                            className="text-muted text-sm"
+                                          >
+                                            ✕ Tutup
+                                          </button>
+                                        </div>
+                                    
+                                        <Field label="Jenis Transaksi">
+                                          <Select
+                                            value={editTxType}
+                                            onChange={(e) =>
+                                              setEditTxType(e.target.value as "income" | "expense")
+                                            }
+                                          >
+                                            <option value="expense">Pengeluaran</option>
+                                            <option value="income">Pemasukan</option>
+                                          </Select>
+                                        </Field>
+                                    
+                                        <Field label="Nominal (Rp)">
+                                          <TextInput
+                                            type="number"
+                                            min="1"
+                                            required
+                                            value={editTxAmount}
+                                            onChange={(e) => setEditTxAmount(e.target.value)}
+                                          />
+                                        </Field>
+                                    
+                                        <Field label="Tanggal Transaksi">
+                                          <TextInput
+                                            type="date"
+                                            required
+                                            value={editTxDate}
+                                            onChange={(e) => setEditTxDate(e.target.value)}
+                                          />
+                                        </Field>
+                                    
+                                        <Field label="Dompet">
+                                          <Select
+                                            value={editTxWalletId}
+                                            onChange={(e) => setEditTxWalletId(e.target.value)}
+                                          >
+                                            <option value="">Pilih Dompet</option>
+                                            {wallets.map((w) => (
+                                              <option key={w.id} value={w.id}>
+                                                {w.name}
+                                              </option>
+                                            ))}
+                                          </Select>
+                                        </Field>
+                                    
+                                        <Field label="Kategori">
+                                          <Select
+                                            value={editTxCategoryId}
+                                            onChange={(e) => setEditTxCategoryId(e.target.value)}
+                                          >
+                                            <option value="">Tanpa Kategori</option>
+                                            {categories.map((c) => (
+                                              <option key={c.id} value={c.id}>
+                                                {c.name}
+                                              </option>
+                                            ))}
+                                          </Select>
+                                        </Field>
+                                    
+                                        <Field label="Keterangan">
+                                          <TextInput
+                                            placeholder="Keterangan transaksi..."
+                                            value={editTxNote}
+                                            onChange={(e) => setEditTxNote(e.target.value)}
+                                          />
+                                        </Field>
+                                    
+                                        <div className="flex gap-2 pt-2">
+                                          <Btn
+                                            type="button"
+                                            variant="ghost"
+                                            className="flex-1"
+                                            onClick={() => setEditingTx(null)}
+                                          >
+                                            Batal
+                                          </Btn>
+                                    
+                                          <Btn
+                                            type="submit"
+                                            className="flex-1"
+                                            disabled={savingTx}
+                                          >
+                                            {savingTx ? "Menyimpan..." : "Simpan Perubahan"}
+                                          </Btn>
+                                        </div>
+                                      </form>
+                                    )}
+
+          
           <div className="max-h-[46vh] overflow-y-auto space-y-2 pr-1">
+            
             {filteredTransactions.map((t) => {
               const w = wallets.find((item) => item.id === t.wallet_id);
               const cat = categories.find((c) => c.id === t.category_id);
               const isIncome = t.type === "income";
               const isTransfer = t.type === "transfer";
+            
               return (
-                <div
-                  key={t.id}
-                  className={`p-3 rounded-2xl flex items-center justify-between ${isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"}`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[13px] ${
-                        isIncome
-                          ? "bg-sage/15 text-sage"
-                          : isTransfer
-                          ? "bg-sand text-ink"
-                          : "bg-terra/10 text-terra"
-                      }`}
-                    >
-                      {isIncome ? "↙" : isTransfer ? "⇄" : "↗"}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-ink">{cat?.name || (isIncome ? "Pemasukan" : isTransfer ? "Transfer" : "Pengeluaran")}</div>
-                      <div className="text-[11px] text-ink/70 break-words">Ket: {t.note || "—"}</div>
-                      <div className="text-[11px] text-muted">
-                        {shortDate(new Date(t.date))} · {w?.name || "Dompet"}
-                      </div>
-                    </div>
-                  </div>
-                  <span
-                    className={`text-[13px] font-bold ${
-                      isIncome ? "text-sage" : "text-ink"
+                <div key={t.id} className="space-y-2">
+                  <div
+                    className={`p-3 rounded-2xl flex items-center justify-between gap-2 ${
+                      isIncome
+                        ? "bg-sage/10"
+                        : isTransfer
+                        ? "bg-sand/40"
+                        : "bg-terra/[0.07]"
                     }`}
                   >
-                    {isIncome ? `+${rp(t.amount)}` : `−${rp(t.amount)}`}
-                  </span>
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <span
+                        className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center font-bold text-[13px] ${
+                          isIncome
+                            ? "bg-sage/15 text-sage"
+                            : isTransfer
+                            ? "bg-sand text-ink"
+                            : "bg-terra/10 text-terra"
+                        }`}
+                      >
+                        {isIncome ? "↙" : isTransfer ? "⇄" : "↗"}
+                      </span>
+            
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-ink">
+                          {cat?.name ||
+                            (isIncome
+                              ? "Pemasukan"
+                              : isTransfer
+                              ? "Transfer"
+                              : "Pengeluaran")}
+                        </div>
+            
+                        <div className="text-[11px] text-ink/70 break-words">
+                          Ket: {t.note || "—"}
+                        </div>
+            
+                        <div className="text-[11px] text-muted">
+                          {shortDate(new Date(t.date))} · {w?.name || "Dompet"}
+                        </div>
+            
+                        <div className="text-[13px] font-bold mt-1">
+                          <span className={isIncome ? "text-sage" : "text-ink"}>
+                            {isIncome ? "+" : "−"}
+                            {rp(t.amount)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+            
+                    <div className="flex flex-col gap-1 shrink-0">
+                      {!isTransfer && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeletingTx(null);
+                              openEditTransaction(t);
+                            }}
+                            className="w-9 h-9 rounded-xl bg-surface border border-line text-ink flex items-center justify-center active:scale-95"
+                            title="Edit transaksi"
+                            aria-label="Edit transaksi"
+                          >
+                            <Pencil size={16} />
+                          </button>
+            
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTx(null);
+                              setDeletingTx(t);
+                            }}
+                            className="w-9 h-9 rounded-xl bg-surface border border-line text-destructive flex items-center justify-center active:scale-95"
+                            title="Hapus transaksi"
+                            aria-label="Hapus transaksi"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </>
+                      )}
+            
+                      {isTransfer && (
+                        <span className="text-[10px] text-muted text-right">
+                          Transfer
+                        </span>
+                      )}
+                    </div>
+                  </div>
+            
+                  {deletingTx?.id === t.id && (
+                    <div className="p-3 rounded-xl border border-destructive/30 bg-destructive/5 space-y-2">
+                      <p className="text-[13px] font-semibold text-ink">
+                        Hapus transaksi ini?
+                      </p>
+                      <p className="text-[11px] text-muted">
+                        Transaksi yang dihapus tidak dapat dikembalikan.
+                      </p>
+            
+                      <div className="flex gap-2">
+                        <Btn
+                          type="button"
+                          variant="secondary"
+                          className="flex-1"
+                          disabled={deletingTxBusy}
+                          onClick={() => setDeletingTx(null)}
+                        >
+                          Batal
+                        </Btn>
+            
+                        <Btn
+                          type="button"
+                          className="flex-1 bg-destructive text-destructive-foreground"
+                          disabled={deletingTxBusy}
+                          onClick={handleDeleteTransaction}
+                        >
+                          {deletingTxBusy ? "Menghapus..." : "Ya, Hapus"}
+                        </Btn>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
+
             {history.isFetching && <p className="text-muted text-sm" role="status">Memuat transaksi…</p>}
             {history.isError && <div role="alert" className="text-terra text-sm">Riwayat belum tersedia. <Btn variant="ghost" onClick={() => history.refetch()}>Coba lagi</Btn></div>}
             {!history.isFetching && !history.isError && filteredTransactions.length === 0 && (
