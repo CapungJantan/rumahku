@@ -14,6 +14,12 @@ export function WalletCarousel({ wallets }: { wallets: (Wallet & { balance: numb
           wallet.color === "forest" ? "bg-[#2D5A46]" :
           wallet.color === "plum" ? "bg-[#6B2D46]" :
           wallet.color === "amber" ? "bg-[#9E6229]" :
+          wallet.color === "teal" ? "bg-[#206371]" :
+          wallet.color === "rose" ? "bg-[#A64B54]" :
+          wallet.color === "espresso" ? "bg-[#4A3525]" :
+          wallet.color === "steel" ? "bg-[#3D5266]" :
+          wallet.color === "olive" ? "bg-[#5B6338]" :
+          wallet.color === "mauve" ? "bg-[#6D4968]" :
           wallet.color === "ink" ? "bg-ink" :
           wallet.color === "terra" ? "bg-terra" :
           (index % 2 === 0 ? "bg-terra" : "bg-ink")
