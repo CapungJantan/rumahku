@@ -181,7 +181,25 @@ function KeluargaPage() {
       setBusy(false);
     }
   }
+  async function handleQuickSwapHead() {
+    const targetParent = parents.find((p) => !p.is_head);
+    if (!targetParent) return;
 
+    if (!confirm(`Tukar peran Kepala Keluarga ke ${targetParent.name}?`)) return;
+
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc("transfer_family_head", { _member: targetParent.id });
+      if (error) throw error;
+      toast.success(`Kepala Keluarga kini dialihkan ke ${targetParent.name}.`);
+      void qc.invalidateQueries({ queryKey: ["beranda"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal mengalihkan kepala keluarga.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  
   // Simpan Permintaan Baru
   async function handleCreateRequest(e: React.FormEvent) {
     e.preventDefault();
@@ -315,9 +333,21 @@ function KeluargaPage() {
 
             {/* Orang Tua / Kepala Keluarga */}
             <div className="space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">
-                Orang Tua & Kepala Keluarga
-              </span>
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                  Orang Tua & Kepala Keluarga
+                </span>
+                {isParent && parents.length >= 2 && (
+                  <button
+                    type="button"
+                    onClick={handleQuickSwapHead}
+                    className="text-[11px] font-semibold text-terra hover:underline flex items-center gap-1"
+                  >
+                    ⇄ Tukar Kepala Keluarga
+                  </button>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 gap-2">
                 {parents.map((m) => (
                   <Card
