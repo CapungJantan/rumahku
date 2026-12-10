@@ -800,7 +800,7 @@ function KeuanganPage() {
                     )}
                   </div>
                 );
-              ))}
+              })}
             </div>
             {!wallets.length && <p className="text-muted text-[13px] text-center py-3">Belum ada dompet.</p>}
           </div>
