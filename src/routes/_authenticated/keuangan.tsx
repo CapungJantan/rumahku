@@ -698,115 +698,6 @@ async function handleSaveTransaction(e: React.FormEvent) {
               Transfer
             </Chip>
           </div>
-
-
-                                    {editingTx && (
-                                      <form
-                                            onSubmit={handleSaveTransaction}
-                                            className="w-full min-w-0 p-4 bg-surface border border-line rounded-2xl space-y-3 overflow-y-auto"
-                                          >
-                                        <div className="flex items-center justify-between">
-                                          <h3 className="font-semibold text-ink">Edit Transaksi</h3>
-                                          <button
-                                            type="button"
-                                            onClick={() => setEditingTx(null)}
-                                            className="text-muted text-sm"
-                                          >
-                                            ✕ Tutup
-                                          </button>
-                                        </div>
-                                    
-                                        <Field label="Jenis Transaksi">
-                                          <Select
-                                            value={editTxType}
-                                            onChange={(e) =>
-                                              setEditTxType(e.target.value as "income" | "expense")
-                                            }
-                                          >
-                                            <option value="expense">Pengeluaran</option>
-                                            <option value="income">Pemasukan</option>
-                                          </Select>
-                                        </Field>
-                                    
-                                        <Field label="Nominal (Rp)">
-                                          <TextInput
-                                            type="number"
-                                            min="1"
-                                            required
-                                            value={editTxAmount}
-                                            onChange={(e) => setEditTxAmount(e.target.value)}
-                                          />
-                                        </Field>
-                                    
-                                        <Field label="Tanggal Transaksi">
-                                            <div className="w-full min-w-0">
-                                              <TextInput
-                                                type="date"
-                                                required
-                                                value={editTxDate}
-                                                onChange={(e) => setEditTxDate(e.target.value)}
-                                                className="w-full min-w-0 box-border block"
-                                              />
-                                            </div>
-                                          </Field>
-                                    
-                                        <Field label="Dompet">
-                                          <Select
-                                            value={editTxWalletId}
-                                            onChange={(e) => setEditTxWalletId(e.target.value)}
-                                          >
-                                            <option value="">Pilih Dompet</option>
-                                            {wallets.map((w) => (
-                                              <option key={w.id} value={w.id}>
-                                                {w.name}
-                                              </option>
-                                            ))}
-                                          </Select>
-                                        </Field>
-                                    
-                                        <Field label="Kategori">
-                                          <Select
-                                            value={editTxCategoryId}
-                                            onChange={(e) => setEditTxCategoryId(e.target.value)}
-                                          >
-                                            <option value="">Tanpa Kategori</option>
-                                            {categories.map((c) => (
-                                              <option key={c.id} value={c.id}>
-                                                {c.name}
-                                              </option>
-                                            ))}
-                                          </Select>
-                                        </Field>
-                                    
-                                        <Field label="Keterangan">
-                                          <TextInput
-                                            placeholder="Keterangan transaksi..."
-                                            value={editTxNote}
-                                            onChange={(e) => setEditTxNote(e.target.value)}
-                                          />
-                                        </Field>
-                                    
-                                        <div className="flex gap-2 pt-2">
-                                          <Btn
-                                            type="button"
-                                            variant="ghost"
-                                            className="flex-1"
-                                            onClick={() => setEditingTx(null)}
-                                          >
-                                            Batal
-                                          </Btn>
-                                    
-                                          <Btn
-                                            type="submit"
-                                            className="flex-1"
-                                            disabled={savingTx}
-                                          >
-                                            {savingTx ? "Menyimpan..." : "Simpan Perubahan"}
-                                          </Btn>
-                                        </div>
-                                      </form>
-                                    )}
-
           
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
             
@@ -905,7 +796,114 @@ async function handleSaveTransaction(e: React.FormEvent) {
                       )}
                     </div>
                   </div>
-            
+
+
+                  {editingTx?.id === t.id && (
+                    <form
+                      onSubmit={handleSaveTransaction}
+                      className="w-full min-w-0 max-w-full box-border p-4 rounded-2xl border border-sage/30 bg-surface space-y-3 overflow-x-hidden"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-semibold text-ink text-sm">
+                          Edit Transaksi
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setEditingTx(null)}
+                          className="text-muted text-sm"
+                        >
+                          ✕ Tutup
+                        </button>
+                      </div>
+                  
+                      <Field label="Jenis Transaksi">
+                        <Select
+                          value={editTxType}
+                          onChange={(e) =>
+                            setEditTxType(e.target.value as "income" | "expense")
+                          }
+                        >
+                          <option value="expense">Pengeluaran</option>
+                          <option value="income">Pemasukan</option>
+                        </Select>
+                      </Field>
+                  
+                      <Field label="Nominal (Rp)">
+                        <TextInput
+                          type="number"
+                          min="1"
+                          required
+                          value={editTxAmount}
+                          onChange={(e) => setEditTxAmount(e.target.value)}
+                        />
+                      </Field>
+                  
+                      <Field label="Tanggal Transaksi">
+                        <input
+                          type="date"
+                          required
+                          value={editTxDate}
+                          onChange={(e) => setEditTxDate(e.target.value)}
+                          className="w-full h-11 min-w-0 box-border rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none"
+                        />
+                      </Field>
+                  
+                      <Field label="Dompet">
+                        <Select
+                          value={editTxWalletId}
+                          onChange={(e) => setEditTxWalletId(e.target.value)}
+                        >
+                          <option value="">Pilih Dompet</option>
+                          {wallets.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                  
+                      <Field label="Kategori">
+                        <Select
+                          value={editTxCategoryId}
+                          onChange={(e) => setEditTxCategoryId(e.target.value)}
+                        >
+                          <option value="">Tanpa Kategori</option>
+                          {categories.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                  
+                      <Field label="Keterangan">
+                        <TextInput
+                          placeholder="Keterangan transaksi..."
+                          value={editTxNote}
+                          onChange={(e) => setEditTxNote(e.target.value)}
+                        />
+                      </Field>
+                  
+                      <div className="flex gap-2 pt-2">
+                        <Btn
+                          type="button"
+                          variant="ghost"
+                          className="flex-1"
+                          onClick={() => setEditingTx(null)}
+                        >
+                          Batal
+                        </Btn>
+                        <Btn
+                          type="submit"
+                          className="flex-1"
+                          disabled={savingTx}
+                        >
+                          {savingTx ? "Menyimpan..." : "Simpan Perubahan"}
+                        </Btn>
+                      </div>
+                    </form>
+                  )}
+
                   {deletingTx?.id === t.id && (
                     <div className="p-3 rounded-xl border border-destructive/30 bg-destructive/5 space-y-2">
                       <p className="text-[13px] font-semibold text-ink">
