@@ -63,6 +63,10 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
   const [isAddingCat, setIsAddingCat] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [creatingCat, setCreatingCat] = useState(false);
+  // State untuk edit kategori yang sedang dipilih
+  const [isEditingCat, setIsEditingCat] = useState(false);
+  const [editCatName, setEditCatName] = useState("");
+  const [updatingCat, setUpdatingCat] = useState(false);
 
   useEffect(() => {
     setCatList(categories);
@@ -98,6 +102,30 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
       setCreatingCat(false);
     }
   }
+  async function handleUpdateCategory(e: React.MouseEvent) {
+    e.preventDefault();
+    if (!txCatId || !editCatName.trim()) return;
+    setUpdatingCat(true);
+    try {
+      const { error } = await supabase
+        .from("categories")
+        .update({ name: editCatName.trim() })
+        .eq("id", txCatId);
+      if (error) throw error;
+      toast.success("Nama kategori berhasil diperbarui!");
+      setCatList((prev) =>
+        prev.map((c) => (c.id === txCatId ? { ...c, name: editCatName.trim() } : c))
+      );
+      setIsEditingCat(false);
+      void qc.invalidateQueries({ queryKey: ["keuangan"] });
+      void qc.invalidateQueries({ queryKey: ["beranda"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal memperbarui kategori.");
+    } finally {
+      setUpdatingCat(false);
+    }
+  }
+
 
   const save = useOptimisticTx("Transaksi berhasil dicatat!", "Gagal mencatat transaksi.");
 
@@ -138,18 +166,43 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
             ))}
           </Select>
         </Field>
-        {txType === "expense" && (
+                {txType === "expense" && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-[13px] font-semibold text-muted">Kategori</label>
-              <button
-                type="button"
-                onClick={() => { setIsAddingCat(!isAddingCat); setNewCatName(""); }}
-                className="text-[12px] font-semibold text-terra hover:underline"
-              >
-                {isAddingCat ? "Batal" : "+ Tambah Baru"}
-              </button>
+              <div className="flex items-center gap-2.5">
+                {!isAddingCat && !isEditingCat && txCatId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const current = catList.find((c) => c.id === txCatId);
+                      setEditCatName(current?.name || "");
+                      setIsEditingCat(true);
+                    }}
+                    className="text-[12px] font-medium text-muted hover:text-ink transition-colors"
+                  >
+                    ✎ Ubah Nama
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isAddingCat) {
+                      setIsAddingCat(false);
+                      setNewCatName("");
+                    } else {
+                      setIsAddingCat(true);
+                      setIsEditingCat(false);
+                      setNewCatName("");
+                    }
+                  }}
+                  className="text-[12px] font-semibold text-terra hover:underline"
+                >
+                  {isAddingCat ? "Batal" : "+ Tambah Baru"}
+                </button>
+              </div>
             </div>
+
             {isAddingCat ? (
               <div className="flex gap-2">
                 <TextInput
@@ -167,9 +220,38 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                   {creatingCat ? "..." : "Simpan"}
                 </Btn>
               </div>
+            ) : isEditingCat ? (
+              <div className="flex gap-2">
+                <TextInput
+                  autoFocus
+                  placeholder="Ubah nama kategori..."
+                  value={editCatName}
+                  onChange={(e) => setEditCatName(e.target.value)}
+                />
+                <Btn
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setIsEditingCat(false)}
+                  className="shrink-0 px-3"
+                >
+                  Batal
+                </Btn>
+                <Btn
+                  type="button"
+                  disabled={updatingCat || !editCatName.trim()}
+                  onClick={handleUpdateCategory}
+                  className="shrink-0 px-4"
+                >
+                  {updatingCat ? "..." : "Simpan"}
+                </Btn>
+              </div>
             ) : (
               <Select value={txCatId} onChange={(e) => setTxCatId(e.target.value)}>
-                {catList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {catList.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
               </Select>
             )}
           </div>
