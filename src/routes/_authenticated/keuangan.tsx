@@ -401,7 +401,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
         {/* Menu Keuangan (5 Grid Akses Cepat Lengkap) */}
         <div>
           <SectionTitle>Menu Keuangan</SectionTitle>
-                    <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-5 gap-2">
             <button
               onClick={() => {
                 setSheetMode("catat");
@@ -684,7 +684,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
             </div>
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar mt-2">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar mt-1">
             <Chip active={filterTxType === "all"} onClick={() => { setFilterTxType("all"); setHistoryPage(0); }}>
               Semua
             </Chip>
