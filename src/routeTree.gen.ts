@@ -19,6 +19,7 @@ import { Route as AuthenticatedGoalsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedKalenderRouteImport } from './routes/_authenticated/kalender'
 import { Route as AuthenticatedKeluargaRouteImport } from './routes/_authenticated/keluarga'
 import { Route as AuthenticatedKeuanganRouteImport } from './routes/_authenticated/keuangan'
+import { Route as AuthenticatedUtangRouteImport } from './routes/_authenticated/utang'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -69,6 +70,11 @@ const AuthenticatedKeuanganRoute = AuthenticatedKeuanganRouteImport.update({
   path: '/keuangan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedUtangRoute = AuthenticatedUtangRouteImport.update({
+  id: '/utang',
+  path: '/utang',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/kalender': typeof AuthenticatedKalenderRoute
   '/keluarga': typeof AuthenticatedKeluargaRoute
   '/keuangan': typeof AuthenticatedKeuanganRoute
+  '/utang': typeof AuthenticatedUtangRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/kalender': typeof AuthenticatedKalenderRoute
   '/keluarga': typeof AuthenticatedKeluargaRoute
   '/keuangan': typeof AuthenticatedKeuanganRoute
+  '/utang': typeof AuthenticatedUtangRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/_authenticated/kalender': typeof AuthenticatedKalenderRoute
   '/_authenticated/keluarga': typeof AuthenticatedKeluargaRoute
   '/_authenticated/keuangan': typeof AuthenticatedKeuanganRoute
+  '/_authenticated/utang': typeof AuthenticatedUtangRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/kalender'
     | '/keluarga'
     | '/keuangan'
+    | '/utang'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/kalender'
     | '/keluarga'
     | '/keuangan'
+    | '/utang'
   id:
     | '__root__'
     | '/'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/_authenticated/kalender'
     | '/_authenticated/keluarga'
     | '/_authenticated/keuangan'
+    | '/_authenticated/utang'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -222,6 +234,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedKeuanganRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/utang': {
+      id: '/_authenticated/utang'
+      path: '/utang'
+      fullPath: '/utang'
+      preLoaderRoute: typeof AuthenticatedUtangRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -231,6 +250,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedKalenderRoute: typeof AuthenticatedKalenderRoute
   AuthenticatedKeluargaRoute: typeof AuthenticatedKeluargaRoute
   AuthenticatedKeuanganRoute: typeof AuthenticatedKeuanganRoute
+  AuthenticatedUtangRoute: typeof AuthenticatedUtangRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -239,6 +259,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedKalenderRoute: AuthenticatedKalenderRoute,
   AuthenticatedKeluargaRoute: AuthenticatedKeluargaRoute,
   AuthenticatedKeuanganRoute: AuthenticatedKeuanganRoute,
+  AuthenticatedUtangRoute: AuthenticatedUtangRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

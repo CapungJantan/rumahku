@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { debtsQuery, debtTotals } from "@/lib/debts";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
 import { Trash2 } from "lucide-react";
@@ -99,6 +100,8 @@ function KeuanganPage() {
   const [editBudgetAmount, setEditBudgetAmount] = useState("");
 
 
+  const { data: debtList = [] } = useQuery(debtsQuery());
+  const debtSum = useMemo(() => debtTotals(debtList), [debtList]);
   if (!data) return null;
   const { wallets, categories, bills, transactions, me, members, walletBalances, incomeMonth, expenseMonth, categoryBudgets, monthlyChart } = data;
 
@@ -381,11 +384,14 @@ function KeuanganPage() {
         <div>
           <SectionTitle>Perlu Perhatian</SectionTitle>
           <div className="grid grid-cols-2 gap-2.5">
-            <Card className="p-3.5 bg-surface border border-line">
-              <span className="text-[10px] text-muted font-semibold block uppercase">Sisa Utang</span>
-              <span className="text-[16px] font-bold text-terra mt-1 block">{rpShort(sisaUtang)}</span>
-              <span className="text-[11px] text-muted mt-0.5 block">{unpaidBills.length} catatan berjalan</span>
-            </Card>
+            <Link to="/utang" className="block">
+              <Card className="p-3.5 bg-surface border border-line active:opacity-80 h-full">
+                <span className="text-[10px] text-muted font-semibold block uppercase">Sisa Utang</span>
+                <span className="text-[16px] font-bold text-terra mt-1 block">{rpShort(debtSum.hutang)}</span>
+                <span className="text-[10px] text-muted font-semibold block uppercase mt-1.5">Sisa Piutang</span>
+                <span className="text-[14px] font-bold text-sage block">{rpShort(debtSum.piutang)}</span>
+              </Card>
+            </Link>
 
             <Card className="p-3.5 bg-surface border border-line">
               <span className="text-[10px] text-muted font-semibold block uppercase">Cicilan Aktif</span>

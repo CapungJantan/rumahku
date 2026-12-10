@@ -134,6 +134,66 @@ export type Database = {
           },
         ]
       }
+      debts: {
+        Row: {
+          borrowed_on: string | null
+          created_at: string
+          direction: string
+          due_date: string | null
+          family_id: string
+          id: string
+          installment: number
+          installment_count: number
+          installment_paid: number
+          note: string
+          paid: number
+          party: string
+          remind_days: number
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          borrowed_on?: string | null
+          created_at?: string
+          direction?: string
+          due_date?: string | null
+          family_id: string
+          id?: string
+          installment?: number
+          installment_count?: number
+          installment_paid?: number
+          note?: string
+          paid?: number
+          party: string
+          remind_days?: number
+          total?: number
+        }
+        Update: {
+          borrowed_on?: string | null
+          created_at?: string
+          direction?: string
+          due_date?: string | null
+          family_id?: string
+          id?: string
+          installment?: number
+          installment_count?: number
+          installment_paid?: number
+          note?: string
+          paid?: number
+          party?: string
+          remind_days?: number
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debts_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           created_by: string | null
