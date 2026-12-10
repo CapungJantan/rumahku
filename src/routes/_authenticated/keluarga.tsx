@@ -269,7 +269,7 @@ function KeluargaPage() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px]">
+    <div className="mx-auto max-w-[440px]">
 
       <Screen className="space-y-4 pt-2">
         {/* Banner Kartu Profil Keluarga */}
@@ -333,20 +333,11 @@ function KeluargaPage() {
 
             {/* Orang Tua / Kepala Keluarga */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                  Orang Tua & Kepala Keluarga
-                </span>
-                {isParent && parents.length >= 2 && (
-                  <button
-                    type="button"
-                    onClick={handleQuickSwapHead}
-                    className="text-[11px] font-semibold text-terra hover:underline flex items-center gap-1"
-                  >
-                    ⇄ Tukar Kepala Keluarga
-                  </button>
-                )}
-              </div>
+                          {/* Orang Tua / Kepala Keluarga */}
+            <div className="space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">
+                Orang Tua & Kepala Keluarga
+              </span>
 
               <div className="grid grid-cols-1 gap-2">
                 {parents.map((m) => (
@@ -367,11 +358,20 @@ function KeluargaPage() {
                         </span>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-[11px] font-bold text-sage block">
-                        ⭐ {memberXPMap[m.id] || 0} XP
-                      </span>
-                    </div>
+                    {isParent && parents.length >= 2 && !m.is_head && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleQuickSwapHead();
+                        }}
+                        className="w-8 h-8 rounded-full bg-sand/60 hover:bg-sand text-terra flex items-center justify-center transition-colors active:scale-95"
+                        title={`Jadikan ${m.name} Kepala Keluarga`}
+                        aria-label={`Jadikan ${m.name} Kepala Keluarga`}
+                      >
+                        <span className="text-[15px] font-bold leading-none">⇄</span>
+                      </button>
+                    )}
                   </Card>
                 ))}
               </div>
@@ -394,13 +394,10 @@ function KeluargaPage() {
                         </span>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-[11px] font-bold text-sage block">
-                        ⭐ {memberXPMap[m.id] || 0} XP
-                      </span>
-                    </div>
                   </Card>
                 ))}
+
+
                 {children.length === 0 && (
                   <Card className="p-4 text-center text-muted text-[12px] bg-surface/50 border border-line">
                     Belum ada anak yang didaftarkan.
