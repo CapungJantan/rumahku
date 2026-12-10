@@ -2,14 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { debtsQuery, debtTotals } from "@/lib/debts";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
-      import { Trash2, Pencil } from "lucide-react";
+import { Trash2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
 import { CatatSheet, TransferSheet } from "@/components/app/finance-sheets";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
 import { deleteWallet } from "@/lib/wallet-actions";
-      import type { Wallet, Tx } from "@/lib/data";
+import type { Wallet, Tx } from "@/lib/data";
 import { rp, rpShort, shortDate, toISODate } from "@/lib/format";
 import {
   Btn,
@@ -656,7 +656,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
           title="Riwayat Transaksi"
         >
 
-        <div className="space-y-4">
+        <div className="flex flex-col h-[85dvh] max-h-[85dvh] min-h-0 overflow-hidden">
           <div className="space-y-2">
             <TextInput
               placeholder="Cari transaksi atau dompet..."
@@ -702,9 +702,9 @@ async function handleSaveTransaction(e: React.FormEvent) {
 
                                     {editingTx && (
                                       <form
-                                        onSubmit={handleSaveTransaction}
-                                        className="p-4 bg-surface border border-line rounded-2xl space-y-3"
-                                      >
+                                            onSubmit={handleSaveTransaction}
+                                            className="w-full min-w-0 p-4 bg-surface border border-line rounded-2xl space-y-3 overflow-y-auto"
+                                          >
                                         <div className="flex items-center justify-between">
                                           <h3 className="font-semibold text-ink">Edit Transaksi</h3>
                                           <button
@@ -739,13 +739,16 @@ async function handleSaveTransaction(e: React.FormEvent) {
                                         </Field>
                                     
                                         <Field label="Tanggal Transaksi">
-                                          <TextInput
-                                            type="date"
-                                            required
-                                            value={editTxDate}
-                                            onChange={(e) => setEditTxDate(e.target.value)}
-                                          />
-                                        </Field>
+                                            <div className="w-full min-w-0">
+                                              <TextInput
+                                                type="date"
+                                                required
+                                                value={editTxDate}
+                                                onChange={(e) => setEditTxDate(e.target.value)}
+                                                className="w-full min-w-0 box-border block"
+                                              />
+                                            </div>
+                                          </Field>
                                     
                                         <Field label="Dompet">
                                           <Select
@@ -805,7 +808,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
                                     )}
 
           
-          <div className="max-h-[46vh] overflow-y-auto space-y-2 pr-1">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
             
             {filteredTransactions.map((t) => {
               const w = wallets.find((item) => item.id === t.wallet_id);
