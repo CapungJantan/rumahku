@@ -181,7 +181,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                     }}
                     className="text-[12px] font-medium text-muted hover:text-ink transition-colors"
                   >
-                    ✎ Ubah Nama
+                    ✎ Ubah
                   </button>
                 )}
                 <button
@@ -198,7 +198,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                   }}
                   className="text-[12px] font-semibold text-terra hover:underline"
                 >
-                  {isAddingCat ? "Batal" : "+ Tambah Baru"}
+                  {isAddingCat ? "Batal" : "+ Tambah"}
                 </button>
               </div>
             </div>
