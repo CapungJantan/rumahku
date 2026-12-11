@@ -741,8 +741,9 @@ async function handleSaveTransaction(e: React.FormEvent) {
                     </div>
             
                     <div className="flex flex-col gap-1 shrink-0">
-                      {!isTransfer && (
+                      {!isTransfer && me.role === "parent" && (
                         <>
+
                           <button
                             type="button"
                             onClick={() => {
