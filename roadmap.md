@@ -15,3 +15,8 @@
 - Keuangan tidak mengirim ulang permintaan data selama 65 detik tanpa interaksi.
 - Beranda, Keuangan, Kalender, Keluarga, dan Goals diverifikasi pada 390 × 844 serta 1280 × 1800; URL dan judul sesuai, tanpa galat runtime atau overflow horizontal.
 - Belum dipublikasikan ulang; pengujian ini bukan pengukuran penggunaan berjam-jam atau pada perangkat fisik.
+
+## Filter dan ekspor riwayat
+- [ ] Ganti tanggal tunggal dengan periode, tipe, dan kategori.
+- [ ] Ekspor seluruh hasil filter sebagai PDF dan Excel tanpa memuat pustaka saat membuka halaman.
+- [ ] Uji rentang tanggal, kelengkapan ekspor, dan unduhan melalui akun uji.

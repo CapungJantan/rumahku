@@ -6,6 +6,7 @@ import { z } from "zod";
 import { financeOverview } from "./finance-overview";
 import { appQueryPolicy, TRANSACTION_PAGE_SIZE } from "./performance";
 import { toISODate } from "./format";
+import { historySchema, type HistoryFilter } from "./transaction-period";
 
 export const getFinance = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -67,14 +68,6 @@ export const financeQuery = () =>
     queryFn: () => getFinance({ data: { month: toISODate(new Date()).slice(0, 7) } }),
   });
 
-const historySchema = z.object({
-  page: z.number().int().min(0).max(100000),
-  type: z.enum(["all", "income", "expense", "transfer"]),
-  date: z.string().regex(/^$|^\d{4}-\d{2}-\d{2}$/),
-  search: z.string().max(120),
-});
-type HistoryFilter = z.infer<typeof historySchema>;
-
 export const getTransactionHistory = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(historySchema)
@@ -87,6 +80,9 @@ export const getTransactionHistory = createServerFn({ method: "GET" })
     let query = supabase.from("transactions").select("*").eq("family_id", familyId);
     if (data.type !== "all") query = query.eq("type", data.type);
     if (data.date) query = query.eq("date", data.date);
+    if (data.startDate) query = query.gte("date", data.startDate);
+    if (data.endDate) query = query.lte("date", data.endDate);
+    if (data.categoryId) query = query.eq("category_id", data.categoryId);
     const text = data.search.trim();
     if (text) {
       // Strip PostgREST expression delimiters; escape SQL wildcard characters.
