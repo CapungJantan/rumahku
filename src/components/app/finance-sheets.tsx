@@ -159,18 +159,28 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
         <Field label="Nominal (Rp)">
           <TextInput required type="number" placeholder="0" value={txAmount} onChange={(e) => setTxAmount(e.target.value)} />
         </Field>
-        <Field label="Pilih Dompet / Akun">
+      
+<div className="space-y-2">
+  <label className="block text-[14px] text-muted">
+    Pilih Dompet / Akun
+  </label>
+
   <CustomSelect
     value={txWalletId}
-    onChange={setTxWalletId}
+    onChange={(val) => {
+      setTxWalletId(val);
+    }}
     options={wallets.map((w) => ({
-      value: w.id,
+      value: String(w.id),
       label: w.name,
-      sublabel: rpShort(walletBalances.find((i) => i.id === w.id)?.balance ?? 0),
+      sublabel: rpShort(
+        walletBalances.find((i) => i.id === w.id)?.balance ?? 0
+      ),
       color: w.color,
     }))}
   />
-</Field>
+</div>
+
         
         {txType === "expense" && (
           <div className="space-y-1.5">
