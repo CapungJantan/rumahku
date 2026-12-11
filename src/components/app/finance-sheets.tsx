@@ -6,7 +6,7 @@ import { financeQuery } from "@/lib/finance.functions";
 import { applyOptimisticTx } from "@/lib/finance-optimistic";
 import { rpShort, toISODate } from "@/lib/format";
 import type { Category, Tx, Wallet } from "@/lib/data";
-import { Btn, Field, Select, Sheet, TextInput } from "@/components/app/ui";
+import { Btn, CustomSelect, Field, Select, Sheet, TextInput } from "@/components/app/ui";
 
 type NewTx = Omit<Tx, "id" | "created_at"> & Partial<Pick<Tx, "id" | "created_at">>;
 type Me = { id: string; family_id: string };
@@ -253,13 +253,18 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                 </Btn>
               </div>
             ) : (
-              <Select value={txCatId} onChange={(e) => setTxCatId(e.target.value)}>
-                {catList.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
+              <CustomSelect
+                value={txCatId}
+                onChange={setTxCatId}
+                placeholder="Pilih Kategori..."
+                options={catList
+                  .filter((c) => !c.kind || c.kind === txType)
+                  .map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  }))}
+              />
+
             )}
           </div>
         )}
