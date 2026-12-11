@@ -174,9 +174,7 @@ function RootComponent() {
           📱
         </div>
         <p className="font-semibold text-[16px] text-ink">Mohon Putar Perangkat Anda</p>
-        <p className="text-[13px] text-muted mt-1 max-w-[280px]">
-          Aplikasi Rumahku dirancang untuk digunakan dalam posisi layar tegak (potret).
-        </p>
+        <p className="text-[13px] text-muted mt-1 max-w-[280px]">@capungjantan</p>
       </div>
 
       <Outlet />
