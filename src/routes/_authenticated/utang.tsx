@@ -204,8 +204,8 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
       <form onSubmit={submit} className="space-y-3.5">
         <Field label="Arah">
           <Select value={dir} onChange={(e) => setDir(e.target.value as "hutang" | "piutang")}>
-            <option value="hutang">Hutang (kita yang berutang)</option>
-            <option value="piutang">Piutang (orang berutang ke kita)</option>
+            <option value="hutang">Utang</option>
+            <option value="piutang">Piutang</option>
           </Select>
         </Field>
         <Field label="Nama pihak"><TextInput placeholder="mis. Bank BCA, Om Jaya" value={party} onChange={(e) => setParty(e.target.value)} /></Field>
