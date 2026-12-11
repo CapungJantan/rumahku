@@ -160,17 +160,18 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           <TextInput required type="number" placeholder="0" value={txAmount} onChange={(e) => setTxAmount(e.target.value)} />
         </Field>
         <Field label="Pilih Dompet / Akun">
-  <CustomSelect
-    value={txWalletId}
-    onChange={setTxWalletId}
-    options={wallets.map((w) => ({
-      value: w.id,
-      label: w.name,
-      sublabel: rpShort(walletBalances.find((i) => i.id === w.id)?.balance ?? 0),
-      color: w.color,
+          <CustomSelect
+  value={txCatId}
+  onChange={setTxCatId}
+  options={catList
+    .filter((c) => !c.kind || c.kind === txType)
+    .map((c) => ({
+      value: c.id,
+      label: c.name,
     }))}
-  />
-</Field>
+/>
+
+        </Field>
 
         
         {txType === "expense" && (
