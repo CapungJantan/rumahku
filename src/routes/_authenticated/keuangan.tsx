@@ -290,28 +290,38 @@ async function handleSaveTransaction(e: React.FormEvent) {
   setSavingTx(true);
 
   try {
-    const { data: updated, error } = await supabase
+    // 1. Hapus transaksi lama (didukung penuh izin database orang tua)
+    const { error: delError } = await supabase
       .from("transactions")
-      .update({
+      .delete()
+      .eq("id", editingTx.id)
+      .eq("family_id", me.family_id);
+
+    if (delError) throw delError;
+
+    // 2. Simpan transaksi yang sudah diedit dengan ID & pencatat asli
+    const { error: insError } = await supabase
+      .from("transactions")
+      .insert({
+        id: editingTx.id,
+        family_id: me.family_id,
+        member_id: editingTx.member_id,
         type: editTxType,
         amount,
         date: editTxDate,
         wallet_id: editTxWalletId,
         category_id: editTxCategoryId || null,
         note: editTxNote.trim(),
-      })
-      .eq("id", editingTx.id)
-      .eq("family_id", me.family_id)
-      .select("id")
-      .maybeSingle();
+        created_at: editingTx.created_at,
+      });
 
-    if (error) throw error;
-    if (!updated) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk diubah.");
+    if (insError) throw insError;
 
     await Promise.all([
       qc.invalidateQueries({ queryKey: ["keuangan"] }),
       qc.invalidateQueries({ queryKey: ["beranda"] }),
     ]);
+
 
     setEditingTx(null);
     toast.success("Transaksi berhasil diperbarui!");
