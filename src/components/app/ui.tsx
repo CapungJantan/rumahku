@@ -288,7 +288,7 @@ export function CustomSelect({
       {open && (
         <>
           <div
-            className="fixed inset-0 z-40"
+            className="fixed inset-0 z-[60]"
             onClick={() => setOpen(false)}
           />
 
