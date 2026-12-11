@@ -91,6 +91,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Catat keuangan, agenda, tugas dan goals keluarga dalam satu ruang bersama." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "screen-orientation", content: "portrait" },
+      { name: "x5-orientation", content: "portrait" },
+
     ],
     links: [
       {
@@ -101,7 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" },
-
+      { rel: "manifest", href: "/manifest.json" },
     ],
   }),
   shellComponent: RootShell,
@@ -137,6 +140,17 @@ function RootComponent() {
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
 
+  useEffect(() => {
+    // Kunci orientasi di browser yang mendukung Screen Orientation API
+    try {
+      const orient = window.screen?.orientation as (ScreenOrientation & { lock?: (o: string) => Promise<void> }) | undefined;
+      orient?.lock?.("portrait").catch(() => {});
+    } catch {
+      // Abaikan bila browser membatasi penguncian manual
+    }
+  }, []);
+
+  
   useEffect(() => {
     const prevent = (e: Event) => e.preventDefault();
     const preventMulti = (e: TouchEvent) => {
