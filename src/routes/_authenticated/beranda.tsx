@@ -12,6 +12,7 @@ import { homeSummary } from "@/lib/home";
 import { dayLong, greeting, parseDate, rp, rpShort, shortDate, toISODate } from "@/lib/format";
 import { goalPct } from "@/lib/finance";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
+import { MemberApproval } from "@/components/app/member-approval";
 
 export const Route = createFileRoute("/_authenticated/beranda")({
   loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery()); },
@@ -37,6 +38,42 @@ function Page() {
   const now = new Date();
   const today = toISODate(now);
   if (!data) return <div className="min-h-screen mx-auto max-w-[440px]"><Header title="Beranda" onBell={() => setPanel("alerts")} /><Screen><FamilyStart /></Screen></div>;
+
+    if (data.me.relation?.startsWith("PENDING:")) {
+      return (
+        <div className="min-h-screen mx-auto max-w-[440px]">
+          <Header title="Beranda" />
+          <Screen className="pt-10 text-center space-y-4">
+            <div className="bg-surface rounded-[28px] p-6 space-y-4">
+              <h2 className="font-display font-semibold text-[24px] leading-tight">
+                Menunggu Persetujuan
+              </h2>
+              <p className="text-[13px] text-muted">
+                Halo <strong>{data.me.name}</strong>, permintaanmu bergabung ke{" "}
+                <strong>{data.family.name}</strong> sudah terkirim. Tunggu kepala
+                keluarga menyetujui dan mengatur posisimu ya!
+              </p>
+              <div className="flex flex-col gap-2 pt-2">
+                <Btn className="w-full" onClick={() => refetch()}>
+                  <RefreshCw size={16} />
+                  Cek Status Persetujuan
+                </Btn>
+                <Btn
+                  variant="ghost"
+                  className="w-full text-terra"
+                  onClick={signOut}
+                >
+                  <LogOut size={16} />
+                  Keluar Akun
+                </Btn>
+              </div>
+            </div>
+          </Screen>
+        </div>
+      );
+    }
+
+  
   const summary = homeSummary(data.wallets, data.transactions, data.goals, data.bills, data.tasks, data.events, today);
   const reminders = [
     ...summary.dueBills.map((b) => ({ id: b.id, title: b.name, detail: `${rp(b.amount)} · ${b.due_date ? shortDate(parseDate(b.due_date)) : ""}`, to: "/keuangan", overdue: false })),
@@ -72,6 +109,7 @@ function Page() {
       </section>
 
       <Screen className="pt-4">
+        {data.me.is_head && <MemberApproval members={data.members} />}
         {isRefetchError && <div role="alert" className="text-[12px] text-terra">Pembaruan gagal. Data terakhir ditampilkan. <Btn variant="ghost" className="!h-8 !px-2 !text-[12px]" onClick={() => refetch()}>Coba lagi</Btn></div>}
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" onClick={() => setPanel("alerts")}>Hari Ini</SectionTitle><div className="mt-3 space-y-2">
           {summary.dueBills.length > 0 && <Link to="/keuangan" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{summary.dueBills.length} kewajiban jatuh tempo minggu ini</Link>}
