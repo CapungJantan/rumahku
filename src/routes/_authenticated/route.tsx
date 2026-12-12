@@ -104,8 +104,8 @@ function AuthenticatedLayout() {
 
   return (
     <>
-      {/* Header Freeze Menetap di Seluruh Halaman */}
-      <div className="sticky top-0 z-30 bg-terra text-surface h-16 px-5 flex items-center justify-between gap-3 max-w-[440px] mx-auto">
+            {/* Header Freeze Menetap di Seluruh Halaman */}
+      <div className="fixed top-0 inset-x-0 z-[60] bg-terra text-surface h-16 px-5 flex items-center justify-between gap-3 max-w-[440px] mx-auto shadow-xs">
         <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
           <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
             <Mark className="w-5 h-5" />
@@ -122,11 +122,11 @@ function AuthenticatedLayout() {
         </button>
       </div>
 
-      {/* Area Konten Utama yang Merespons Usapan Layar */}
+      {/* Area Konten Utama yang Merespons Usapan Layar (diberi pt-16 agar pas di bawah header fixed) */}
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="min-h-[calc(100vh-4rem)]"
+        className="pt-16 min-h-[calc(100vh-4rem)]"
       >
         <Outlet />
       </div>
