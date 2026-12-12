@@ -46,8 +46,9 @@ function KeluargaPage() {
 
   // Sheet states
   const [sheetMode, setSheetMode] = useState<"none" | "member" | "request" | "journal" | "parent">("none");
-  const [editParent, setEditParent] = useState<{ id: string; name: string; relation: string; is_head: boolean } | null>(null);
+  const [editParent, setEditParent] = useState<{ id: string; name: string; relation: string; is_head: boolean; role: "parent" | "child"; } | null>(null);
   const [epRelation, setEpRelation] = useState("");
+  const [epRole, setEpRole] = useState<"parent" | "child">("child");
   const [busy, setBusy] = useState(false);
 
   // Form Tambah Anggota
@@ -137,29 +138,45 @@ function KeluargaPage() {
     }
   }
 
-  function openParentEditor(m: { id: string; name: string; relation: string; is_head: boolean }) {
+  function openParentEditor(m: { id: string; name: string; relation: string; is_head: boolean; role: "parent" | "child"; }) {
     setEditParent(m);
     setEpRelation(m.relation);
+    setEpRole(m.role);
     setSheetMode("parent");
   }
 
   async function handleSaveParent(e: React.FormEvent) {
     e.preventDefault();
+  
     if (!editParent || !epRelation.trim()) return;
+    if (!me.is_head || editParent.is_head) return;
+  
     setBusy(true);
+  
     try {
       const { data: rows, error } = await supabase
         .from("family_members")
-        .update({ relation: epRelation.trim() })
+        .update({
+          relation: epRelation.trim(),
+          role: epRole,
+        })
         .eq("id", editParent.id)
         .eq("family_id", family.id)
-        .eq("role", "parent")
+        .eq("is_head", false)
         .select("id");
+  
       if (error) throw error;
-      if (!rows?.length) throw new Error("Perubahan tidak diizinkan.");
-      toast.success("Data orang tua diperbarui.");
+      if (!rows?.length) {
+        throw new Error("Perubahan tidak diizinkan.");
+      }
+  
+      toast.success("Posisi anggota keluarga berhasil diperbarui!");
+  
       setSheetMode("none");
-      qc.invalidateQueries({ queryKey: ["beranda"] });
+  
+      await qc.invalidateQueries({ queryKey: ["beranda"] });
+      await qc.invalidateQueries({ queryKey: ["family"] });
+  
     } catch (err: any) {
       toast.error(err.message || "Gagal menyimpan perubahan.");
     } finally {
@@ -388,7 +405,7 @@ function KeluargaPage() {
                 {parents.map((m) => (
                   <Card
                     key={m.id}
-                    onClick={isParent && m.role === "parent" ? () => openParentEditor(m) : undefined}
+                    onClick={me.is_head && !m.is_head ? () => openParentEditor(m) : undefined}
                     className={`p-3.5 bg-surface border border-line flex items-center justify-between ${isParent && m.role === "parent" ? "cursor-pointer active:opacity-80" : ""}`}
                   >
                     <div className="flex items-center gap-3">
@@ -429,7 +446,17 @@ function KeluargaPage() {
               </span>
               <div className="grid grid-cols-1 gap-2">
                 {children.map((m) => (
-                  <Card key={m.id} className="p-3.5 bg-surface border border-line flex items-center justify-between">
+                  <Card
+                      key={m.id}
+                      onClick={
+                        me.is_head
+                          ? () => openParentEditor(m)
+                          : undefined
+                      }
+                      className={`p-3.5 bg-surface border border-line flex items-center justify-between ${
+                        me.is_head ? "cursor-pointer active:opacity-80" : ""
+                      }`}
+                    >
                     <div className="flex items-center gap-3">
                       <Avatar name={m.name} size={44} />
                       <div>
@@ -680,16 +707,51 @@ function KeluargaPage() {
         </form>
       </Sheet>
 
-      {/* Sheet Atur Orang Tua */}
-      <Sheet open={sheetMode === "parent"} onClose={() => setSheetMode("none")} title={`Atur ${editParent?.name ?? "Orang Tua"}`}>
+      {/* Sheet Atur Anggota Keluarga */}
+      <Sheet
+        open={sheetMode === "parent"}
+        onClose={() => setSheetMode("none")}
+        title={`Atur ${editParent?.name ?? "Anggota"}`}
+      >
         <form onSubmit={handleSaveParent} className="space-y-4">
-          <Field label="Hubungan / Relasi">
-            <TextInput required placeholder="Contoh: Ayah, Ibu, Wali" value={epRelation} onChange={(e) => setEpRelation(e.target.value)} />
+      
+          <Field label="Posisi Dalam Keluarga">
+            <Select
+              value={epRole}
+              onChange={(e) =>
+                setEpRole(e.target.value as "parent" | "child")
+              }
+            >
+              <option value="parent">Orang Tua / Wali</option>
+              <option value="child">Anak / Anggota</option>
+            </Select>
           </Field>
-          <p className="text-[12px] text-muted">Peran Orang Tua dan Anak tidak dapat ditukar. Kepala Keluarga hanya bisa dialihkan antar orang tua.</p>
-          <Btn type="submit" disabled={busy} className="w-full">{busy ? "Menyimpan…" : "Simpan Perubahan"}</Btn>
-                    {editParent && !editParent.is_head && (
-            <Btn type="button" variant="secondary" disabled={busy} className="w-full" onClick={handleTransferHead}>
+      
+          <Field label="Hubungan / Relasi">
+            <TextInput
+              required
+              placeholder="Contoh: Ayah, Ibu, Anak Pertama"
+              value={epRelation}
+              onChange={(e) => setEpRelation(e.target.value)}
+            />
+          </Field>
+      
+          <Btn
+            type="submit"
+            disabled={busy}
+            className="w-full"
+          >
+            {busy ? "Menyimpan…" : "Simpan Perubahan"}
+          </Btn>
+      
+          {editParent && !editParent.is_head && (
+            <Btn
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              className="w-full"
+              onClick={handleTransferHead}
+            >
               Jadikan Kepala Keluarga
             </Btn>
           )}
@@ -699,12 +761,15 @@ function KeluargaPage() {
               type="button"
               variant="ghost"
               disabled={busy}
-              className="w-full !text-terra border border-terra/30 mt-2"
-              onClick={() => handleRemoveMember(editParent.id, editParent.name)}
+              className="w-full !text-terra border border-terra/30"
+              onClick={() =>
+                handleRemoveMember(editParent.id, editParent.name)
+              }
             >
-              Keluarkan Pasangan dari Keluarga
+              Keluarkan Anggota dari Keluarga
             </Btn>
           )}
+      
         </form>
       </Sheet>
 
