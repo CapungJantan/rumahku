@@ -239,7 +239,7 @@ function KeuanganPage() {
     if (!editCatId || !editCatName.trim()) return;
     setBusy(true);
     try {
-      const val = Number(editBudgetAmount.replace(/\D/g, "") || 0);
+      const val = parseAmount(editBudgetAmount);
       const { error } = await supabase
         .from("categories")
         .update({ 
@@ -271,7 +271,7 @@ function openEditTransaction(t: Tx) {
 
   setEditingTx(t);
   setEditTxType(t.type as "income" | "expense");
-  setEditTxAmount(String(t.amount));
+  setEditTxAmount(fmtAmountInput(String(t.amount)));
   setEditTxDate(t.date.slice(0, 10));
   setEditTxWalletId(t.wallet_id);
   setEditTxCategoryId(t.category_id ?? "");
@@ -284,7 +284,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
 
   if (!editingTx || savingTx) return;
 
-  const amount = Number(editTxAmount);
+  const amount = parseAmount(editTxAmount);
 
   if (!Number.isFinite(amount) || amount <= 0) {
     toast.error("Nominal transaksi harus lebih dari 0.");
@@ -836,11 +836,12 @@ async function handleSaveTransaction(e: React.FormEvent) {
                   
                       <Field label="Nominal (Rp)">
                         <TextInput
-                          type="number"
-                          min="1"
                           required
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="0"
                           value={editTxAmount}
-                          onChange={(e) => setEditTxAmount(e.target.value)}
+                          onChange={(e) => setEditTxAmount(fmtAmountInput(e.target.value))}
                         />
                       </Field>
                   
@@ -1178,13 +1179,14 @@ async function handleSaveTransaction(e: React.FormEvent) {
               </Field>
               <Field label="Nominal Budget Bulanan (Rp)">
                 <TextInput
-                  required
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   placeholder="0"
                   value={editBudgetAmount}
-                  onChange={(e) => setEditBudgetAmount(e.target.value)}
+                  onChange={(e) => setEditBudgetAmount(fmtAmountInput(e.target.value))}
                 />
               </Field>
+
               <div className="flex gap-2">
                 <Btn
                   type="button"
@@ -1214,7 +1216,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
                 onClick={() => {
                   setEditCatId(cat.id);
                   setEditCatName(cat.name);
-                  setEditBudgetAmount(String(cat.budget || ""));
+                  setEditBudgetAmount(cat.budget ? fmtAmountInput(String(cat.budget)) : "");
                 }}
 
                 className="p-3.5 bg-sand/30 hover:bg-sand/50 transition-colors rounded-2xl cursor-pointer space-y-2"
