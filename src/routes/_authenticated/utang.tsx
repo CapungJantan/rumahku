@@ -210,7 +210,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
         </Field>
         <Field label="Nama pihak"><TextInput placeholder="mis. Bank BCA, Om Jaya" value={party} onChange={(e) => setParty(e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-2.5">
-          <Field label="Total (Rp)"><TextInput inputMode="numeric" placeholder="0" value={total} onChange={(e) => setTotal(e.target.value)} /></Field>
+          <Field label="Total (Rp)"><TextInput inputMode="numeric" placeholder="0" value={total} onChange={(e) => setTotal(fmtAmountInput(e.target.value))} /></Field>
           <Field label={isP ? "Sudah diterima" : "Sudah terbayar"}><TextInput inputMode="numeric" placeholder="0" value={paid} onChange={(e) => setPaid(e.target.value)} /></Field>
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -269,7 +269,7 @@ function PaySheet({ debt, fin, onClose, onDone }: { debt: Debt; fin: Fin; onClos
     <Sheet open onClose={onClose} title={`${isP ? "Terima dari" : "Bayar ke"} ${debt.party}`}>
       <form onSubmit={submit} className="space-y-3.5">
         <p className="text-[12px] text-muted">Sisa {rp(debtRemaining(debt))}</p>
-        <Field label="Nominal (Rp)"><TextInput inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+        <Field label="Nominal (Rp)"><TextInput inputMode="numeric" value={amount} onChange={(e) => setAmount(fmtAmountInput(e.target.value))} /></Field>
         <Field label={isP ? "Masuk ke dompet" : "Bayar dari dompet"}>
           <Select value={wallet} onChange={(e) => setWallet(e.target.value)}>
             {fin.walletBalances.map((w) => <option key={w.id} value={w.id}>{w.name} ({rp(w.balance)})</option>)}
