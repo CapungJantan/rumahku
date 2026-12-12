@@ -1,12 +1,15 @@
-import { createFileRoute, Outlet, redirect, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Btn, Mark, Sheet, TabBar } from "@/components/app/ui";
 import { persistSnapshots, restoreSnapshot } from "@/lib/snapshot";
 import { homeQuery } from "@/lib/home.functions";
 import { toast } from "sonner";
 import { Bell, ChevronRight, LogOut } from "lucide-react";
+
+// Urutan tab dari kiri ke kanan
+const MAIN_TABS = ["/beranda", "/keuangan", "/kalender", "/keluarga", "/goals"] as const;
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -21,13 +24,69 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const router = useRouter();
+  const currentPath = useRouterState({ select: (s) => s.location.pathname });
   const { data } = useQuery(homeQuery());
   const [panel, setPanel] = useState<"none" | "profile" | "alerts">("none");
   const [confirmOut, setConfirmOut] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // Menyimpan posisi sentuhan awal
+  const touchRef = useRef<{ startX: number; startY: number; ignore: boolean }>({
+    startX: 0,
+    startY: 0,
+    ignore: false,
+  });
+
   const meName = data?.me?.name || "Saya";
   const familyName = data?.family?.name || "Keluarga";
+
+  // Saat jari mulai menyentuh layar
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+
+    // Jangan geser halaman jika jari menyentuh carousel dompet, tombol, input, atau sheet aktif
+    const target = e.target as HTMLElement | null;
+    const isInteractive = target?.closest(
+      '.overflow-x-auto, input, textarea, select, button, [role="dialog"], [data-swipe-ignore="true"]'
+    );
+
+    touchRef.current = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      ignore: Boolean(isInteractive),
+    };
+  };
+
+  // Saat jari diangkat dari layar
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchRef.current.ignore) return;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+
+    const deltaX = touch.clientX - touchRef.current.startX;
+    const deltaY = touch.clientY - touchRef.current.startY;
+
+    // Validasi geseran:
+    // 1. Jarak geser horizontal minimal 60px
+    // 2. Gerakan horizontal harus 1.5x lebih dominan daripada gerakan vertikal (agar scroll atas-bawah tidak memicu pindah tab)
+    if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+      const currentIdx = MAIN_TABS.findIndex(
+        (tab) => currentPath === tab || currentPath.startsWith(tab + "/")
+      );
+      if (currentIdx === -1) return; // Mengabaikan jika sedang di sub-halaman seperti /utang
+
+      if (deltaX < -60 && currentIdx < MAIN_TABS.length - 1) {
+        // Usap ke KIRI -> Maju ke tab berikutnya (misal: Beranda ➔ Keuangan)
+        const nextTab = MAIN_TABS[currentIdx + 1];
+        if (nextTab) router.navigate({ to: nextTab });
+      } else if (deltaX > 60 && currentIdx > 0) {
+        // Usap ke KANAN -> Mundur ke tab sebelumnya (misal: Keuangan ➔ Beranda)
+        const prevTab = MAIN_TABS[currentIdx - 1];
+        if (prevTab) router.navigate({ to: prevTab });
+      }
+    }
+  };
 
   async function signOut() {
     setBusy(true);
@@ -63,7 +122,14 @@ function AuthenticatedLayout() {
         </button>
       </div>
 
-      <Outlet />
+      {/* Area Konten Utama yang Merespons Usapan Layar */}
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="min-h-[calc(100vh-4rem)]"
+      >
+        <Outlet />
+      </div>
 
       {/* TabBar Menetap di Bawah */}
       <TabBar />
