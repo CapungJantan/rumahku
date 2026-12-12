@@ -68,10 +68,35 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
   const [editCatName, setEditCatName] = useState("");
   const [updatingCat, setUpdatingCat] = useState(false);
 
+  // Kategori default bila database belum memiliki kategori pemasukan
+  const DEFAULT_INCOME_CATS = [
+    { id: "inc-gaji", name: "Gaji", kind: "income", budget: 0, family_id: me.family_id },
+    { id: "inc-bonus", name: "Bonus", kind: "income", budget: 0, family_id: me.family_id },
+    { id: "inc-transfer", name: "Transfer", kind: "income", budget: 0, family_id: me.family_id },
+  ];
+
+  // Gabungkan kategori dari server dengan kategori default jika belum ada
   useEffect(() => {
-    setCatList(categories);
-    if (!txCatId && categories[0]) setTxCatId(categories[0].id);
+    const hasIncomeCats = categories.some((c) => c.kind === "income");
+    if (!hasIncomeCats) {
+      setCatList([...categories, ...DEFAULT_INCOME_CATS]);
+    } else {
+      setCatList(categories);
+    }
   }, [categories]);
+
+  // Saat txType berubah (Pengeluaran / Pemasukan), pilih kategori pertama yang cocok
+  useEffect(() => {
+    const available = catList.filter((c) => !c.kind || c.kind === txType);
+    if (available.length > 0) {
+      setTxCatId(available[0]!.id);
+    } else {
+      setTxCatId("");
+    }
+    setIsAddingCat(false);
+    setIsEditingCat(false);
+  }, [txType, catList]);
+
 
   async function handleAddCategory(e: React.MouseEvent) {
     e.preventDefault();
@@ -134,7 +159,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
     if (!txAmount || !txWalletId) return;
     save.mutate({
       family_id: me.family_id, member_id: me.id, wallet_id: txWalletId, to_wallet_id: null,
-      category_id: txType === "expense" ? txCatId || null : null, type: txType,
+      category_id: txCatId || null, type: txType,
       amount: amountOf(txAmount), fee: 0, date: txDate || toISODate(new Date()), note: txNote.trim(),
     } as NewTx);
     onClose();
@@ -160,123 +185,122 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           <TextInput required type="number" placeholder="0" value={txAmount} onChange={(e) => setTxAmount(e.target.value)} />
         </Field>
       
-<div className="space-y-2">
-  <label className="block text-[14px] text-muted">
-    Pilih Dompet / Akun
-  </label>
-
-  <CustomSelect
-    value={txWalletId}
-    onChange={(val) => {
-      setTxWalletId(val);
-    }}
-    options={wallets.map((w) => ({
-      value: String(w.id),
-      label: w.name,
-      sublabel: rpShort(
-        walletBalances.find((i) => i.id === w.id)?.balance ?? 0
-      ),
-      color: w.color,
-    }))}
-  />
-</div>
-
+        <div className="space-y-2">
+          <label className="block text-[14px] text-muted">
+            Pilih Dompet / Akun
+          </label>
         
-        {txType === "expense" && (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-[13px] font-semibold text-muted">Kategori</label>
-              <div className="flex items-center gap-2.5">
-                {!isAddingCat && !isEditingCat && txCatId && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const current = catList.find((c) => c.id === txCatId);
-                      setEditCatName(current?.name || "");
-                      setIsEditingCat(true);
-                    }}
-                    className="text-[12px] font-medium text-muted hover:text-ink transition-colors"
-                  >
-                    ✎ Ubah
-                  </button>
-                )}
+          <CustomSelect
+            value={txWalletId}
+            onChange={(val) => {
+              setTxWalletId(val);
+            }}
+            options={wallets.map((w) => ({
+              value: String(w.id),
+              label: w.name,
+              sublabel: rpShort(
+                walletBalances.find((i) => i.id === w.id)?.balance ?? 0
+              ),
+              color: w.color,
+            }))}
+          />
+        </div>
+        
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label className="text-[13px] font-semibold text-muted">
+              Kategori {txType === "income" ? "Pemasukan" : "Pengeluaran"}
+            </label>
+            <div className="flex items-center gap-2.5">
+              {!isAddingCat && !isEditingCat && txCatId && (
                 <button
                   type="button"
                   onClick={() => {
-                    if (isAddingCat) {
-                      setIsAddingCat(false);
-                      setNewCatName("");
-                    } else {
-                      setIsAddingCat(true);
-                      setIsEditingCat(false);
-                      setNewCatName("");
-                    }
+                    const current = catList.find((c) => c.id === txCatId);
+                    setEditCatName(current?.name || "");
+                    setIsEditingCat(true);
                   }}
-                  className="text-[12px] font-semibold text-terra hover:underline"
+                  className="text-[12px] font-medium text-muted hover:text-ink transition-colors"
                 >
-                  {isAddingCat ? "Batal" : "+ Tambah"}
+                  ✎ Ubah
                 </button>
-              </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isAddingCat) {
+                    setIsAddingCat(false);
+                    setNewCatName("");
+                  } else {
+                    setIsAddingCat(true);
+                    setIsEditingCat(false);
+                    setNewCatName("");
+                  }
+                }}
+                className="text-[12px] font-semibold text-terra hover:underline"
+              >
+                {isAddingCat ? "Batal" : "+ Tambah"}
+              </button>
             </div>
-
-            {isAddingCat ? (
-              <div className="flex gap-2">
-                <TextInput
-                  autoFocus
-                  placeholder="Nama kategori baru..."
-                  value={newCatName}
-                  onChange={(e) => setNewCatName(e.target.value)}
-                />
-                <Btn
-                  type="button"
-                  disabled={creatingCat || !newCatName.trim()}
-                  onClick={handleAddCategory}
-                  className="shrink-0 px-4"
-                >
-                  {creatingCat ? "..." : "Simpan"}
-                </Btn>
-              </div>
-            ) : isEditingCat ? (
-              <div className="flex gap-2">
-                <TextInput
-                  autoFocus
-                  placeholder="Ubah nama kategori..."
-                  value={editCatName}
-                  onChange={(e) => setEditCatName(e.target.value)}
-                />
-                <Btn
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setIsEditingCat(false)}
-                  className="shrink-0 px-3"
-                >
-                  Batal
-                </Btn>
-                <Btn
-                  type="button"
-                  disabled={updatingCat || !editCatName.trim()}
-                  onClick={handleUpdateCategory}
-                  className="shrink-0 px-4"
-                >
-                  {updatingCat ? "..." : "Simpan"}
-                </Btn>
-              </div>
-            ) : (
-              <CustomSelect
-                value={txCatId}
-                onChange={setTxCatId}
-                placeholder="Pilih Kategori..."
-                options={catList
-                  .filter((c) => !c.kind || c.kind === txType)
-                  .map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                  }))}
-              />
-
-            )}
           </div>
-        )}
+        
+          {isAddingCat ? (
+            <div className="flex gap-2">
+              <TextInput
+                autoFocus
+                placeholder={txType === "income" ? "Nama kategori pemasukan baru..." : "Nama kategori baru..."}
+                value={newCatName}
+                onChange={(e) => setNewCatName(e.target.value)}
+              />
+              <Btn
+                type="button"
+                disabled={creatingCat || !newCatName.trim()}
+                onClick={handleAddCategory}
+                className="shrink-0 px-4"
+              >
+                {creatingCat ? "..." : "Simpan"}
+              </Btn>
+            </div>
+          ) : isEditingCat ? (
+            <div className="flex gap-2">
+              <TextInput
+                autoFocus
+                placeholder="Ubah nama kategori..."
+                value={editCatName}
+                onChange={(e) => setEditCatName(e.target.value)}
+              />
+              <Btn
+                type="button"
+                variant="ghost"
+                onClick={() => setIsEditingCat(false)}
+                className="shrink-0 px-3"
+              >
+                Batal
+              </Btn>
+              <Btn
+                type="button"
+                disabled={updatingCat || !editCatName.trim()}
+                onClick={handleUpdateCategory}
+                className="shrink-0 px-4"
+              >
+                {updatingCat ? "..." : "Simpan"}
+              </Btn>
+            </div>
+          ) : (
+            <CustomSelect
+              value={txCatId}
+              onChange={setTxCatId}
+              placeholder="Pilih Kategori..."
+              options={catList
+                .filter((c) => !c.kind || c.kind === txType)
+                .map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                }))}
+            />
+          )}
+        </div>
+
         <Field label="Catatan / Keperluan">
           <TextInput placeholder="Contoh: Belanja mingguan" value={txNote} onChange={(e) => setTxNote(e.target.value)} />
         </Field>
