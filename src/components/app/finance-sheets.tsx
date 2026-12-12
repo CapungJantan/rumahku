@@ -342,7 +342,7 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
   }
 
   return (
-    <Sheet open={true} onClose={onClose} title="Transfer Antar Dompet">
+    <Sheet open={true} onClose={onClose} title="Transfer Antar Dompet" className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]">
       <form onSubmit={submit} className="space-y-4">
         <Field label="Tanggal Transfer">
           <TextInput required type="date" className={dateClass} value={trDate} onChange={(e) => setTrDate(e.target.value)} />
