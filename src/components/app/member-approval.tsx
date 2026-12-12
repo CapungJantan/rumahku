@@ -38,7 +38,7 @@ export function MemberApproval({ members }: { members: Member[] }) {
     }) => {
       const { error } = await supabase
         .from("family_members")
-        .update({ relation, role: relation })
+        .update({ relation })
         .eq("id", memberId);
       if (error) throw new Error(error.message);
     },
