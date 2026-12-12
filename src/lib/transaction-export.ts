@@ -10,19 +10,28 @@ export function exportRows(transactions: Tx[], wallets: Wallet[], categories: Ca
     category: t.category_id ? categoryNames.get(t.category_id) ?? "Tanpa kategori" : "Tanpa kategori",
     wallet: walletNames.get(t.wallet_id) ?? "Dompet", note: t.note ?? "",
     amount: Number(t.amount),
+    // Pengeluaran dicatat di Debet, pemasukan di Kredit; transfer tidak masuk keduanya.
+    debit: t.type === "expense" ? Number(t.amount) : 0,
+    credit: t.type === "income" ? Number(t.amount) : 0,
   }));
 }
 export async function makeTransactionFile(format: "pdf" | "xlsx", transactions: Tx[], wallets: Wallet[], categories: Category[], period: string) {
   const rows = exportRows(transactions, wallets, categories);
   if (format === "xlsx") {
     const { default: writeExcelFile } = await import("write-excel-file/browser");
-    const header = ["Tanggal", "Tipe", "Kategori", "Dompet", "Keterangan", "Nominal (Rp)"];
+    const header = ["Tanggal", "Tipe", "Kategori", "Dompet", "Keterangan", "Debet (Rp)", "Kredit (Rp)"];
+    const fmt = '#,##0;(#,##0);"-"';
+    const last = rows.length + 1;
     const data: Row[] = [header.map((value) => ({ value, fontWeight: "bold" })), ...rows.map((r) => [
       { value: r.date, type: String }, { value: r.type, type: String }, { value: r.category, type: String },
       { value: r.wallet, type: String }, { value: r.note, type: String, wrap: true },
-      { value: r.amount, type: Number, format: '#,##0;(#,##0);"-"' },
-    ])];
-    return writeExcelFile(data, { sheet: "Transaksi", columns: [14, 16, 24, 24, 48, 22].map((width) => ({ width })), stickyRowsCount: 1 }, { fontFamily: "Arial", fontSize: 11 }).toBlob();
+      { value: r.debit, type: Number, format: fmt }, { value: r.credit, type: Number, format: fmt },
+    ]), [
+      { value: "TOTAL", fontWeight: "bold" }, null, null, null, null,
+      { value: rows.length ? `SUM(F2:F${last})` : "0", type: "Formula", format: fmt, fontWeight: "bold" },
+      { value: rows.length ? `SUM(G2:G${last})` : "0", type: "Formula", format: fmt, fontWeight: "bold" },
+    ]];
+    return writeExcelFile(data, { sheet: "Transaksi", columns: [14, 16, 24, 24, 44, 18, 18].map((width) => ({ width })), stickyRowsCount: 1 }, { fontFamily: "Arial", fontSize: 11 }).toBlob();
   }
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
@@ -41,18 +50,18 @@ export async function makeTransactionFile(format: "pdf" | "xlsx", transactions: 
   const income = transactions.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
   const expense = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
   let page = pdf.addPage([842, 595]); let y = 0;
-  const xs = [30, 100, 184, 310, 436, 714]; const widths = [65, 79, 121, 121, 273, 95];
+  const xs = [30, 96, 170, 290, 410, 640, 728]; const widths = [62, 70, 116, 116, 226, 84, 84];
   function addHeader() {
     page.drawText("Rumahku | Riwayat Transaksi", { x: 30, y: 558, font: bold, size: 17 });
     page.drawText(safe(period), { x: 30, y: 537, font, size: 10 });
     page.drawText(safe(`${rows.length} transaksi | Pemasukan ${rp(income)} | Pengeluaran ${rp(expense)}`), { x: 30, y: 519, font, size: 10 });
-    ["Tanggal", "Tipe", "Kategori", "Dompet", "Keterangan", "Nominal (Rp)"].forEach((text, i) => {
+    ["Tanggal", "Tipe", "Kategori", "Dompet", "Keterangan", "Debet (Rp)", "Kredit (Rp)"].forEach((text, i) => {
       const x = xs[i]; if (x !== undefined) page.drawText(text, { x, y: 492, size: 9, font: bold });
     }); y = 473;
   }
   addHeader();
   for (const row of rows) {
-    const cells = [row.date, row.type, row.category, row.wallet, row.note || "-", rp(row.amount)].map((text, i) => wrap(text, widths[i] ?? 80));
+    const cells = [row.date, row.type, row.category, row.wallet, row.note || "-", row.debit ? rp(row.debit) : "-", row.credit ? rp(row.credit) : "-"].map((text, i) => wrap(text, widths[i] ?? 80));
     // Split exceptionally long notes across pages without clipping text.
     const count = Math.max(...cells.map((c) => c.length));
     for (let line = 0; line < count; line++) {
@@ -62,6 +71,11 @@ export async function makeTransactionFile(format: "pdf" | "xlsx", transactions: 
     }
     y -= 6; page.drawLine({ start: { x: 30, y }, end: { x: 812, y }, thickness: 0.3, color: rgb(0.8, 0.8, 0.8) }); y -= 10;
   }
+  if (y < 50) { page = pdf.addPage([842, 595]); addHeader(); }
+  page.drawLine({ start: { x: 30, y: y + 4 }, end: { x: 812, y: y + 4 }, thickness: 1 });
+  page.drawText("TOTAL", { x: 30, y: y - 10, font: bold, size: 9 });
+  page.drawText(safe(rp(expense)), { x: 640, y: y - 10, font: bold, size: 9 });
+  page.drawText(safe(rp(income)), { x: 728, y: y - 10, font: bold, size: 9 });
   pdf.getPages().forEach((p, i) => p.drawText(`${i + 1} / ${pdf.getPageCount()}`, { x: 780, y: 20, font, size: 8 }));
   const bytes = await pdf.save();
   return new Blob([new Uint8Array(bytes).buffer], { type: "application/pdf" });

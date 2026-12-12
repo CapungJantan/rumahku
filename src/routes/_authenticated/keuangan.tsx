@@ -47,6 +47,15 @@ const WALLET_PALETTE = [
   { id: "mauve", bg: "bg-[#6D4968]", label: "Ungu Mauve" },
 ];
 
+function groupTransactionsByDate<T extends { date: string }>(rows: T[]): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) groups.set(row.date, [...(groups.get(row.date) ?? []), row]);
+  return [...groups.entries()];
+}
+function dayLabel(day: string) {
+  return new Date(`${day}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+}
+
 export const Route = createFileRoute("/_authenticated/keuangan")({
   head: () => ({
     meta: [
@@ -693,7 +702,11 @@ async function handleSaveTransaction(e: React.FormEvent) {
             disabled={invalidRange || searchTx !== historySearch} />
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
             
-            {filteredTransactions.map((t) => {
+            {groupTransactionsByDate(filteredTransactions).map(([day, items]) => (
+              <div key={day} className="rounded-2xl border border-line bg-surface overflow-hidden">
+                <div className="px-3 py-2 text-[12px] font-semibold text-muted bg-sand/50 border-b border-line/60">{dayLabel(day)}</div>
+                <div className="divide-y divide-line/60">
+            {items.map((t) => {
               const w = wallets.find((item) => item.id === t.wallet_id);
               const cat = categories.find((c) => c.id === t.category_id);
               const isIncome = t.type === "income";
@@ -702,7 +715,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
               return (
                 <div key={t.id} className="space-y-2">
                   <div
-                    className={`p-3 rounded-2xl flex items-center justify-between gap-2 ${
+                    className={`p-3 flex items-center justify-between gap-2 ${
                       isIncome
                         ? "bg-sage/10"
                         : isTransfer
@@ -930,7 +943,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
                   )}
                 </div>
               );
-            })}
+              })}</div></div>))}
 
             {history.isFetching && <p className="text-muted text-sm" role="status">Memuat transaksi…</p>}
             {history.isError && <div role="alert" className="text-terra text-sm">Riwayat belum tersedia. <Btn variant="ghost" onClick={() => history.refetch()}>Coba lagi</Btn></div>}
