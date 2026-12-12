@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
@@ -38,6 +38,7 @@ export const Route = createFileRoute("/_authenticated/keluarga")({
 
 function KeluargaPage() {
   const qc = useQueryClient();
+  const router = useRouter();
   const { data } = useSuspenseQuery(homeQuery("family"));
 
   // Tab aktif
@@ -199,6 +200,7 @@ function KeluargaPage() {
       setBusy(false);
     }
   }
+
   
   // Simpan Permintaan Baru
   async function handleCreateRequest(e: React.FormEvent) {
@@ -268,6 +270,51 @@ function KeluargaPage() {
     }
   }
 
+  async function handleRemoveMember(memberId: string, memberName: string) {
+    if (!confirm(`Keluarkan ${memberName} dari keluarga? Akun ini tidak akan lagi memiliki akses ke data keluarga.`)) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase
+        .from("family_members")
+        .delete()
+        .eq("id", memberId)
+        .eq("family_id", family.id);
+      if (error) throw error;
+      toast.success(`${memberName} berhasil dikeluarkan dari keluarga`);
+      setSheetMode("none");
+      await qc.invalidateQueries({ queryKey: ["family"] });
+      await qc.invalidateQueries({ queryKey: ["beranda"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal mengeluarkan anggota");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteFamily() {
+    const confirmName = prompt(`PERINGATAN: Seluruh data keuangan, dompet, dan agenda keluarga akan dihapus permanen.\n\nKetik "${family.name}" untuk konfirmasi:`);
+    if (confirmName !== family.name) {
+      if (confirmName !== null) toast.error("Nama keluarga tidak sesuai. Penghapusan dibatalkan.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase
+        .from("families")
+        .delete()
+        .eq("id", family.id);
+      if (error) throw error;
+      toast.success("Keluarga berhasil dihapus");
+      await qc.invalidateQueries();
+      await router.navigate({ to: "/beranda", replace: true });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal menghapus keluarga");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  
   return (
     <div className="mx-auto max-w-[440px]">
 
@@ -426,9 +473,25 @@ function KeluargaPage() {
                 </div>
               </div>
             )}
+            {me.is_head && (
+              <div className="pt-6 border-t border-line/60">
+                <Card className="p-4 bg-terra/5 border border-terra/20 space-y-2">
+                  <span className="text-[12px] font-bold text-terra uppercase tracking-wider block">Zona Bahaya</span>
+                  <p className="text-[12px] text-muted">Menghapus keluarga akan melenyapkan seluruh data keuangan, dompet, dan agenda secara permanen.</p>
+                  <Btn
+                    variant="ghost"
+                    disabled={busy}
+                    className="w-full !text-terra border border-terra/40 !h-10 text-[13px] mt-2"
+                    onClick={handleDeleteFamily}
+                  >
+                    Hapus Keluarga Ini
+                  </Btn>
+                </Card>
+              </div>
+            )}
           </div>
         )}
-
+        
         {/* TAB 2: PERMINTAAN & WISHLIST */}
         {activeTab === "requests" && (
           <div className="space-y-3">
@@ -625,9 +688,21 @@ function KeluargaPage() {
           </Field>
           <p className="text-[12px] text-muted">Peran Orang Tua dan Anak tidak dapat ditukar. Kepala Keluarga hanya bisa dialihkan antar orang tua.</p>
           <Btn type="submit" disabled={busy} className="w-full">{busy ? "Menyimpan…" : "Simpan Perubahan"}</Btn>
-          {editParent && !editParent.is_head && (
+                    {editParent && !editParent.is_head && (
             <Btn type="button" variant="secondary" disabled={busy} className="w-full" onClick={handleTransferHead}>
               Jadikan Kepala Keluarga
+            </Btn>
+          )}
+      
+          {me.is_head && editParent && !editParent.is_head && (
+            <Btn
+              type="button"
+              variant="ghost"
+              disabled={busy}
+              className="w-full !text-terra border border-terra/30 mt-2"
+              onClick={() => handleRemoveMember(editParent.id, editParent.name)}
+            >
+              Keluarkan Pasangan dari Keluarga
             </Btn>
           )}
         </form>
