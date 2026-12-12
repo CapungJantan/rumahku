@@ -373,7 +373,7 @@ function KeluargaPage() {
             Anggota ({members.length})
           </Chip>
           <Chip active={activeTab === "requests"} onClick={() => setActiveTab("requests")}>
-            Wishlist & Permintaan ({requests.length})
+            Permintaan ({requests.length})
           </Chip>
           <Chip active={activeTab === "jurnal"} onClick={() => setActiveTab("jurnal")}>
             Jurnal Cerita ({journals.length})
