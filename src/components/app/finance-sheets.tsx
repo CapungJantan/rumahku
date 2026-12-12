@@ -141,7 +141,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
   }
 
   return (
-    <Sheet open={true} onClose={onClose} title="Catat Transaksi">
+    <Sheet open={true} onClose={onClose} title="Catat Transaksi" className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]">
       <form onSubmit={submit} className="space-y-4">
         <div className="flex rounded-full bg-sand/60 p-1">
           <button type="button" onClick={() => setTxType("expense")}
