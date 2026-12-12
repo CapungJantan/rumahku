@@ -379,7 +379,7 @@ export function Loading() {
 }
 
 /** Bottom sheet, kit style: surface, rounded top, grab handle, title + close. */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode; className?: string; }) {
   const [show, setShow] = useState(open);
   useEffect(() => { if (open) { setShow(true); return undefined; } const t = setTimeout(() => setShow(false), 200); return () => clearTimeout(t); }, [open]);
 
@@ -410,7 +410,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="Tutup" onClick={onClose} className={cn("absolute inset-0 bg-ink/40 transition-opacity", open ? "opacity-100" : "opacity-0")} />
-      <div className={cn("absolute bottom-0 inset-x-0 mx-auto max-w-[440px] bg-surface rounded-t-[28px] max-h-[88vh] overflow-y-auto pb-8 transition-transform duration-200", open ? "translate-y-0" : "translate-y-full")}>
+      <div className={cn("absolute bottom-0 inset-x-0 mx-auto max-w-[440px] bg-surface rounded-t-[28px] max-h-[88vh] overflow-y-auto pb-8 transition-transform duration-200", className, open ? "translate-y-0" : "translate-y-full")}>
         <div className="sticky top-0 bg-surface pt-3 pb-2 px-5 z-10">
           <div className="w-10 h-1.5 rounded-full bg-line mx-auto mb-3" />
           <div className="flex items-center justify-between">
