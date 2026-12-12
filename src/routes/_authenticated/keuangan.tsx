@@ -679,12 +679,12 @@ async function handleSaveTransaction(e: React.FormEvent) {
       {/* Sheet Semua Transaksi (Riwayat Lengkap) */}
       {sheetMode === "transaksi" && (
         <Sheet
-          open={true}
-          onClose={() => setSheetMode("none")}
-          title="Riwayat Transaksi"
-        >
-
-        <div className="flex flex-col h-[calc(88dvh-110px)] max-h-[calc(88dvh-110px)] min-h-0 overflow-hidden">
+            open={true}
+            onClose={() => setSheetMode("none")}
+            title="Riwayat Transaksi"
+            className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
+          >
+          <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 overflow-hidden">
           <div className="space-y-2">
             <TextInput
               placeholder="Cari transaksi atau dompet..."
@@ -969,6 +969,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
           open={true}
           onClose={() => { if (deletingWallet) return; setWalletToDelete(null); setSheetMode("none"); }}
           title={showAddWallet ? "Tambah Dompet Baru" : "Daftar Dompet"}
+          className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
 
         {walletToDelete ? (
@@ -1146,6 +1147,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
           open={true}
           onClose={() => setSheetMode("none")}
           title="Anggaran Bulanan"
+          className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
 
         <div className="space-y-4">
