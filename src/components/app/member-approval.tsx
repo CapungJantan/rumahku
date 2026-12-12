@@ -13,8 +13,8 @@ interface Member {
 
 const POSISI_KELUARGA = [
   "Orang tua",
-  "Anak",
   "Suami / Istri",
+  "Anak",
   "Kakek / Nenek",
   "Saudara",
   "Kerabat",
@@ -36,14 +36,20 @@ export function MemberApproval({ members }: { members: Member[] }) {
       memberId: string;
       relation: string;
     }) => {
-      const { error } = await supabase
-        .from("family_members")
-        .update({ relation })
-        .eq("id", memberId);
+      // Jadikan role 'parent' jika posisi yang dipilih adalah Orang tua atau Suami / Istri
+      const isParentRole =
+        relation === "Orang tua" || relation === "Suami / Istri";
+
+      const { error } = await (supabase.rpc as any)("approve_and_set_role", {
+        _member_id: memberId,
+        _relation: relation,
+        _make_parent: isParentRole,
+      });
+
       if (error) throw new Error(error.message);
     },
     onSuccess: async () => {
-      toast.success("Anggota baru disetujui dan posisinya diatur.");
+      toast.success("Anggota baru disetujui dan perannya berhasil diatur.");
       await qc.invalidateQueries({ queryKey: ["beranda"] });
     },
     onError: (err: Error) => {
