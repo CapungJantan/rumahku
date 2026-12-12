@@ -7,6 +7,7 @@ import { applyOptimisticTx } from "@/lib/finance-optimistic";
 import { rpShort, toISODate } from "@/lib/format";
 import type { Category, Tx, Wallet } from "@/lib/data";
 import { Btn, CustomSelect, Field, Select, Sheet, TextInput } from "@/components/app/ui";
+import { fmtAmountInput, parseAmount } from "@/lib/format";
 
 type NewTx = Omit<Tx, "id" | "created_at"> & Partial<Pick<Tx, "id" | "created_at">>;
 type Me = { id: string; family_id: string };
@@ -160,7 +161,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
     save.mutate({
       family_id: me.family_id, member_id: me.id, wallet_id: txWalletId, to_wallet_id: null,
       category_id: txCatId || null, type: txType,
-      amount: amountOf(txAmount), fee: 0, date: txDate || toISODate(new Date()), note: txNote.trim(),
+      amount: parseAmount(txAmount), fee: 0, date: txDate || toISODate(new Date()), note: txNote.trim(),
     } as NewTx);
     onClose();
   }
@@ -182,9 +183,16 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           <TextInput required type="date" className={dateClass} value={txDate} onChange={(e) => setTxDate(e.target.value)} />
         </Field>
         <Field label="Nominal (Rp)">
-          <TextInput required type="number" placeholder="0" value={txAmount} onChange={(e) => setTxAmount(e.target.value)} />
+          <TextInput
+            required
+            type="text"
+            inputMode="numeric"
+            placeholder="0"
+            value={txAmount}
+            onChange={(e) => setTxAmount(fmtAmountInput(e.target.value))}
+          />
         </Field>
-      
+
         <div className="space-y-2">
           <label className="block text-[14px] text-muted">
             Pilih Dompet / Akun
@@ -352,11 +360,25 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
           </Select>
         </Field>
         <Field label="Nominal Transfer (Rp)">
-          <TextInput required type="number" placeholder="0" value={trAmount} onChange={(e) => setTrAmount(e.target.value)} />
+          <TextInput
+            required
+            type="text"
+            inputMode="numeric"
+            placeholder="0"
+            value={trAmount}
+            onChange={(e) => setTrAmount(fmtAmountInput(e.target.value))}
+          />
         </Field>
-        <Field label="Biaya Admin (jika ada)">
-          <TextInput type="number" placeholder="0" value={trFee} onChange={(e) => setTrFee(e.target.value)} />
+        <Field label="Biaya Admin (opsional)">
+          <TextInput
+            type="text"
+            inputMode="numeric"
+            placeholder="0"
+            value={trFee}
+            onChange={(e) => setTrFee(fmtAmountInput(e.target.value))}
+          />
         </Field>
+
         <Field label="Catatan">
           <TextInput placeholder="Contoh: Isi saldo dompet harian" value={trNote} onChange={(e) => setTrNote(e.target.value)} />
         </Field>
