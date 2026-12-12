@@ -384,18 +384,20 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
   useEffect(() => { if (open) { setShow(true); return undefined; } const t = setTimeout(() => setShow(false), 200); return () => clearTimeout(t); }, [open]);
 
   // Di dalam export function Sheet({ open, onClose, title, children }: ...)
-  useEffect(() => {
+    useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevTouch = document.body.style.touchAction;
     
-    // Kunci scroll layar belakang
+    // Kunci scroll body dan html sekaligus
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     document.body.style.touchAction = "none";
   
     return () => {
-      // Kembalikan seperti semula saat sheet ditutup
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.touchAction = prevTouch;
     };
   }, [open]);
@@ -409,7 +411,7 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
   if (!show) return null;
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
-      <button aria-label="Tutup" onClick={onClose} className={cn("absolute inset-0 bg-ink/40 transition-opacity", open ? "opacity-100" : "opacity-0")} />
+      <button aria-label="Tutup" onClick={onClose} onTouchMove={(e) => e.preventDefault()} className={cn("absolute inset-0 bg-ink/40 transition-opacity", open ? "opacity-100" : "opacity-0")} />
       <div className={cn("absolute bottom-0 inset-x-0 mx-auto max-w-[440px] bg-surface rounded-t-[28px] max-h-[88vh] overflow-y-auto pb-8 transition-transform duration-200", className, open ? "translate-y-0" : "translate-y-full")}>
         <div className="sticky top-0 bg-surface pt-3 pb-2 px-5 z-10">
           <div className="w-10 h-1.5 rounded-full bg-line mx-auto mb-3" />
