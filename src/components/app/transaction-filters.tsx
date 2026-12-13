@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CustomSelect, TextInput } from "./ui";
+import { CustomSelect } from "./ui";
 import type { Category, Wallet } from "@/lib/data";
 
 // Format YYYY-MM-DD -> DD-MM-YY
@@ -116,8 +116,8 @@ export function TransactionFilters({
             onClick={() => setOpen(false)}
           />
 
-          {/* Kotak Melayang */}
-          <div className="absolute left-0 top-full mt-1.5 z-50 w-[280px] bg-surface rounded-2xl border border-line shadow-float p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
+          {/* Kotak Melayang (diperlebar ke 320px agar muat berdampingan) */}
+          <div className="absolute left-0 top-full mt-1.5 z-50 w-[320px] bg-surface rounded-2xl border border-line shadow-float p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
             {/* Header: Judul di kiri, Reset & Tutup (✕) di kanan */}
             <div className="flex items-center justify-between border-b border-line/60 pb-2">
               <div className="flex items-center gap-1.5">
@@ -149,78 +149,93 @@ export function TransactionFilters({
               </div>
             </div>
 
-            {/* Isi Pilihan Filter */}
+            {/* Isi Pilihan Filter (Label Kiri, Input Kanan) */}
             <div className="space-y-2.5">
               {/* 1. Dompet */}
-              <div className="space-y-1">
-                <span className="text-[11px] font-medium text-muted">Dompet</span>
-                <CustomSelect
-                  value={walletId}
-                  onChange={setWalletId}
-                  options={walletOptions}
-                  placeholder="Semua Dompet"
-                  buttonClassName="!h-9 text-[12px]"
-                />
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[11px] font-medium text-muted shrink-0">
+                  Dompet
+                </span>
+                <div className="w-[185px]">
+                  <CustomSelect
+                    value={walletId}
+                    onChange={setWalletId}
+                    options={walletOptions}
+                    placeholder="Semua Dompet"
+                    buttonClassName="!h-8 text-[11px]"
+                  />
+                </div>
               </div>
 
-                            {/* 2. Rentang Tanggal */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-muted">Rentang Tanggal</span>
+              {/* 2. Rentang Tanggal */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col shrink-0">
+                  <span className="text-[11px] font-medium text-muted">
+                    Tanggal
+                  </span>
                   {(start || end) && (
-                    <span className="text-[10px] text-terra font-medium">
+                    <span className="text-[9px] text-terra font-medium">
                       {fmtShortDate(start) || ".."} – {fmtShortDate(end) || ".."}
                     </span>
                   )}
                 </div>
 
-                {/* Kapsul satu baris penuh: tinggi h-9, rounded-full, bg-sand persis seperti CustomSelect */}
-                <div className="w-full h-9 rounded-full bg-sand px-3 flex items-center justify-between gap-1 text-[11px] text-ink focus-within:ring-2 focus-within:ring-terra/40 transition-all">
+                <div className="w-[185px] h-8 rounded-full bg-sand px-2.5 flex items-center justify-between gap-1 text-[10px] text-ink focus-within:ring-2 focus-within:ring-terra/40 transition-all">
                   <input
                     type="date"
                     value={start}
                     max={end || undefined}
                     onChange={(e) => setStart(e.target.value)}
-                    className="w-full bg-transparent outline-none text-[11px] text-center text-ink cursor-pointer"
+                    className="w-full bg-transparent outline-none text-[10px] text-center text-ink cursor-pointer"
                     aria-label="Tanggal mulai"
                   />
-                  <span className="text-muted/60 text-[11px] shrink-0 font-bold select-none px-0.5">–</span>
+                  <span className="text-muted/60 text-[10px] shrink-0 font-bold select-none">
+                    –
+                  </span>
                   <input
                     type="date"
                     value={end}
                     min={start || undefined}
                     onChange={(e) => setEnd(e.target.value)}
-                    className="w-full bg-transparent outline-none text-[11px] text-center text-ink cursor-pointer"
+                    className="w-full bg-transparent outline-none text-[10px] text-center text-ink cursor-pointer"
                     aria-label="Tanggal selesai"
                   />
                 </div>
               </div>
 
               {/* 3. Tipe */}
-              <div className="space-y-1">
-                <span className="text-[11px] font-medium text-muted">Tipe Transaksi</span>
-                <CustomSelect
-                  value={type}
-                  onChange={(v) => {
-                    setType(v as "all" | "income" | "expense" | "transfer");
-                    setCategory("");
-                  }}
-                  options={typeOptions}
-                  placeholder="Semua Tipe"
-                  buttonClassName="!h-9 text-[12px]"
-                />
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[11px] font-medium text-muted shrink-0">
+                  Tipe
+                </span>
+                <div className="w-[185px]">
+                  <CustomSelect
+                    value={type}
+                    onChange={(v) => {
+                      setType(v as "all" | "income" | "expense" | "transfer");
+                      setCategory("");
+                    }}
+                    options={typeOptions}
+                    placeholder="Semua Tipe"
+                    buttonClassName="!h-8 text-[11px]"
+                  />
+                </div>
               </div>
 
               {/* 4. Kategori */}
-              <div className="space-y-1">
-                <span className="text-[11px] font-medium text-muted">Kategori</span>
-                <CustomSelect
-                  value={category}
-                  onChange={setCategory}
-                  options={categoryOptions}
-                  placeholder="Semua Kategori"
-                  buttonClassName="!h-9 text-[12px]"
-                />
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[11px] font-medium text-muted shrink-0">
+                  Kategori
+                </span>
+                <div className="w-[185px]">
+                  <CustomSelect
+                    value={category}
+                    onChange={setCategory}
+                    options={categoryOptions}
+                    placeholder="Semua Kategori"
+                    buttonClassName="!h-8 text-[11px]"
+                  />
+                </div>
               </div>
             </div>
           </div>
