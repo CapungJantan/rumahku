@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { homeQuery } from "@/lib/home.functions";
 import { rp, relDay } from "@/lib/format";
+import { IconCopy, IconPlus } from "@/components/app/icons";
 import {
   Avatar,
   Badge,
@@ -358,11 +359,8 @@ function KeluargaPage() {
                 {family.invite_code}
               </span>
             </div>
-            <button
-              onClick={handleCopyInviteCode}
-              className="text-[11px] font-semibold bg-surface border border-line px-3 py-1.5 rounded-full hover:bg-sand/60 text-ink active:scale-95 transition-transform"
-            >
-              📋 Salin Kode
+            <button onClick={handleCopyInviteCode} className="inline-flex items-center gap-1.5 ...">
+              <IconCopy size={14} /> Salin Kode
             </button>
           </div>
         </Card>
@@ -386,11 +384,8 @@ function KeluargaPage() {
             <div className="flex items-center justify-between">
               <SectionTitle>Struktur Anggota</SectionTitle>
               {isParent && (
-                <button
-                  onClick={() => setSheetMode("member")}
-                  className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
-                >
-                  + Tambah Anggota
+                <button onClick={() => setSheetMode("member")} className="inline-flex items-center gap-1 ...">
+                  <IconPlus size={14} /> Tambah Anggota
                 </button>
               )}
             </div>
