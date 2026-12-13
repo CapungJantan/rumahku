@@ -688,7 +688,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
             onClose={() => setSheetMode("none")}
             title="Riwayat Transaksi"
             className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
-                    >
+          >
           <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 overflow-hidden">
             <div className="flex items-center justify-between gap-2 py-1">
               <TransactionFilters
@@ -717,22 +717,19 @@ async function handleSaveTransaction(e: React.FormEvent) {
             </div>
 
             {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
-          <TransactionExport key={JSON.stringify(historyFilters)} filters={historyFilters} wallets={wallets} categories={categories}
-            period={`${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}${range.startDate ? ` · ${range.startDate} – ${range.endDate}` : ""} · ${filterTxType === "all" ? "Semua Tipe" : filterTxType === "income" ? "Pemasukan" : filterTxType === "expense" ? "Pengeluaran" : "Transfer"} · ${categories.find((c) => c.id === filterCategory)?.name ?? "Semua Kategori"}${historySearch ? ` · Cari: ${historySearch}` : ""}`}
-            disabled={invalidRange || searchTx !== historySearch} />
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
             
-            {groupTransactionsByDate(filteredTransactions).map(([day, items]) => (
-              <div key={day} className="rounded-2xl border border-line bg-surface overflow-hidden">
-                <div className="px-3 py-2 text-[12px] font-semibold text-muted bg-sand/50 border-b border-line/60">{dayLabel(day)}</div>
-                <div className="divide-y divide-line/60">
-            {items.map((t) => {
-              const w = wallets.find((item) => item.id === t.wallet_id);
-              const cat = categories.find((c) => c.id === t.category_id);
-              const isIncome = t.type === "income";
-              const isTransfer = t.type === "transfer";
-            
-              return (
+              {groupTransactionsByDate(filteredTransactions).map(([day, items]) => (
+                <div key={day} className="rounded-2xl border border-line bg-surface overflow-hidden">
+                  <div className="px-3 py-2 text-[12px] font-semibold text-muted bg-sand/50 border-b border-line/60">{dayLabel(day)}</div>
+                  <div className="divide-y divide-line/60">
+              {items.map((t) => {
+                const w = wallets.find((item) => item.id === t.wallet_id);
+                const cat = categories.find((c) => c.id === t.category_id);
+                const isIncome = t.type === "income";
+                const isTransfer = t.type === "transfer";
+              
+                return (
                 <div key={t.id} className="space-y-2">
                   <div
                     className={`p-3 flex items-center justify-between gap-2 ${
