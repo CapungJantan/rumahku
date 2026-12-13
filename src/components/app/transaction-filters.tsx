@@ -2,13 +2,30 @@ import { useState } from "react";
 import { CustomSelect, TextInput } from "./ui";
 import type { Category, Wallet } from "@/lib/data";
 
-// Mengubah format YYYY-MM-DD menjadi DD-MM-YY (contoh: 2026-12-01 -> 01-12-26)
-function fmtShortDate(d: string): string {
+const MONTHS_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+];
+
+// Format layar lebar: 01 Jan 26
+function fmtDateWide(d: string): string {
   if (!d) return "";
   const parts = d.split("-");
   if (parts.length !== 3) return d;
   const [y, m, day] = parts;
-  return `${day}-${m}-${y?.slice(-2)}`;
+  const monthIdx = parseInt(m, 10) - 1;
+  const monthName = MONTHS_SHORT[monthIdx] || m;
+  return `${day} ${monthName} ${y?.slice(-2)}`;
+}
+
+// Format layar kecil: 01-1-26 (menggunakan angka bulan 1, 2, 3 tanpa leading zero)
+function fmtDateNarrow(d: string): string {
+  if (!d) return "";
+  const parts = d.split("-");
+  if (parts.length !== 3) return d;
+  const [y, m, day] = parts;
+  const monthNum = parseInt(m, 10);
+  return `${day}-${monthNum}-${y?.slice(-2)}`;
 }
 
 export function TransactionFilters({
@@ -40,17 +57,26 @@ export function TransactionFilters({
 }) {
   const [openDate, setOpenDate] = useState(false);
 
-  // Label rentang tanggal dengan format DD-MM-YY / DD-MM-YY
-  const dateLabel =
+  // Label layar lebar (Jan, Feb, Mar)
+  const labelWide =
     start && end
-      ? `${fmtShortDate(start)} / ${fmtShortDate(end)}`
+      ? `${fmtDateWide(start)} / ${fmtDateWide(end)}`
       : start
-      ? `${fmtShortDate(start)} / ..`
+      ? `${fmtDateWide(start)} / ..`
       : end
-      ? `.. / ${fmtShortDate(end)}`
+      ? `.. / ${fmtDateWide(end)}`
       : "Semua Tanggal";
 
-  // Opsi dompet tanpa bulatan warna agar tulisan efisien
+  // Label layar kecil (1, 2, 3)
+  const labelNarrow =
+    start && end
+      ? `${fmtDateNarrow(start)} / ${fmtDateNarrow(end)}`
+      : start
+      ? `${fmtDateNarrow(start)} / ..`
+      : end
+      ? `.. / ${fmtDateNarrow(end)}`
+      : "Semua Tgl";
+
   const walletOptions = [
     { value: "", label: "Semua Dompet" },
     ...wallets.map((w) => ({
@@ -59,7 +85,6 @@ export function TransactionFilters({
     })),
   ];
 
-  // Opsi tipe transaksi
   const typeOptions = [
     { value: "all", label: "Semua Tipe" },
     { value: "expense", label: "Pengeluaran" },
@@ -67,7 +92,6 @@ export function TransactionFilters({
     { value: "transfer", label: "Transfer" },
   ];
 
-  // Saring kategori sesuai tipe yang dipilih
   const filteredCats = categories.filter((c) =>
     type === "all" || type === "transfer" ? true : c.kind === type
   );
@@ -80,33 +104,45 @@ export function TransactionFilters({
     })),
   ];
 
+  // Standarisasi style tombol dropdown agar ukuran dan font sama persis
+  const dropdownBtnStyle = "!h-11 !px-3.5 !text-[13px]";
+
   return (
     <div className="space-y-2 w-full">
-      <div className="grid grid-cols-2 gap-2 w-full">
+      {/* BARIS 1: Dompet (Lebar Penuh Fleksibel) & Kotak Tanggal (Ringkas Pas Tulisan) */}
+      <div className="flex items-center gap-2 w-full">
         {/* Dropdown Dompet */}
-        <CustomSelect
-          value={walletId}
-          onChange={setWalletId}
-          options={walletOptions}
-          placeholder="Semua Dompet"
-        />
+        <div className="flex-1 min-w-0">
+          <CustomSelect
+            value={walletId}
+            onChange={setWalletId}
+            options={walletOptions}
+            placeholder="Semua Dompet"
+            buttonClassName={dropdownBtnStyle}
+          />
+        </div>
 
-        {/* Dropdown Rentang Tanggal */}
-        <div className="relative w-full">
+        {/* Dropdown Tanggal Ringkas */}
+        <div className="relative shrink-0">
           <button
             type="button"
             onClick={() => setOpenDate(!openDate)}
-            className="w-full h-12 rounded-full bg-sand px-3 text-[12px] flex items-center justify-between outline-none transition-all focus:ring-2 focus:ring-terra/40 text-left"
+            className={`h-11 rounded-full bg-sand px-3 text-[13px] flex items-center gap-1.5 outline-none transition-all focus:ring-2 focus:ring-terra/40 text-left whitespace-nowrap ${
+              start || end ? "text-ink font-semibold" : "text-muted"
+            }`}
           >
-            <span
-              className={`truncate tracking-tight ${
-                start || end ? "text-ink font-semibold" : "text-muted"
-              }`}
-            >
-              {dateLabel}
+            {/* Format Layar Cukup Lebar: Jan, Feb, Mar */}
+            <span className="hidden min-[410px]:inline tracking-tight">
+              {labelWide}
             </span>
+
+            {/* Format Layar Lebih Kecil: 1, 2, 3 */}
+            <span className="inline min-[410px]:hidden tracking-tight">
+              {labelNarrow}
+            </span>
+
             <svg
-              className={`w-3.5 h-3.5 text-muted shrink-0 ml-1 transition-transform duration-200 ${
+              className={`w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-200 ${
                 openDate ? "rotate-180 text-terra" : ""
               }`}
               viewBox="0 0 24 24"
@@ -139,7 +175,7 @@ export function TransactionFilters({
                   />
                 </div>
 
-                {/* Tanggal Selesai + Tombol Reset Kotak di Sampingnya */}
+                {/* Tanggal Selesai + Tombol Reset Kotak */}
                 <div className="space-y-1">
                   <span className="text-[11px] font-semibold text-muted block">
                     Tanggal Selesai
@@ -153,7 +189,6 @@ export function TransactionFilters({
                       className="!h-9 !px-3 text-[12px] block appearance-none flex-1 min-w-0"
                     />
 
-                    {/* Tombol Reset Kotak Minimalis */}
                     <button
                       type="button"
                       disabled={!start && !end}
@@ -189,15 +224,17 @@ export function TransactionFilters({
         </div>
       </div>
 
+      {/* BARIS 2: Tipe & Kategori (Ukuran & Font Selaras dengan Baris 1) */}
       <div className="grid grid-cols-2 gap-2 w-full">
         <CustomSelect
           value={type}
           onChange={(v) => {
             setType(v as "all" | "income" | "expense" | "transfer");
-            setCategory(""); // Reset kategori bila tipe berganti
+            setCategory("");
           }}
           options={typeOptions}
           placeholder="Semua Tipe"
+          buttonClassName={dropdownBtnStyle}
         />
 
         <CustomSelect
@@ -205,6 +242,7 @@ export function TransactionFilters({
           onChange={setCategory}
           options={categoryOptions}
           placeholder="Semua Kategori"
+          buttonClassName={dropdownBtnStyle}
         />
       </div>
     </div>
