@@ -8,9 +8,9 @@ import { Btn, Field, Mark, TextInput } from "@/components/app/ui";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Rumahku — Keuangan & Keluarga dalam satu rumah" },
+      { title: "Ruma" },
       { name: "description", content: "Catat keuangan, agenda, tugas, dan goals keluarga bersama di Rumahku." },
-      { property: "og:title", content: "Rumahku — Keuangan & Keluarga" },
+      { property: "og:title", content: "Ruma" },
       { property: "og:description", content: "Catat keuangan, agenda, tugas, dan goals keluarga bersama di Rumahku." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
