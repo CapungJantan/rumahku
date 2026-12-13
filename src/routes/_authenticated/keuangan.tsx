@@ -753,6 +753,7 @@ function KeuanganPage() {
           {/* Cukup bungkus keduanya dengan div ini agar sejajar kiri-kanan */}
 
           <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 py-1">
             <TransactionFilters
               wallets={wallets}
               walletId={filterWalletId}
@@ -767,7 +768,7 @@ function KeuanganPage() {
               setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
               setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
             />
-            {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
+            
             <TransactionExport
               key={JSON.stringify(historyFilters)}
               filters={historyFilters}
@@ -776,7 +777,9 @@ function KeuanganPage() {
               period={`${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}${range.startDate ? ` · ${range.startDate} – ${range.endDate}` : ""} · ${filterTxType === "all" ? "Semua Tipe" : filterTxType === "income" ? "Pemasukan" : filterTxType === "expense" ? "Pengeluaran" : "Transfer"} · ${categories.find((c) => c.id === filterCategory)?.name ?? "Semua Kategori"}${historySearch ? ` · Cari: ${historySearch}` : ""}`}
               disabled={invalidRange || searchTx !== historySearch}
             />
+          </div>
 
+            {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
               {groupTransactionsByDate(filteredTransactions).map(([day, items]) => (
                 <div key={day} className="rounded-2xl border border-line bg-surface overflow-hidden">
