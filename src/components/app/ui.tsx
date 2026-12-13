@@ -239,11 +239,13 @@ export function CustomSelect({
   onChange,
   options,
   placeholder = "Pilih...",
+  buttonClassName,
 }: {
   value: string;
   onChange: (val: string) => void;
   options: DropdownOption[];
   placeholder?: string;
+  buttonClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
@@ -253,8 +255,12 @@ export function CustomSelect({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-full h-12 rounded-full bg-sand px-5 text-[15px] flex items-center justify-between outline-none transition-all focus:ring-2 focus:ring-terra/40 text-left"
+        className={cn(
+          "w-full h-12 rounded-full bg-sand px-5 text-[15px] flex items-center justify-between outline-none transition-all focus:ring-2 focus:ring-terra/40 text-left",
+          buttonClassName
+        )}
       >
+
         <span className="flex items-center gap-2.5 truncate">
           {selected?.color && (
             <span
