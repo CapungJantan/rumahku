@@ -689,22 +689,33 @@ async function handleSaveTransaction(e: React.FormEvent) {
             title="Riwayat Transaksi"
             className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
           >
-          <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 overflow-hidden">
-          <TransactionFilters
-            walletId={filterWalletId}
-            setWalletId={(v) => { setFilterWalletId(v); setHistoryPage(0); }}
-            wallets={wallets}
-            type={filterTxType}
-            setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
-            category={filterCategory}
-            setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }}
-            categories={categories}
-            start={startDate}
-            end={endDate}
-            setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
-            setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
-          />
-            
+          {/* Cukup bungkus keduanya dengan div ini agar sejajar kiri-kanan */}
+          <div className="flex items-center justify-between gap-2 py-1">
+            <TransactionFilters
+              walletId={filterWalletId}
+              setWalletId={(v) => { setFilterWalletId(v); setHistoryPage(0); }}
+              wallets={wallets}
+              type={filterTxType}
+              setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
+              category={filterCategory}
+              setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }}
+              categories={categories}
+              start={startDate}
+              end={endDate}
+              setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
+              setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
+            />
+          
+            <TransactionExport 
+              key={JSON.stringify(historyFilters)} 
+              filters={historyFilters} 
+              wallets={wallets} 
+              categories={categories}
+              period={`${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}...`}
+              disabled={invalidRange || searchTx !== historySearch} 
+            />
+          </div>
+
           {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
           <TransactionExport key={JSON.stringify(historyFilters)} filters={historyFilters} wallets={wallets} categories={categories}
             period={`${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}${range.startDate ? ` · ${range.startDate} – ${range.endDate}` : ""} · ${filterTxType === "all" ? "Semua Tipe" : filterTxType === "income" ? "Pemasukan" : filterTxType === "expense" ? "Pengeluaran" : "Transfer"} · ${categories.find((c) => c.id === filterCategory)?.name ?? "Semua Kategori"}${historySearch ? ` · Cari: ${historySearch}` : ""}`}
