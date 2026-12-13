@@ -82,6 +82,7 @@ export const getTransactionHistory = createServerFn({ method: "GET" })
     if (data.date) query = query.eq("date", data.date);
     if (data.startDate) query = query.gte("date", data.startDate);
     if (data.endDate) query = query.lte("date", data.endDate);
+    if (data.walletId) query = query.or(`wallet_id.eq.${data.walletId},to_wallet_id.eq.${data.walletId}`);
     if (data.categoryId) query = query.eq("category_id", data.categoryId);
     const text = data.search.trim();
     if (text) {

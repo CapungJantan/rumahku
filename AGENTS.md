@@ -42,3 +42,4 @@ use the editor.
 - Use the shared native-scroll wallet carousel for Beranda and Keuangan; wallet deletion requires explicit cascade warning and a returned family-scoped deleted row before success, so RLS denials cannot appear successful.
 - Transaction period bounds and validation share a browser-safe module; exports traverse the same authenticated filtered history pages so files include all matching rows without changing dashboard balances.
 - Load document-generation libraries only on export, and offer a separate ready-file download click to preserve mobile browser user activation.
+- Mount finance entry sheets only for their active mode and pass the shared membership and calculated balances; inactive forms must not render or access missing props.

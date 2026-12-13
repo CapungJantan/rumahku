@@ -24,6 +24,7 @@ export const historySchema = z.object({
   type: z.enum(["all", "income", "expense", "transfer"]),
   date: date.default(""),
   startDate: date.default(""), endDate: date.default(""),
+  walletId: z.union([z.literal(""), z.string().uuid()]).default(""),
   categoryId: z.union([z.literal(""), z.string().uuid()]).default(""),
   search: z.string().max(120),
 }).refine((v) => !v.startDate || !v.endDate || v.startDate <= v.endDate, "Tanggal akhir harus setelah tanggal awal");

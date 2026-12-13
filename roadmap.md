@@ -20,3 +20,6 @@
 - [ ] Ganti tanggal tunggal dengan periode, tipe, dan kategori.
 - [ ] Ekspor seluruh hasil filter sebagai PDF dan Excel tanpa memuat pustaka saat membuka halaman.
 - [ ] Uji rentang tanggal, kelengkapan ekspor, dan unduhan melalui akun uji.
+
+## Pemulihan laman Keuangan
+- [x] Selaraskan data dompet, tanggal, grafik, dan formulir agar Keuangan bisa dibuka; 18 tes lulus, akun uji memverifikasi simpan transaksi Rp12.000, muat ulang, pembukaan Transfer, dan filter tanggal tanpa galat. Belum dipublikasikan.

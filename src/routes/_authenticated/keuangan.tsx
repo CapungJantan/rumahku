@@ -12,21 +12,19 @@ import { deleteWallet } from "@/lib/wallet-actions";
 import { TransactionSpotlight } from "@/components/app/transaction-spotlight";
 import { TransactionFilters } from "@/components/app/transaction-filters";
 import { TransactionExport } from "@/components/app/transaction-export";
-import { periodRange, PERIODS, type Period } from "@/lib/transaction-period";
+import { PERIODS, type Period } from "@/lib/transaction-period";
 import type { Wallet, Tx } from "@/lib/data";
-import { rp, rpShort, shortDate, toISODate, parseAmount, fmtAmountInput } from "@/lib/format";
+import { rp, rpShort, shortDate, toISODate, parseDate, parseAmount, fmtAmountInput } from "@/lib/format";
 import {
   Btn,
   Card,
   Chip,
   Eyebrow,
   Field,
-  Header,
   ProgressBar,
   Screen,
   SectionTitle,
   Sheet,
-  TabBar,
   TextInput,
   Select,
 } from "@/components/app/ui";
@@ -88,8 +86,9 @@ function KeuanganPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
-  const range = periodRange(period, new Date(), startDate, endDate);
-  const invalidRange = period === "custom" && (!startDate || !endDate || startDate > endDate);
+  const [filterWalletId, setFilterWalletId] = useState("");
+  const range = { startDate, endDate };
+  const invalidRange = Boolean(startDate && endDate && startDate > endDate);
   const [searchTx, setSearchTx] = useState("");
 
   const [historyPage, setHistoryPage] = useState(0);
@@ -99,7 +98,7 @@ function KeuanganPage() {
     return () => clearTimeout(timer);
   }, [searchTx]);
 
-  const historyFilters = { page: historyPage, type: filterTxType, ...range, categoryId: filterCategory, search: historySearch };
+  const historyFilters = { page: historyPage, type: filterTxType, ...range, categoryId: filterCategory, walletId: filterWalletId, search: historySearch };
   const history = useQuery({
     ...transactionHistoryQuery(historyFilters),
     enabled: sheetMode === "transaksi" && !invalidRange,
@@ -533,11 +532,7 @@ function KeuanganPage() {
             </button>
           </div>
           <WalletCarousel
-            wallets={wallets}
-            walletBalances={walletBalances}
-            onSelectWallet={(w) => {
-              setSheetMode("dompet");
-            }}
+            wallets={walletBalances}
           />
         </div>
 
@@ -600,7 +595,7 @@ function KeuanganPage() {
                 {upcomingBills[0] ? rp(Number(upcomingBills[0].amount)) : "Tidak ada"}
               </span>
               <span className="text-[10px] text-muted mt-1 block">
-                {upcomingBills[0]?.due_date ? shortDate(upcomingBills[0].due_date) : "Semua tagihan aman"}
+                {upcomingBills[0]?.due_date ? shortDate(parseDate(upcomingBills[0].due_date)) : "Semua tagihan aman"}
               </span>
             </Card>
           </div>
@@ -655,7 +650,7 @@ function KeuanganPage() {
                         {t.note || cat?.name || (isTransfer ? "Transfer Saldo" : "Transaksi")}
                       </div>
                       <div className="text-[11px] text-muted flex items-center gap-1.5">
-                        <span>{shortDate(t.date)}</span>
+                        <span>{shortDate(parseDate(t.date))}</span>
                         <span>•</span>
                         <span>{w?.name || "Dompet"}</span>
                       </div>
@@ -680,27 +675,27 @@ function KeuanganPage() {
         </div>
 
         {/* Analisis Arus Kas Bulanan */}
-        {monthlyChart.length > 0 && (
+        {monthlyChart.months.length > 0 && (
           <div className="space-y-2">
             <SectionTitle>Arus Kas Bulanan</SectionTitle>
             <Card className="p-4 bg-surface border border-line space-y-4">
               <div className="space-y-3">
-                {monthlyChart.slice(0, 4).map((m) => {
+                {monthlyChart.months.slice(-4).map((m) => {
                   const maxVal = Math.max(
-                    ...monthlyChart.map((item) => Math.max(item.income, item.expense)),
+                    monthlyChart.maxVal,
                     1
                   );
-                  const incPct = Math.min(100, Math.round((m.income / maxVal) * 100));
-                  const expPct = Math.min(100, Math.round((m.expense / maxVal) * 100));
+                  const incPct = Math.min(100, Math.round((m.inc / maxVal) * 100));
+                  const expPct = Math.min(100, Math.round((m.exp / maxVal) * 100));
 
                   return (
-                    <div key={m.month} className="space-y-1">
+                    <div key={m.key} className="space-y-1">
                       <div className="flex justify-between text-[11px]">
                         <span className="font-semibold text-ink">{m.label}</span>
                         <span className="text-muted">
                           Bersih:{" "}
-                          <strong className={m.net >= 0 ? "text-sage" : "text-terra"}>
-                            {m.net >= 0 ? `+${rpShort(m.net)}` : `−${rpShort(Math.abs(m.net))}`}
+                          <strong className={(m.inc - m.exp) >= 0 ? "text-sage" : "text-terra"}>
+                            {(m.inc - m.exp) >= 0 ? `+${rpShort((m.inc - m.exp))}` : `−${rpShort(Math.abs((m.inc - m.exp)))}`}
                           </strong>
                         </span>
                       </div>
@@ -730,26 +725,22 @@ function KeuanganPage() {
         )}
       </Screen>
 
-      <TabBar currentPath="/keuangan" />
-
       {/* Sheet Catat Transaksi */}
-      <CatatSheet
-        open={sheetMode === "catat"}
+      {sheetMode === "catat" && <CatatSheet
         onClose={() => setSheetMode("none")}
         wallets={wallets}
         categories={categories}
-        familyId={me.family_id}
-        memberId={me.id}
-      />
+        me={me}
+        walletBalances={walletBalances}
+      />}
 
       {/* Sheet Transfer Antar Dompet */}
-      <TransferSheet
-        open={sheetMode === "transfer"}
+      {sheetMode === "transfer" && <TransferSheet
         onClose={() => setSheetMode("none")}
         wallets={wallets}
-        familyId={me.family_id}
-        memberId={me.id}
-      />
+        me={me}
+        walletBalances={walletBalances}
+      />}
 
       {/* Sheet Riwayat Lengkap Transaksi */}
       {sheetMode === "transaksi" && (
@@ -768,8 +759,9 @@ function KeuanganPage() {
               />
             </div>
             <TransactionFilters
-              period={period}
-              setPeriod={(v) => { setPeriod(v); setHistoryPage(0); }}
+              wallets={wallets}
+              walletId={filterWalletId}
+              setWalletId={(v) => { setFilterWalletId(v); setHistoryPage(0); }}
               type={filterTxType}
               setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
               category={filterCategory}
@@ -833,7 +825,7 @@ function KeuanganPage() {
                                   {t.note || cat?.name || (isTransfer ? "Transfer Saldo" : "Transaksi")}
                                 </div>
                                 <div className="text-[11px] text-muted flex items-center gap-1.5 truncate">
-                                  <span>{shortDate(t.date)}</span>
+                                  <span>{shortDate(parseDate(t.date))}</span>
                                   <span>•</span>
                                   <span className="truncate">{w?.name || "Dompet"}</span>
                                   {cat && (
@@ -1068,7 +1060,7 @@ function KeuanganPage() {
               </Btn>
               <Btn
                 type="button"
-                variant="destructive"
+                variant="primary"
                 className="flex-1"
                 disabled={deletingTxBusy}
                 onClick={handleDeleteTransaction}
@@ -1096,7 +1088,7 @@ function KeuanganPage() {
               <span className="text-[12px] text-muted font-medium">Daftar Dompet Keluarga</span>
               <Btn
                 variant="secondary"
-                size="sm"
+                className="h-9 px-3 text-[12px]"
                 onClick={() => setShowAddWallet(!showAddWallet)}
               >
                 {showAddWallet ? "Tutup Form" : "+ Tambah Dompet"}
@@ -1262,7 +1254,7 @@ function KeuanganPage() {
               </Btn>
               <Btn
                 type="button"
-                variant="destructive"
+                variant="primary"
                 className="flex-1"
                 disabled={deletingWallet}
                 onClick={handleDeleteWallet}

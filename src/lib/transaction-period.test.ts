@@ -3,6 +3,13 @@ import { periodRange, historySchema, collectHistory } from "./transaction-period
 
 describe("periode riwayat", () => {
   const now = new Date(2026, 0, 15);
+  it("mempertahankan dompet dan rentang tanggal untuk riwayat serta ekspor", () => {
+    const filters = historySchema.parse({ page: 0, type: "all", search: "", walletId: "00000000-0000-4000-8000-000000000001", startDate: "2026-12-01", endDate: "2026-12-13" });
+    expect(filters.walletId).toBe("00000000-0000-4000-8000-000000000001");
+    expect(filters.startDate).toBe("2026-12-01");
+    expect(filters.endDate).toBe("2026-12-13");
+    expect(historySchema.safeParse({ ...filters, walletId: "dompet-invalid" }).success).toBe(false);
+  });
   it("semua periode tidak membatasi tanggal", () => expect(periodRange("all", now)).toEqual({ startDate: "", endDate: "" }));
   it("bulan ini mencakup tanggal pertama sampai terakhir", () => expect(periodRange("month", now)).toEqual({ startDate: "2026-01-01", endDate: "2026-01-31" }));
   it("bulan lalu melewati pergantian tahun", () => expect(periodRange("last-month", now)).toEqual({ startDate: "2025-12-01", endDate: "2025-12-31" }));
