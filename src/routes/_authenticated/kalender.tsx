@@ -7,6 +7,7 @@ import { useVisibleClock } from "@/hooks/use-visible-clock";
 import { homeQuery } from "@/lib/home.functions";
 import { rp, dayLong, toISODate, hhmm } from "@/lib/format";
 import { IconChevronLeft, IconChevronRight } from "@/components/app/icons";
+import { Pencil, Trash2 } from "lucide-react";
 import {
   Avatar,
   Badge,
@@ -547,22 +548,25 @@ function KalenderPage() {
                               </div>
 
                               {/* Aksi Edit & Hapus */}
-                              <div className="flex items-center gap-1.5 shrink-0 text-muted">
+                              <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditEvent(ev)}
-                                  className="p-1 hover:text-ink transition-colors"
-                                  title="Edit Acara"
+                                  className="w-8 h-8 rounded-xl bg-surface border border-line text-ink flex items-center justify-center active:scale-95 transition-all shadow-2xs hover:bg-sand/30"
+                                  title="Ubah Acara"
+                                  aria-label="Ubah Acara"
                                 >
-                                  ✎
+                                  <Pencil size={15} />
                                 </button>
+                              
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteEvent(ev.id)}
-                                  className="p-1 hover:text-red-500 transition-colors"
+                                  className="w-8 h-8 rounded-xl bg-surface border border-line text-destructive flex items-center justify-center active:scale-95 transition-all shadow-2xs hover:bg-destructive/10"
                                   title="Hapus Acara"
+                                  aria-label="Hapus Acara"
                                 >
-                                  🗑
+                                  <Trash2 size={15} />
                                 </button>
                               </div>
                             </div>
@@ -635,9 +639,11 @@ function KalenderPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteTask(t.id)}
-                        className="text-muted hover:text-red-500 text-[12px] p-1"
+                        className="w-8 h-8 rounded-xl bg-surface border border-line text-destructive flex items-center justify-center active:scale-95 transition-all shadow-2xs hover:bg-destructive/10"
+                        title="Hapus Tugas"
+                        aria-label="Hapus Tugas"
                       >
-                        🗑
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   </Card>
