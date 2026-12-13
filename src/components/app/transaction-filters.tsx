@@ -82,8 +82,7 @@ export function TransactionFilters({
 
   return (
     <div className="space-y-2 w-full">
-      {/* BARIS 1: Dompet (40%) & Rentang Tanggal (60%) */}
-      <div className="grid grid-cols-[2fr_3fr] gap-2 w-full items-center">
+      <div className="grid grid-cols-2 gap-2 w-full">
         {/* Dropdown Dompet */}
         <CustomSelect
           value={walletId}
