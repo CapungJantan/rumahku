@@ -751,13 +751,7 @@ function KeuanganPage() {
           className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
           <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 overflow-hidden">
-            <div className="space-y-2">
-              <TextInput
-                placeholder="Cari transaksi atau dompet..."
-                value={searchTx}
-                onChange={(e) => setSearchTx(e.target.value)}
-              />
-            </div>
+            
             <TransactionFilters
               wallets={wallets}
               walletId={filterWalletId}
