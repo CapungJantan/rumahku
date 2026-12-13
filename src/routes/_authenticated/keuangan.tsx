@@ -87,6 +87,7 @@ function KeuanganPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
+  const [filterWalletId, setFilterWalletId] = useState("");
   const range = periodRange(period, new Date(), startDate, endDate);
   const invalidRange = period === "custom" && (!startDate || !endDate || startDate > endDate);
   const [searchTx, setSearchTx] = useState("");
@@ -102,7 +103,11 @@ function KeuanganPage() {
     ...transactionHistoryQuery(historyFilters),
     enabled: sheetMode === "transaksi" && !invalidRange,
   });
-  const filteredTransactions = invalidRange ? [] : history.data?.rows ?? [];
+  
+  const rawRows = invalidRange ? [] : history.data?.rows ?? [];
+  const filteredTransactions = filterWalletId
+  ? rawRows.filter((t) => t.wallet_id === filterWalletId || t.to_wallet_id === filterWalletId)
+  : rawRows;
 
   // States untuk lembar Tambah Dompet
   const [showAddWallet, setShowAddWallet] = useState(false);
@@ -685,17 +690,21 @@ async function handleSaveTransaction(e: React.FormEvent) {
             className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
           >
           <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 overflow-hidden">
-          <div className="space-y-2">
-            <TextInput
-              placeholder="Cari transaksi atau dompet..."
-              value={searchTx}
-              onChange={(e) => setSearchTx(e.target.value)}
-            />
-          </div>
-          <TransactionFilters period={period} setPeriod={(v) => { setPeriod(v); setHistoryPage(0); }}
-            type={filterTxType} setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
-            category={filterCategory} setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }} categories={categories}
-            start={startDate} end={endDate} setStart={(v) => { setStartDate(v); setHistoryPage(0); }} setEnd={(v) => { setEndDate(v); setHistoryPage(0); }} />
+          <TransactionFilters
+            walletId={filterWalletId}
+            setWalletId={(v) => { setFilterWalletId(v); setHistoryPage(0); }}
+            wallets={wallets}
+            type={filterTxType}
+            setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
+            category={filterCategory}
+            setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }}
+            categories={categories}
+            start={startDate}
+            end={endDate}
+            setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
+            setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
+          />
+            
           {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
           <TransactionExport key={JSON.stringify(historyFilters)} filters={historyFilters} wallets={wallets} categories={categories}
             period={`${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}${range.startDate ? ` · ${range.startDate} – ${range.endDate}` : ""} · ${filterTxType === "all" ? "Semua Tipe" : filterTxType === "income" ? "Pemasukan" : filterTxType === "expense" ? "Pengeluaran" : "Transfer"} · ${categories.find((c) => c.id === filterCategory)?.name ?? "Semua Kategori"}${historySearch ? ` · Cari: ${historySearch}` : ""}`}
