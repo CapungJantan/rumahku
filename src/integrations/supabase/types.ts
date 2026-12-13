@@ -737,6 +737,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_and_set_role: {
+        Args: { _make_parent?: boolean; _member_id: string; _relation: string }
+        Returns: undefined
+      }
       create_family: {
         Args: { _family: string; _name: string; _relation: string }
         Returns: string
