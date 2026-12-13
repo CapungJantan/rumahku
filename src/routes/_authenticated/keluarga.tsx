@@ -384,8 +384,9 @@ function KeluargaPage() {
             <div className="flex items-center justify-between">
               <SectionTitle>Struktur Anggota</SectionTitle>
               {isParent && (
-                <button onClick={() => setSheetMode("member")} className="inline-flex items-center gap-1 ...">
-                  <IconPlus size={14} /> Tambah Anggota
+                <button onClick={() => setSheetMode("member")} className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
+              >
+                + Buat Permintaan
                 </button>
               )}
             </div>
@@ -653,7 +654,7 @@ function KeluargaPage() {
           <Field label="Nama Lengkap">
             <TextInput
               required
-              placeholder="Contoh: Budi, Sarah"
+              placeholder="Isi nama anggota"
               value={mName}
               onChange={(e) => setMName(e.target.value)}
             />
