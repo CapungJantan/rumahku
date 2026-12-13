@@ -173,11 +173,6 @@ export function TransactionFilters({
                   <span className="text-[11px] font-medium text-muted">
                     Tanggal
                   </span>
-                  {(start || end) && (
-                    <span className="text-[9px] text-terra font-medium">
-                      {fmtShortDate(start) || ".."} – {fmtShortDate(end) || ".."}
-                    </span>
-                  )}
                 </div>
 
                 <div className="w-[185px] h-8 rounded-full bg-sand px-2.5 flex items-center justify-between gap-1 text-[10px] text-ink focus-within:ring-2 focus-within:ring-terra/40 transition-all">
