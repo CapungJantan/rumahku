@@ -824,8 +824,6 @@ function KeuanganPage() {
                                   {t.note || cat?.name || (isTransfer ? "Transfer Saldo" : "Transaksi")}
                                 </div>
                                 <div className="text-[11px] text-muted flex items-center gap-1.5 truncate">
-                                  <span>{shortDate(parseDate(t.date))}</span>
-                                  <span>•</span>
                                   <span className="truncate">{w?.name || "Dompet"}</span>
                                   {cat && (
                                     <>
