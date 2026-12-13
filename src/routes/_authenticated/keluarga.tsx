@@ -386,7 +386,7 @@ function KeluargaPage() {
               {isParent && (
                 <button onClick={() => setSheetMode("member")} className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
               >
-                + Buat Permintaan
+                + Tambah Anggota
                 </button>
               )}
             </div>
