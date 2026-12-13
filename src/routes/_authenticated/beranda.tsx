@@ -13,6 +13,10 @@ import { dayLong, greeting, parseDate, rp, rpShort, shortDate, toISODate } from 
 import { goalPct } from "@/lib/finance";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
 import { MemberApproval } from "@/components/app/member-approval";
+import { IconIncome, IconExpense, IconTransfer, IconCalendar } from "@/components/app/icons";
+
+// Pada daftar transaksi terbaru:
+const Icon = t.type === "income" ? IconIncome : t.type === "transfer" ? IconTransfer : IconExpense;
 
 export const Route = createFileRoute("/_authenticated/beranda")({
   loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery()); },
