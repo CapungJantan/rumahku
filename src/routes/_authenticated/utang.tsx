@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, type getFinance } from "@/lib/finance.functions";
 import { debtsQuery, debtRemaining, debtTotals, type Debt } from "@/lib/debts";
-import { rp, shortDate, toISODate, parseAmount } from "@/lib/format";
+import { fmtAmountInput, parseAmount, rp, shortDate, toISODate } from "@/lib/format";
 import { Btn, Card, Field, ProgressBar, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/utang")({
