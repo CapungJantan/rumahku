@@ -189,8 +189,7 @@ export function TransactionFilters({
         </div>
       </div>
 
-      {/* BARIS 2: Tipe (40%) & Kategori (60%) */}
-      <div className="grid grid-cols-[2fr_3fr] gap-2 w-full items-center">
+      <div className="grid grid-cols-2 gap-2 w-full">
         <CustomSelect
           value={type}
           onChange={(v) => {
