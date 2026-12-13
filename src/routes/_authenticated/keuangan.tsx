@@ -816,6 +816,7 @@ async function handleDeleteTransaction() {
                         </>
                       )}
                     </div>
+                  </div>
 
                   {editingTx?.id === t.id && (
                     <form
