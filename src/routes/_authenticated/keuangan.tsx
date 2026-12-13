@@ -122,19 +122,21 @@ function KeuanganPage() {
   const [editCatName, setEditCatName] = useState("");
   const [editBudgetAmount, setEditBudgetAmount] = useState("");
 
-              // State Edit dan Hapus Transaksi
-              const [editingTx, setEditingTx] = useState<Tx | null>(null);
-              const [deletingTx, setDeletingTx] = useState<Tx | null>(null);
+  // State Edit dan Hapus Transaksi
+  const [editingTx, setEditingTx] = useState<Tx | null>(null);
+  const [deletingTx, setDeletingTx] = useState<Tx | null>(null);
               
-              const [editTxType, setEditTxType] = useState<"income" | "expense">("expense");
-              const [editTxAmount, setEditTxAmount] = useState("");
-              const [editTxDate, setEditTxDate] = useState("");
-              const [editTxWalletId, setEditTxWalletId] = useState("");
-              const [editTxCategoryId, setEditTxCategoryId] = useState("");
-              const [editTxNote, setEditTxNote] = useState("");
+  const [editTxType, setEditTxType] = useState<"income" | "expense">("expense");
+  const [editTxAmount, setEditTxAmount] = useState("");
+  const [editTxDate, setEditTxDate] = useState("");
+  const [editTxWalletId, setEditTxWalletId] = useState("");
+  const [editTxToWalletId, setEditTxToWalletId] = useState("");
+  const [editTxFee, setEditTxFee] = useState("0");
+  const [editTxCategoryId, setEditTxCategoryId] = useState("");
+  const [editTxNote, setEditTxNote] = useState("");
               
-              const [savingTx, setSavingTx] = useState(false);
-              const [deletingTxBusy, setDeletingTxBusy] = useState(false);
+  const [savingTx, setSavingTx] = useState(false);
+  const [deletingTxBusy, setDeletingTxBusy] = useState(false);
   
   const { data: debtList = [] } = useQuery(debtsQuery());
   const debtSum = useMemo(() => debtTotals(debtList), [debtList]);
@@ -269,16 +271,13 @@ function KeuanganPage() {
   
 // Membuka formulir edit transaksi
 function openEditTransaction(t: Tx) {
-  if (t.type === "transfer") {
-    toast.error("Transaksi transfer harus diedit melalui menu Transfer agar saldo kedua dompet tetap sesuai.");
-    return;
-  }
-
   setEditingTx(t);
-  setEditTxType(t.type as "income" | "expense");
+  setEditTxType(t.type as "income" | "expense" | "transfer");
   setEditTxAmount(fmtAmountInput(String(t.amount)));
   setEditTxDate(t.date.slice(0, 10));
   setEditTxWalletId(t.wallet_id);
+  setEditTxToWalletId(t.to_wallet_id || "");
+  setEditTxFee(fmtAmountInput(String(t.fee || 0)));
   setEditTxCategoryId(t.category_id ?? "");
   setEditTxNote(t.note ?? "");
 }
@@ -290,7 +289,6 @@ async function handleSaveTransaction(e: React.FormEvent) {
   if (!editingTx || savingTx) return;
 
   const amount = parseAmount(editTxAmount);
-
   if (!Number.isFinite(amount) || amount <= 0) {
     toast.error("Nominal transaksi harus lebih dari 0.");
     return;
@@ -301,10 +299,22 @@ async function handleSaveTransaction(e: React.FormEvent) {
     return;
   }
 
+  const isTr = editingTx.type === "transfer";
+  if (isTr) {
+    if (!editTxToWalletId) {
+      toast.error("Dompet tujuan transfer wajib dipilih.");
+      return;
+    }
+    if (editTxWalletId === editTxToWalletId) {
+      toast.error("Dompet asal dan tujuan harus berbeda.");
+      return;
+    }
+  }
+
   setSavingTx(true);
 
   try {
-    // 1. Hapus transaksi lama (didukung penuh izin database orang tua)
+    // 1. Hapus transaksi lama
     const { error: delError } = await supabase
       .from("transactions")
       .delete()
@@ -313,18 +323,20 @@ async function handleSaveTransaction(e: React.FormEvent) {
 
     if (delError) throw delError;
 
-    // 2. Simpan transaksi yang sudah diedit dengan ID & pencatat asli
+    // 2. Simpan kembali dengan data baru
     const { error: insError } = await supabase
       .from("transactions")
       .insert({
         id: editingTx.id,
         family_id: me.family_id,
         member_id: editingTx.member_id,
-        type: editTxType,
+        type: editingTx.type,
         amount,
+        fee: isTr ? (parseAmount(editTxFee) || 0) : 0,
         date: editTxDate,
         wallet_id: editTxWalletId,
-        category_id: editTxCategoryId || null,
+        to_wallet_id: isTr ? editTxToWalletId : null,
+        category_id: isTr ? null : (editTxCategoryId || null),
         note: editTxNote.trim(),
         created_at: editingTx.created_at,
       });
@@ -336,7 +348,6 @@ async function handleSaveTransaction(e: React.FormEvent) {
       qc.invalidateQueries({ queryKey: ["beranda"] }),
     ]);
 
-
     setEditingTx(null);
     toast.success("Transaksi berhasil diperbarui!");
   } catch (err) {
@@ -346,43 +357,37 @@ async function handleSaveTransaction(e: React.FormEvent) {
   }
 }
 
-                // Menghapus transaksi
-                async function handleDeleteTransaction() {
-                  if (!deletingTx || deletingTxBusy) return;
-                
-                  // Jangan menghapus satu sisi transfer saja
-                  if (deletingTx.type === "transfer") {
-                    toast.error("Transfer tidak bisa dihapus satu sisi. Gunakan pengelolaan transfer.");
-                    return;
-                  }
-                
-                  setDeletingTxBusy(true);
-                
-                  try {
-                    const { data: deleted, error } = await supabase
-                      .from("transactions")
-                      .delete()
-                      .eq("id", deletingTx.id)
-                      .eq("family_id", me.family_id)
-                      .select("id")
-                      .maybeSingle();
-                
-                    if (error) throw error;
-                    if (!deleted) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk dihapus.");
-                
-                    await Promise.all([
-                      qc.invalidateQueries({ queryKey: ["keuangan"] }),
-                      qc.invalidateQueries({ queryKey: ["beranda"] }),
-                    ]);
-                
-                    setDeletingTx(null);
-                    toast.success("Transaksi berhasil dihapus!");
-                  } catch (err) {
-                    toast.error(err instanceof Error ? err.message : "Gagal menghapus transaksi.");
-                  } finally {
-                    setDeletingTxBusy(false);
-                  }
-                }
+// Menghapus transaksi
+async function handleDeleteTransaction() {
+  if (!deletingTx || deletingTxBusy) return;
+
+  setDeletingTxBusy(true);
+
+  try {
+    const { data: deleted, error } = await supabase
+      .from("transactions")
+      .delete()
+      .eq("id", deletingTx.id)
+      .eq("family_id", me.family_id)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!deleted) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk dihapus.");
+
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["keuangan"] }),
+      qc.invalidateQueries({ queryKey: ["beranda"] }),
+    ]);
+
+    setDeletingTx(null);
+    toast.success("Transaksi berhasil dihapus!");
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : "Gagal menghapus transaksi.");
+  } finally {
+    setDeletingTxBusy(false);
+  }
+}
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
@@ -781,9 +786,8 @@ async function handleSaveTransaction(e: React.FormEvent) {
                     </div>
             
                     <div className="flex flex-col gap-1 shrink-0">
-                      {!isTransfer && me.role === "parent" && (
+                      {me.role === "parent" && (
                         <>
-
                           <button
                             type="button"
                             onClick={() => {
@@ -796,7 +800,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
                           >
                             <Pencil size={16} />
                           </button>
-            
+                    
                           <button
                             type="button"
                             onClick={() => {
@@ -811,15 +815,7 @@ async function handleSaveTransaction(e: React.FormEvent) {
                           </button>
                         </>
                       )}
-            
-                      {isTransfer && (
-                        <span className="text-[10px] text-muted text-right">
-                          Transfer
-                        </span>
-                      )}
                     </div>
-                  </div>
-
 
                   {editingTx?.id === t.id && (
                     <form
@@ -838,7 +834,72 @@ async function handleSaveTransaction(e: React.FormEvent) {
                           ✕ Tutup
                         </button>
                       </div>
-                  
+
+                      {t.type === "transfer" ? (
+                        <>
+                          <Field label="Dompet Asal">
+                            <Select
+                              value={editTxWalletId}
+                              onChange={(e) => setEditTxWalletId(e.target.value)}
+                            >
+                              <option value="">Pilih Dompet Asal</option>
+                              {wallets.map((w) => (
+                                <option key={w.id} value={w.id}>{w.name}</option>
+                              ))}
+                            </Select>
+                          </Field>
+                      
+                          <Field label="Dompet Tujuan">
+                            <Select
+                              value={editTxToWalletId}
+                              onChange={(e) => setEditTxToWalletId(e.target.value)}
+                            >
+                              <option value="">Pilih Dompet Tujuan</option>
+                              {wallets.map((w) => (
+                                <option key={w.id} value={w.id}>{w.name}</option>
+                              ))}
+                            </Select>
+                          </Field>
+                      
+                          <Field label="Biaya Admin (Rp)">
+                            <TextInput
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="0"
+                              value={editTxFee}
+                              onChange={(e) => setEditTxFee(fmtAmountInput(e.target.value))}
+                            />
+                          </Field>
+                        </>
+                      ) : (
+                        <>
+                          <Field label="Dompet">
+                            <Select
+                              value={editTxWalletId}
+                              onChange={(e) => setEditTxWalletId(e.target.value)}
+                            >
+                              <option value="">Pilih Dompet</option>
+                              {wallets.map((w) => (
+                                <option key={w.id} value={w.id}>{w.name}</option>
+                              ))}
+                            </Select>
+                          </Field>
+                      
+                          <Field label="Kategori">
+                            <Select
+                              value={editTxCategoryId}
+                              onChange={(e) => setEditTxCategoryId(e.target.value)}
+                            >
+                              <option value="">Tanpa Kategori</option>
+                              {categories.map((c) => (
+                                <option key={c.id} value={c.id}>{c.name}</option>
+                              ))}
+                            </Select>
+                          </Field>
+                        </>
+                      )}
+
+                      
                       <Field label="Jenis Transaksi">
                         <Select
                           value={editTxType}
