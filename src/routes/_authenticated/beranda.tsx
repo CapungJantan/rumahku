@@ -37,12 +37,10 @@ function Page() {
   const router = useRouter();
   const now = new Date();
   const today = toISODate(now);
-  if (!data) return <div className="min-h-screen mx-auto max-w-[440px]"><Header title="Beranda" onBell={() => setPanel("alerts")} /><Screen><FamilyStart /></Screen></div>;
-
+  if (!data) return <div className="mx-auto max-w-[440px]"><Screen><FamilyStart /></Screen></div>;
     if (data.me.relation?.startsWith("PENDING:")) {
       return (
         <div className="min-h-screen mx-auto max-w-[440px]">
-          <Header title="Beranda" />
           <Screen className="pt-10 text-center space-y-4">
             <div className="bg-surface rounded-[28px] p-6 space-y-4">
               <h2 className="font-display font-semibold text-[24px] leading-tight">
