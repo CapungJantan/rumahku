@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useVisibleClock } from "@/hooks/use-visible-clock";
 import { homeQuery } from "@/lib/home.functions";
 import { rp, dayLong, toISODate, hhmm } from "@/lib/format";
+import { IconChevronLeft, IconChevronRight } from "@/components/app/icons";
 import {
   Avatar,
   Badge,
@@ -345,21 +346,11 @@ function KalenderPage() {
               </button>
             </div>
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={prevMonth}
-                aria-label="Bulan sebelumnya"
-                className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-sand text-ink text-[16px]"
-              >
-                ‹
+              <button type="button" onClick={prevMonth} aria-label="Bulan sebelumnya">
+                <IconChevronLeft size={16} />
               </button>
-              <button
-                type="button"
-                onClick={nextMonth}
-                aria-label="Bulan berikutnya"
-                className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-sand text-ink text-[16px]"
-              >
-                ›
+              <button type="button" onClick={nextMonth} aria-label="Bulan berikutnya">
+                <IconChevronRight size={16} />
               </button>
             </div>
           </div>
