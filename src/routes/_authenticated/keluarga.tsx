@@ -138,10 +138,10 @@ function KeluargaPage() {
     }
   }
 
-  function openParentEditor(m: { id: string; name: string; relation: string; is_head: boolean; role: "parent" | "child"; }) {
-    setEditParent(m);
+  function openParentEditor(m: { id: string; name: string; relation: string; is_head: boolean; role: string; }) {
+    setEditParent({ ...m, role: m.role === "parent" ? "parent" : "child" });
     setEpRelation(m.relation);
-    setEpRole(m.role);
+    setEpRole(m.role === "parent" ? "parent" : "child");
     setSheetMode("parent");
   }
 
