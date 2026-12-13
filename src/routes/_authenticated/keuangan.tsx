@@ -14,6 +14,7 @@ import { TransactionExport } from "@/components/app/transaction-export";
 import { periodRange, PERIODS, type Period } from "@/lib/transaction-period";
 import type { Wallet, Tx } from "@/lib/data";
 import { rp, rpShort, shortDate, toISODate } from "@/lib/format";
+import { fmtAmountInput, parseAmount, rp, rpShort, shortDate, toISODate } from "@/lib/format";
 import {
   Btn,
   Card,
@@ -88,8 +89,8 @@ function KeuanganPage() {
   const [endDate, setEndDate] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
   const [filterWalletId, setFilterWalletId] = useState("");
-  const range = periodRange(period, new Date(), startDate, endDate);
-  const invalidRange = period === "custom" && (!startDate || !endDate || startDate > endDate);
+  const range = { startDate, endDate };
+  const invalidRange = Boolean(startDate && endDate && startDate > endDate);
   const [searchTx, setSearchTx] = useState("");
 
   const [historyPage, setHistoryPage] = useState(0);
