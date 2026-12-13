@@ -163,7 +163,7 @@ export function TransactionFilters({
                 />
               </div>
 
-              {/* 2. Rentang Tanggal */}
+                            {/* 2. Rentang Tanggal */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted">Rentang Tanggal</span>
@@ -173,27 +173,26 @@ export function TransactionFilters({
                     </span>
                   )}
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-muted">Mulai</span>
-                    <TextInput
-                      type="date"
-                      value={start}
-                      max={end || undefined}
-                      onChange={(e) => setStart(e.target.value)}
-                      className="!h-8 !px-2 text-[11px]"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-muted">Selesai</span>
-                    <TextInput
-                      type="date"
-                      value={end}
-                      min={start || undefined}
-                      onChange={(e) => setEnd(e.target.value)}
-                      className="!h-8 !px-2 text-[11px]"
-                    />
-                  </div>
+
+                {/* Kapsul satu baris penuh: tinggi h-9, rounded-full, bg-sand persis seperti CustomSelect */}
+                <div className="w-full h-9 rounded-full bg-sand px-3 flex items-center justify-between gap-1 text-[11px] text-ink focus-within:ring-2 focus-within:ring-terra/40 transition-all">
+                  <input
+                    type="date"
+                    value={start}
+                    max={end || undefined}
+                    onChange={(e) => setStart(e.target.value)}
+                    className="w-full bg-transparent outline-none text-[11px] text-center text-ink cursor-pointer"
+                    aria-label="Tanggal mulai"
+                  />
+                  <span className="text-muted/60 text-[11px] shrink-0 font-bold select-none px-0.5">–</span>
+                  <input
+                    type="date"
+                    value={end}
+                    min={start || undefined}
+                    onChange={(e) => setEnd(e.target.value)}
+                    className="w-full bg-transparent outline-none text-[11px] text-center text-ink cursor-pointer"
+                    aria-label="Tanggal selesai"
+                  />
                 </div>
               </div>
 
