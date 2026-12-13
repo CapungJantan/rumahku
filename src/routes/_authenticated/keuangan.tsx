@@ -2,18 +2,19 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { debtsQuery, debtTotals } from "@/lib/debts";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
-import { Trash2, Pencil } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
 import { CatatSheet, TransferSheet } from "@/components/app/finance-sheets";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
 import { deleteWallet } from "@/lib/wallet-actions";
+import { TransactionSpotlight } from "@/components/app/transaction-spotlight";
 import { TransactionFilters } from "@/components/app/transaction-filters";
 import { TransactionExport } from "@/components/app/transaction-export";
 import { periodRange, PERIODS, type Period } from "@/lib/transaction-period";
 import type { Wallet, Tx } from "@/lib/data";
-import { fmtAmountInput, parseAmount, rp, rpShort, shortDate, toISODate } from "@/lib/format";
+import { rp, rpShort, shortDate, toISODate, parseAmount, fmtAmountInput } from "@/lib/format";
 import {
   Btn,
   Card,
@@ -35,16 +36,16 @@ const WALLET_PALETTE = [
   { id: "ink", bg: "bg-ink", label: "Hitam Arang" },
   { id: "sage", bg: "bg-sage", label: "Hijau Sage" },
   { id: "clay", bg: "bg-clay", label: "Cokelat Clay" },
-  { id: "navy", bg: "bg-[#2B4C6F]", label: "Biru Navy" },
-  { id: "forest", bg: "bg-[#2D5A46]", label: "Hijau Pinus" },
-  { id: "plum", bg: "bg-[#6B2D46]", label: "Merah Plum" },
-  { id: "amber", bg: "bg-[#9E6229]", label: "Emas Amber" },
-  { id: "teal", bg: "bg-[#206371]", label: "Samudera Teal" },
-  { id: "rose", bg: "bg-[#A64B54]", label: "Mawar Rose" },
-  { id: "espresso", bg: "bg-[#4A3525]", label: "Kopi Espresso" },
-  { id: "steel", bg: "bg-[#3D5266]", label: "Biru Baja" },
-  { id: "olive", bg: "bg-[#5B6338]", label: "Zaitun Olive" },
-  { id: "mauve", bg: "bg-[#6D4968]", label: "Ungu Mauve" },
+  { id: "navy", bg: "bg-navy", label: "Biru Navy" },
+  { id: "forest", bg: "bg-forest", label: "Hijau Pinus" },
+  { id: "plum", bg: "bg-plum", label: "Merah Plum" },
+  { id: "amber", bg: "bg-amber", label: "Emas Amber" },
+  { id: "teal", bg: "bg-teal", label: "Samudera Teal" },
+  { id: "rose", bg: "bg-rose", label: "Mawar Rose" },
+  { id: "espresso", bg: "bg-espresso", label: "Kopi Espresso" },
+  { id: "steel", bg: "bg-steel", label: "Biru Baja" },
+  { id: "olive", bg: "bg-olive", label: "Zaitun Olive" },
+  { id: "mauve", bg: "bg-mauve", label: "Ungu Mauve" },
 ];
 
 function groupTransactionsByDate<T extends { date: string }>(rows: T[]): [string, T[]][] {
@@ -87,9 +88,8 @@ function KeuanganPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
-  const [filterWalletId, setFilterWalletId] = useState("");
-  const range = { startDate, endDate };
-  const invalidRange = Boolean(startDate && endDate && startDate > endDate);
+  const range = periodRange(period, new Date(), startDate, endDate);
+  const invalidRange = period === "custom" && (!startDate || !endDate || startDate > endDate);
   const [searchTx, setSearchTx] = useState("");
 
   const [historyPage, setHistoryPage] = useState(0);
@@ -98,16 +98,13 @@ function KeuanganPage() {
     const timer = setTimeout(() => { setHistorySearch(searchTx); setHistoryPage(0); }, 350);
     return () => clearTimeout(timer);
   }, [searchTx]);
+
   const historyFilters = { page: historyPage, type: filterTxType, ...range, categoryId: filterCategory, search: historySearch };
   const history = useQuery({
     ...transactionHistoryQuery(historyFilters),
     enabled: sheetMode === "transaksi" && !invalidRange,
   });
-  
-  const rawRows = invalidRange ? [] : history.data?.rows ?? [];
-  const filteredTransactions = filterWalletId
-  ? rawRows.filter((t) => t.wallet_id === filterWalletId || t.to_wallet_id === filterWalletId)
-  : rawRows;
+  const filteredTransactions = invalidRange ? [] : history.data?.rows ?? [];
 
   // States untuk lembar Tambah Dompet
   const [showAddWallet, setShowAddWallet] = useState(false);
@@ -125,16 +122,17 @@ function KeuanganPage() {
   // State Edit dan Hapus Transaksi
   const [editingTx, setEditingTx] = useState<Tx | null>(null);
   const [deletingTx, setDeletingTx] = useState<Tx | null>(null);
-              
-  const [editTxType, setEditTxType] = useState<"income" | "expense">("expense");
+  
+  const [editTxType, setEditTxType] = useState<"income" | "expense" | "transfer">("expense");
+  const [editTxToWalletId, setEditTxToWalletId] = useState("");
+  const [editTxFee, setEditTxFee] = useState("0");
+
   const [editTxAmount, setEditTxAmount] = useState("");
   const [editTxDate, setEditTxDate] = useState("");
   const [editTxWalletId, setEditTxWalletId] = useState("");
-  const [editTxToWalletId, setEditTxToWalletId] = useState("");
-  const [editTxFee, setEditTxFee] = useState("0");
   const [editTxCategoryId, setEditTxCategoryId] = useState("");
   const [editTxNote, setEditTxNote] = useState("");
-              
+  
   const [savingTx, setSavingTx] = useState(false);
   const [deletingTxBusy, setDeletingTxBusy] = useState(false);
   
@@ -224,6 +222,7 @@ function KeuanganPage() {
       setDeletingWallet(false);
     }
   }
+
   async function handleUpdateWalletColor(walletId: string, newColor: string) {
     try {
       const { error } = await supabase
@@ -268,127 +267,125 @@ function KeuanganPage() {
     }
   }
 
-  
-// Membuka formulir edit transaksi
-function openEditTransaction(t: Tx) {
-  setEditingTx(t);
-  setEditTxType(t.type as "income" | "expense" | "transfer");
-  setEditTxAmount(fmtAmountInput(String(t.amount)));
-  setEditTxDate(t.date.slice(0, 10));
-  setEditTxWalletId(t.wallet_id);
-  setEditTxToWalletId(t.to_wallet_id || "");
-  setEditTxFee(fmtAmountInput(String(t.fee || 0)));
-  setEditTxCategoryId(t.category_id ?? "");
-  setEditTxNote(t.note ?? "");
-}
-
-// Menyimpan perubahan transaksi
-async function handleSaveTransaction(e: React.FormEvent) {
-  e.preventDefault();
-
-  if (!editingTx || savingTx) return;
-
-  const amount = parseAmount(editTxAmount);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    toast.error("Nominal transaksi harus lebih dari 0.");
-    return;
+  // Membuka formulir edit transaksi
+  function openEditTransaction(t: Tx) {
+    setEditingTx(t);
+    setEditTxType(t.type as "income" | "expense" | "transfer");
+    setEditTxAmount(fmtAmountInput(String(t.amount)));
+    setEditTxDate(t.date.slice(0, 10));
+    setEditTxWalletId(t.wallet_id);
+    setEditTxToWalletId(t.to_wallet_id ?? "");
+    setEditTxFee(fmtAmountInput(String(t.fee || 0)));
+    setEditTxCategoryId(t.category_id ?? "");
+    setEditTxNote(t.note ?? "");
   }
 
-  if (!editTxDate || !editTxWalletId) {
-    toast.error("Tanggal dan dompet wajib diisi.");
-    return;
-  }
+  // Menyimpan perubahan transaksi
+  async function handleSaveTransaction(e: React.FormEvent) {
+    e.preventDefault();
 
-  const isTr = editingTx.type === "transfer";
-  if (isTr) {
-    if (!editTxToWalletId) {
-      toast.error("Dompet tujuan transfer wajib dipilih.");
+    if (!editingTx || savingTx) return;
+
+    const amount = parseAmount(editTxAmount);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error("Nominal transaksi harus lebih dari 0.");
       return;
     }
-    if (editTxWalletId === editTxToWalletId) {
-      toast.error("Dompet asal dan tujuan harus berbeda.");
+
+    if (!editTxDate || !editTxWalletId) {
+      toast.error("Tanggal dan dompet wajib diisi.");
       return;
+    }
+
+    if (editTxType === "transfer") {
+      if (!editTxToWalletId) {
+        toast.error("Dompet tujuan wajib dipilih.");
+        return;
+      }
+      if (editTxWalletId === editTxToWalletId) {
+        toast.error("Dompet asal dan tujuan harus berbeda.");
+        return;
+      }
+    }
+
+    setSavingTx(true);
+
+    try {
+      // 1. Hapus transaksi lama
+      const { error: delError } = await supabase
+        .from("transactions")
+        .delete()
+        .eq("id", editingTx.id)
+        .eq("family_id", me.family_id);
+
+      if (delError) throw delError;
+
+      // 2. Simpan transaksi yang sudah diedit dengan ID & pencatat asli
+      const { error: insError } = await supabase
+        .from("transactions")
+        .insert({
+          id: editingTx.id,
+          family_id: me.family_id,
+          member_id: editingTx.member_id,
+          type: editTxType,
+          amount,
+          fee: editTxType === "transfer" ? (parseAmount(editTxFee) || 0) : 0,
+          date: editTxDate,
+          wallet_id: editTxWalletId,
+          to_wallet_id: editTxType === "transfer" ? editTxToWalletId : null,
+          category_id: editTxType === "transfer" ? null : (editTxCategoryId || null),
+          note: editTxNote.trim(),
+          created_at: editingTx.created_at,
+        });
+
+      if (insError) throw insError;
+
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["keuangan"] }),
+        qc.invalidateQueries({ queryKey: ["beranda"] }),
+      ]);
+
+      setEditingTx(null);
+      toast.success("Transaksi berhasil diperbarui!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal memperbarui transaksi.");
+    } finally {
+      setSavingTx(false);
     }
   }
 
-  setSavingTx(true);
+  // Menghapus transaksi
+  async function handleDeleteTransaction() {
+    if (!deletingTx || deletingTxBusy) return;
 
-  try {
-    // 1. Hapus transaksi lama
-    const { error: delError } = await supabase
-      .from("transactions")
-      .delete()
-      .eq("id", editingTx.id)
-      .eq("family_id", me.family_id);
+    setDeletingTxBusy(true);
 
-    if (delError) throw delError;
+    try {
+      const { data: deleted, error } = await supabase
+        .from("transactions")
+        .delete()
+        .eq("id", deletingTx.id)
+        .eq("family_id", me.family_id)
+        .select("id")
+        .maybeSingle();
 
-    // 2. Simpan kembali dengan data baru
-    const { error: insError } = await supabase
-      .from("transactions")
-      .insert({
-        id: editingTx.id,
-        family_id: me.family_id,
-        member_id: editingTx.member_id,
-        type: editingTx.type,
-        amount,
-        fee: isTr ? (parseAmount(editTxFee) || 0) : 0,
-        date: editTxDate,
-        wallet_id: editTxWalletId,
-        to_wallet_id: isTr ? editTxToWalletId : null,
-        category_id: isTr ? null : (editTxCategoryId || null),
-        note: editTxNote.trim(),
-        created_at: editingTx.created_at,
-      });
+      if (error) throw error;
+      if (!deleted) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk dihapus.");
 
-    if (insError) throw insError;
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["keuangan"] }),
+        qc.invalidateQueries({ queryKey: ["beranda"] }),
+      ]);
 
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: ["keuangan"] }),
-      qc.invalidateQueries({ queryKey: ["beranda"] }),
-    ]);
-
-    setEditingTx(null);
-    toast.success("Transaksi berhasil diperbarui!");
-  } catch (err) {
-    toast.error(err instanceof Error ? err.message : "Gagal memperbarui transaksi.");
-  } finally {
-    setSavingTx(false);
+      setDeletingTx(null);
+      toast.success("Transaksi berhasil dihapus!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal menghapus transaksi.");
+    } finally {
+      setDeletingTxBusy(false);
+    }
   }
-}
-
-// Menghapus transaksi
-async function handleDeleteTransaction() {
-  if (!deletingTx || deletingTxBusy) return;
-
-  setDeletingTxBusy(true);
-
-  try {
-    const { data: deleted, error } = await supabase
-      .from("transactions")
-      .delete()
-      .eq("id", deletingTx.id)
-      .eq("family_id", me.family_id)
-      .select("id")
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!deleted) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk dihapus.");
-
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: ["keuangan"] }),
-      qc.invalidateQueries({ queryKey: ["beranda"] }),
-    ]);
-
-    setDeletingTx(null);
-    toast.success("Transaksi berhasil dihapus!");
-  } catch (err) {
-    toast.error(err instanceof Error ? err.message : "Gagal menghapus transaksi.");
-  } finally {
-    setDeletingTxBusy(false);
-  }
-}
-
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
       <div className="flex justify-end px-5"><Btn variant="ghost" disabled={isFetching} onClick={() => refetch()} aria-label="Perbarui keuangan">↻ Perbarui</Btn></div>
@@ -495,9 +492,9 @@ async function handleDeleteTransaction() {
             >
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
                 <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <rect x="3" y="6" width="18" height="12" rx="2.5" />
-                  <path d="M16 12h2" />
-                  <circle cx="16" cy="12" r="1" fill="currentColor" />
+                  <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z" />
+                  <path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2Z" />
+                  <circle cx="16" cy="14" r="1.5" />
                 </svg>
               </span>
               <span className="text-[11px] font-medium text-ink">Dompet</span>
@@ -512,78 +509,104 @@ async function handleDeleteTransaction() {
             >
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
                 <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <path d="M18 20V10M12 20V4M6 20v-6" />
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                 </svg>
               </span>
-              <span className="text-[11px] font-medium text-ink">Budget</span>
+              <span className="text-[11px] font-medium text-ink">Anggaran</span>
             </button>
           </div>
         </div>
 
-        {/* Dompet & Kartu */}
+        {/* Carousel Dompet Real-time */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <SectionTitle>Dompet & Kartu</SectionTitle>
+            <SectionTitle>Dompet & Rekening</SectionTitle>
             <button
               onClick={() => {
                 setWalletToDelete(null);
-                setShowAddWallet(true);
+                setShowAddWallet(false);
                 setSheetMode("dompet");
               }}
-              className="text-[12px] text-terra font-semibold active:opacity-75"
+              className="text-[12px] font-medium text-terra hover:underline"
             >
-              + Tambah
+              Kelola
             </button>
           </div>
-          <WalletCarousel wallets={walletBalances} />
+          <WalletCarousel
+            wallets={wallets}
+            walletBalances={walletBalances}
+            onSelectWallet={(w) => {
+              setSheetMode("dompet");
+            }}
+          />
         </div>
 
-        {/* Sorotan Perlu Perhatian */}
-        <div>
-          <SectionTitle>Perlu Perhatian</SectionTitle>
-          <div className="grid grid-cols-2 gap-2.5">
-            <Link to="/utang" className="block">
-              <Card className="p-3.5 bg-surface border border-line active:opacity-80 h-full">
-                <span className="text-[10px] text-muted font-semibold block uppercase">Sisa Utang</span>
-                <span className="text-[16px] font-bold text-terra mt-1 block">{rpShort(debtSum.hutang)}</span>
-                <span className="text-[10px] text-muted font-semibold block uppercase mt-1.5">Sisa Piutang</span>
-                <span className="text-[14px] font-bold text-sage block">{rpShort(debtSum.piutang)}</span>
-              </Card>
-            </Link>
+        {/* Peringatan Kategori Melebihi Anggaran */}
+        {overBudgetCategories.length > 0 && (
+          <div className="space-y-2">
+            <SectionTitle>Peringatan Anggaran</SectionTitle>
+            <div className="space-y-2">
+              {overBudgetCategories.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="p-3 bg-terra/10 border border-terra/20 rounded-2xl flex items-center justify-between"
+                >
+                  <div className="space-y-0.5">
+                    <span className="text-[13px] font-semibold text-ink flex items-center gap-1.5">
+                      <span>⚠️</span> {cat.name}
+                    </span>
+                    <span className="text-[11px] text-terra block">
+                      Lewat {rp(cat.spent - cat.budget)} dari limit {rp(cat.budget)}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setEditCatId(cat.id);
+                      setEditCatName(cat.name);
+                      setEditBudgetAmount(fmtAmountInput(String(cat.budget)));
+                      setSheetMode("budget");
+                    }}
+                    className="px-2.5 py-1 bg-surface border border-terra/30 text-terra text-[11px] font-medium rounded-xl active:scale-95 transition-transform"
+                  >
+                    Sesuaikan
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
-            <Card className="p-3.5 bg-surface border border-line">
-              <span className="text-[10px] text-muted font-semibold block uppercase">Cicilan Aktif</span>
-              <span className="text-[16px] font-bold text-ink mt-1 block">{activeCicilan.length}</span>
-              <span className="text-[11px] text-muted mt-0.5 block">
-                {activeCicilan[0]?.due_date ? `Jatuh tempo ${shortDate(new Date(activeCicilan[0].due_date))}` : "Lancar"}
+        {/* Tagihan & Pengingat Cicilan Mendatang */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between mb-1">
+            <SectionTitle>Tagihan & Utang Berjalan</SectionTitle>
+            <Link to="/utang" className="text-[12px] font-medium text-terra hover:underline">
+              Buka Manajemen Utang →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Card className="p-3 bg-surface border border-line">
+              <span className="text-[11px] text-muted block">Total Utang & Cicilan</span>
+              <span className="text-[14px] font-semibold text-terra mt-0.5 block">{rp(sisaUtang)}</span>
+              <span className="text-[10px] text-muted mt-1 block">
+                {activeCicilan.length} cicilan aktif
               </span>
             </Card>
 
-            <Btn variant="secondary"
-              className="!h-auto !p-3.5 !rounded-[28px] !block text-left border border-line"
-              onClick={() => {
-                setEditCatId(null);
-                setSheetMode("budget");
-              }}
-            >
-              <span className="text-[10px] text-muted font-semibold block uppercase">Lampaui Budget</span>
-              <span className={`text-[16px] font-bold mt-1 block ${overBudgetCategories.length > 0 ? "text-terra" : "text-sage"}`}>
-                {overBudgetCategories.length}
+            <Card className="p-3 bg-surface border border-line">
+              <span className="text-[11px] text-muted block">Jatuh Tempo Terdekat</span>
+              <span className="text-[14px] font-semibold text-ink mt-0.5 block">
+                {upcomingBills[0] ? rp(Number(upcomingBills[0].amount)) : "Tidak ada"}
               </span>
-              <span className="text-[11px] text-muted mt-0.5 block">dari {categories.length} kategori</span>
-            </Btn>
-
-            <Card className="p-3.5 bg-surface border border-line">
-              <span className="text-[10px] text-muted font-semibold block uppercase">Tagihan Mendatang</span>
-              <span className="text-[16px] font-bold text-ink mt-1 block">{upcomingBills.length}</span>
-              <span className="text-[11px] text-muted mt-0.5 block truncate">
-                {upcomingBills[0]?.name || "Tidak ada tagihan"}
+              <span className="text-[10px] text-muted mt-1 block">
+                {upcomingBills[0]?.due_date ? shortDate(upcomingBills[0].due_date) : "Semua tagihan aman"}
               </span>
             </Card>
           </div>
         </div>
 
-        {/* Transaksi Terakhir */}
+        {/* Riwayat Transaksi Terakhir dengan Efek Spotlight */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <SectionTitle>Transaksi Terakhir</SectionTitle>
@@ -593,11 +616,12 @@ async function handleDeleteTransaction() {
                 setHistoryPage(0);
                 setSheetMode("transaksi");
               }}
-              className="text-[12px] text-terra font-semibold active:opacity-75"
+              className="text-[12px] font-medium text-terra hover:underline"
             >
               Lihat Semua
             </button>
           </div>
+
           <Card className="p-0 overflow-hidden bg-surface border border-line">
             {transactions.slice(0, 5).map((t, idx) => {
               const w = wallets.find((item) => item.id === t.wallet_id);
@@ -605,8 +629,11 @@ async function handleDeleteTransaction() {
               const isIncome = t.type === "income";
               const isTransfer = t.type === "transfer";
               return (
-                <div
+                <TransactionSpotlight
                   key={t.id}
+                  label={`Pilih transaksi ${t.note || cat?.name || t.type}`}
+                  onEdit={me.role === "parent" ? () => { setDeletingTx(null); openEditTransaction(t); } : undefined}
+                  onDelete={me.role === "parent" ? () => { setEditingTx(null); setDeletingTx(t); } : undefined}
                   className={`px-3.5 py-2.5 flex items-center justify-between ${
                     isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"
                   } ${idx !== 0 ? "border-t border-line/60" : ""}`}
@@ -617,595 +644,586 @@ async function handleDeleteTransaction() {
                         isIncome
                           ? "bg-sage/15 text-sage"
                           : isTransfer
-                          ? "bg-sand text-ink"
-                          : "bg-terra/10 text-terra"
+                          ? "bg-sand/70 text-ink"
+                          : "bg-terra/15 text-terra"
                       }`}
                     >
-                      {isIncome ? "↙" : isTransfer ? "⇄" : "↗"}
+                      {isIncome ? "↓" : isTransfer ? "⇄" : "↑"}
                     </span>
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-ink">{cat?.name || (isIncome ? "Pemasukan" : isTransfer ? "Transfer" : "Pengeluaran")}</div>
-                      <div className="text-[11px] text-ink/70 break-words">Ket: {t.note || "—"}</div>
-                      <div className="text-[11px] text-muted">
-                        {shortDate(new Date(t.date))} · {w?.name || "Dompet"}
+                    <div>
+                      <div className="text-[13px] font-semibold text-ink line-clamp-1">
+                        {t.note || cat?.name || (isTransfer ? "Transfer Saldo" : "Transaksi")}
+                      </div>
+                      <div className="text-[11px] text-muted flex items-center gap-1.5">
+                        <span>{shortDate(t.date)}</span>
+                        <span>•</span>
+                        <span>{w?.name || "Dompet"}</span>
                       </div>
                     </div>
                   </div>
                   <span
-                    className={`text-[13px] font-bold ${
-                      isIncome ? "text-sage" : "text-ink"
+                    className={`text-[13px] font-semibold ${
+                      isIncome ? "text-sage" : isTransfer ? "text-ink" : "text-ink"
                     }`}
                   >
                     {isIncome ? `+${rp(t.amount)}` : `−${rp(t.amount)}`}
                   </span>
-                </div>
+                </TransactionSpotlight>
               );
             })}
             {transactions.length === 0 && (
-              <div className="p-6 text-center text-muted text-[13px]">Belum ada riwayat transaksi.</div>
+              <div className="p-5 text-center text-muted text-[13px]">
+                Belum ada transaksi yang dicatat.
+              </div>
             )}
           </Card>
         </div>
 
-        {/* Ringkasan Visual 6 Bulan */}
-        <Card className="p-4 bg-surface border border-line space-y-3">
-          <div className="flex items-center justify-between">
-            <Eyebrow>RINGKASAN VISUAL</Eyebrow>
-            <span className="text-[11px] text-muted">6 Bulan Terakhir</span>
+        {/* Analisis Arus Kas Bulanan */}
+        {monthlyChart.length > 0 && (
+          <div className="space-y-2">
+            <SectionTitle>Arus Kas Bulanan</SectionTitle>
+            <Card className="p-4 bg-surface border border-line space-y-4">
+              <div className="space-y-3">
+                {monthlyChart.slice(0, 4).map((m) => {
+                  const maxVal = Math.max(
+                    ...monthlyChart.map((item) => Math.max(item.income, item.expense)),
+                    1
+                  );
+                  const incPct = Math.min(100, Math.round((m.income / maxVal) * 100));
+                  const expPct = Math.min(100, Math.round((m.expense / maxVal) * 100));
+
+                  return (
+                    <div key={m.month} className="space-y-1">
+                      <div className="flex justify-between text-[11px]">
+                        <span className="font-semibold text-ink">{m.label}</span>
+                        <span className="text-muted">
+                          Bersih:{" "}
+                          <strong className={m.net >= 0 ? "text-sage" : "text-terra"}>
+                            {m.net >= 0 ? `+${rpShort(m.net)}` : `−${rpShort(Math.abs(m.net))}`}
+                          </strong>
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 h-2">
+                        <div className="bg-sand/40 rounded-full overflow-hidden flex justify-end">
+                          <div className="bg-sage h-full rounded-full" style={{ width: `${incPct}%` }} />
+                        </div>
+                        <div className="bg-sand/40 rounded-full overflow-hidden">
+                          <div className="bg-terra h-full rounded-full" style={{ width: `${expPct}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-center gap-6 pt-2 border-t border-line/60 text-[11px] text-muted">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-sage inline-block" /> Pemasukan
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-terra inline-block" /> Pengeluaran
+                </span>
+              </div>
+            </Card>
           </div>
-          <div className="h-32 flex items-end justify-between gap-2 pt-4">
-            {monthlyChart.months.map((m) => {
-              const incH = Math.max(8, Math.round((m.inc / monthlyChart.maxVal) * 90));
-              const expH = Math.max(8, Math.round((m.exp / monthlyChart.maxVal) * 90));
-              return (
-                <div key={m.key} className="flex-1 flex flex-col items-center gap-1.5">
-                  <div className="w-full flex items-end justify-center gap-1 h-24">
-                    <div style={{ height: `${incH}%` }} className="w-2.5 bg-sage/80 rounded-t-sm" title={`Masuk: ${rp(m.inc)}`} />
-                    <div style={{ height: `${expH}%` }} className="w-2.5 bg-terra/80 rounded-t-sm" title={`Keluar: ${rp(m.exp)}`} />
-                  </div>
-                  <span className="text-[10px] text-muted font-medium">{m.label}</span>
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex items-center justify-center gap-4 text-[11px] text-muted pt-2 border-t border-line/50">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-sage" /> Pemasukan
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-terra" /> Pengeluaran
-            </span>
-          </div>
-        </Card>
+        )}
       </Screen>
 
-      {sheetMode === "catat" && (
-        <CatatSheet onClose={() => setSheetMode("none")} me={me} wallets={wallets} categories={categories} walletBalances={walletBalances} />
-      )}
-      {sheetMode === "transfer" && (
-        <TransferSheet onClose={() => setSheetMode("none")} me={me} wallets={wallets} walletBalances={walletBalances} />
-      )}
+      <TabBar currentPath="/keuangan" />
 
-      {/* Sheet Semua Transaksi (Riwayat Lengkap) */}
+      {/* Sheet Catat Transaksi */}
+      <CatatSheet
+        open={sheetMode === "catat"}
+        onClose={() => setSheetMode("none")}
+        wallets={wallets}
+        categories={categories}
+        familyId={me.family_id}
+        memberId={me.id}
+      />
+
+      {/* Sheet Transfer Antar Dompet */}
+      <TransferSheet
+        open={sheetMode === "transfer"}
+        onClose={() => setSheetMode("none")}
+        wallets={wallets}
+        familyId={me.family_id}
+        memberId={me.id}
+      />
+
+      {/* Sheet Riwayat Lengkap Transaksi */}
       {sheetMode === "transaksi" && (
         <Sheet
-            open={true}
-            onClose={() => setSheetMode("none")}
-            title="Riwayat Transaksi"
-            className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
-          >
-          <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 overflow-hidden">
-            <div className="flex items-center justify-between gap-2 py-1">
-              <TransactionFilters
-                walletId={filterWalletId}
-                setWalletId={(v) => { setFilterWalletId(v); setHistoryPage(0); }}
-                wallets={wallets}
-                type={filterTxType}
-                setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
-                category={filterCategory}
-                setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }}
-                categories={categories}
-                start={startDate}
-                end={endDate}
-                setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
-                setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
-              />
-            
-              <TransactionExport 
-                key={JSON.stringify(historyFilters)} 
-                filters={historyFilters} 
-                wallets={wallets} 
-                categories={categories}
-                period={`${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}...`}
-                disabled={invalidRange || searchTx !== historySearch} 
-              />
-            </div>
-
-            {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
-            
-              {groupTransactionsByDate(filteredTransactions).map(([day, items]) => (
-                <div key={day} className="rounded-2xl border border-line bg-surface overflow-hidden">
-                  <div className="px-3 py-2 text-[12px] font-semibold text-muted bg-sand/50 border-b border-line/60">{dayLabel(day)}</div>
-                  <div className="divide-y divide-line/60">
-              {items.map((t) => {
-                const w = wallets.find((item) => item.id === t.wallet_id);
-                const cat = categories.find((c) => c.id === t.category_id);
-                const isIncome = t.type === "income";
-                const isTransfer = t.type === "transfer";
-              
-                return (
-                <div key={t.id} className="space-y-2">
-                  <div
-                    className={`p-3 flex items-center justify-between gap-2 ${
-                      isIncome
-                        ? "bg-sage/10"
-                        : isTransfer
-                        ? "bg-sand/40"
-                        : "bg-terra/[0.07]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <span
-                        className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center font-bold text-[13px] ${
-                          isIncome
-                            ? "bg-sage/15 text-sage"
-                            : isTransfer
-                            ? "bg-sand text-ink"
-                            : "bg-terra/10 text-terra"
-                        }`}
-                      >
-                        {isIncome ? "↙" : isTransfer ? "⇄" : "↗"}
-                      </span>
-            
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-ink">
-                          {cat?.name ||
-                            (isIncome
-                              ? "Pemasukan"
-                              : isTransfer
-                              ? "Transfer"
-                              : "Pengeluaran")}
-                        </div>
-            
-                        <div className="text-[11px] text-ink/70 break-words">
-                          Ket: {t.note || "—"}
-                        </div>
-            
-                        <div className="text-[11px] text-muted">
-                          {shortDate(new Date(t.date))} · {w?.name || "Dompet"}
-                        </div>
-            
-                        <div className="text-[13px] font-bold mt-1">
-                          <span className={isIncome ? "text-sage" : "text-ink"}>
-                            {isIncome ? "+" : "−"}
-                            {rp(t.amount)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-            
-                    <div className="flex flex-col gap-1 shrink-0">
-                      {me.role === "parent" && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeletingTx(null);
-                              openEditTransaction(t);
-                            }}
-                            className="w-9 h-9 rounded-xl bg-surface border border-line text-ink flex items-center justify-center active:scale-95"
-                            title="Edit transaksi"
-                            aria-label="Edit transaksi"
-                          >
-                            <Pencil size={16} />
-                          </button>
-                    
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingTx(null);
-                              setDeletingTx(t);
-                            }}
-                            className="w-9 h-9 rounded-xl bg-surface border border-line text-destructive flex items-center justify-center active:scale-95"
-                            title="Hapus transaksi"
-                            aria-label="Hapus transaksi"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {editingTx?.id === t.id && (
-                    <form
-                      onSubmit={handleSaveTransaction}
-                      className="w-full min-w-0 max-w-full box-border p-4 rounded-2xl border border-sage/30 bg-surface space-y-3 overflow-x-hidden"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-semibold text-ink text-sm">
-                          Edit Transaksi
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={() => setEditingTx(null)}
-                          className="text-muted text-sm"
-                        >
-                          ✕ Tutup
-                        </button>
-                      </div>
-
-                      {t.type === "transfer" ? (
-                        <>
-                          <Field label="Dompet Asal">
-                            <Select
-                              value={editTxWalletId}
-                              onChange={(e) => setEditTxWalletId(e.target.value)}
-                            >
-                              <option value="">Pilih Dompet Asal</option>
-                              {wallets.map((w) => (
-                                <option key={w.id} value={w.id}>{w.name}</option>
-                              ))}
-                            </Select>
-                          </Field>
-                      
-                          <Field label="Dompet Tujuan">
-                            <Select
-                              value={editTxToWalletId}
-                              onChange={(e) => setEditTxToWalletId(e.target.value)}
-                            >
-                              <option value="">Pilih Dompet Tujuan</option>
-                              {wallets.map((w) => (
-                                <option key={w.id} value={w.id}>{w.name}</option>
-                              ))}
-                            </Select>
-                          </Field>
-                      
-                          <Field label="Biaya Admin (Rp)">
-                            <TextInput
-                              type="text"
-                              inputMode="numeric"
-                              placeholder="0"
-                              value={editTxFee}
-                              onChange={(e) => setEditTxFee(fmtAmountInput(e.target.value))}
-                            />
-                          </Field>
-                        </>
-                      ) : (
-                        <>
-                          <Field label="Dompet">
-                            <Select
-                              value={editTxWalletId}
-                              onChange={(e) => setEditTxWalletId(e.target.value)}
-                            >
-                              <option value="">Pilih Dompet</option>
-                              {wallets.map((w) => (
-                                <option key={w.id} value={w.id}>{w.name}</option>
-                              ))}
-                            </Select>
-                          </Field>
-                      
-                          <Field label="Kategori">
-                            <Select
-                              value={editTxCategoryId}
-                              onChange={(e) => setEditTxCategoryId(e.target.value)}
-                            >
-                              <option value="">Tanpa Kategori</option>
-                              {categories.map((c) => (
-                                <option key={c.id} value={c.id}>{c.name}</option>
-                              ))}
-                            </Select>
-                          </Field>
-                        </>
-                      )}
-
-                      
-                      <Field label="Jenis Transaksi">
-                        <Select
-                          value={editTxType}
-                          onChange={(e) =>
-                            setEditTxType(e.target.value as "income" | "expense")
-                          }
-                        >
-                          <option value="expense">Pengeluaran</option>
-                          <option value="income">Pemasukan</option>
-                        </Select>
-                      </Field>
-                  
-                      <Field label="Nominal (Rp)">
-                        <TextInput
-                          required
-                          type="text"
-                          inputMode="numeric"
-                          placeholder="0"
-                          value={editTxAmount}
-                          onChange={(e) => setEditTxAmount(fmtAmountInput(e.target.value))}
-                        />
-                      </Field>
-                  
-                      <Field label="Tanggal Transaksi">
-                        <input
-                          type="date"
-                          required
-                          value={editTxDate}
-                          onChange={(e) => setEditTxDate(e.target.value)}
-                          className="w-full h-11 min-w-0 box-border rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none"
-                        />
-                      </Field>
-                  
-                      <Field label="Dompet">
-                        <Select
-                          value={editTxWalletId}
-                          onChange={(e) => setEditTxWalletId(e.target.value)}
-                        >
-                          <option value="">Pilih Dompet</option>
-                          {wallets.map((w) => (
-                            <option key={w.id} value={w.id}>
-                              {w.name}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                  
-                      <Field label="Kategori">
-                        <Select
-                          value={editTxCategoryId}
-                          onChange={(e) => setEditTxCategoryId(e.target.value)}
-                        >
-                          <option value="">Tanpa Kategori</option>
-                          {categories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                  
-                      <Field label="Keterangan">
-                        <TextInput
-                          placeholder="Keterangan transaksi..."
-                          value={editTxNote}
-                          onChange={(e) => setEditTxNote(e.target.value)}
-                        />
-                      </Field>
-                  
-                      <div className="flex gap-2 pt-2">
-                        <Btn
-                          type="button"
-                          variant="ghost"
-                          className="flex-1"
-                          onClick={() => setEditingTx(null)}
-                        >
-                          Batal
-                        </Btn>
-                        <Btn
-                          type="submit"
-                          className="flex-1"
-                          disabled={savingTx}
-                        >
-                          {savingTx ? "Menyimpan..." : "Simpan Perubahan"}
-                        </Btn>
-                      </div>
-                    </form>
-                  )}
-
-                  {deletingTx?.id === t.id && (
-                    <div className="p-3 rounded-xl border border-destructive/30 bg-destructive/5 space-y-2">
-                      <p className="text-[13px] font-semibold text-ink">
-                        Hapus transaksi ini?
-                      </p>
-                      <p className="text-[11px] text-muted">
-                        Transaksi yang dihapus tidak dapat dikembalikan.
-                      </p>
-            
-                      <div className="flex gap-2">
-                        <Btn
-                          type="button"
-                          variant="secondary"
-                          className="flex-1"
-                          disabled={deletingTxBusy}
-                          onClick={() => setDeletingTx(null)}
-                        >
-                          Batal
-                        </Btn>
-            
-                        <Btn
-                          type="button"
-                          className="flex-1 bg-destructive text-destructive-foreground"
-                          disabled={deletingTxBusy}
-                          onClick={handleDeleteTransaction}
-                        >
-                          {deletingTxBusy ? "Menghapus..." : "Ya, Hapus"}
-                        </Btn>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-              })}</div></div>))}
-
-            {history.isFetching && <p className="text-muted text-sm" role="status">Memuat transaksi…</p>}
-            {history.isError && <div role="alert" className="text-terra text-sm">Riwayat belum tersedia. <Btn variant="ghost" onClick={() => history.refetch()}>Coba lagi</Btn></div>}
-            {!history.isFetching && !history.isError && filteredTransactions.length === 0 && (
-              <div className="p-8 text-center text-muted text-[13px]">
-                Tidak ada transaksi yang cocok.
-              </div>
-            )}
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <Btn variant="secondary" aria-label="Halaman transaksi sebelumnya" disabled={historyPage === 0 || history.isFetching} onClick={() => setHistoryPage((p) => p - 1)}>‹</Btn>
-            <span className="text-muted text-[12px]">Halaman {historyPage + 1}</span>
-            <Btn variant="secondary" aria-label="Halaman transaksi berikutnya" disabled={!history.data?.hasNext || history.isFetching} onClick={() => setHistoryPage((p) => p + 1)}>›</Btn>
-          </div>
-        </div>
-      </Sheet>
-      )}
-      
-      {/* Sheet Kelola & Tambah Dompet */}
-      {sheetMode === "dompet" && (
-        <Sheet
           open={true}
-          onClose={() => { if (deletingWallet) return; setWalletToDelete(null); setSheetMode("none"); }}
-          title={showAddWallet ? "Tambah Dompet Baru" : "Daftar Dompet"}
+          onClose={() => setSheetMode("none")}
+          title="Riwayat Transaksi"
           className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
+          <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 overflow-hidden">
+            <div className="space-y-2">
+              <TextInput
+                placeholder="Cari transaksi atau dompet..."
+                value={searchTx}
+                onChange={(e) => setSearchTx(e.target.value)}
+              />
+            </div>
+            <TransactionFilters
+              period={period}
+              setPeriod={(v) => { setPeriod(v); setHistoryPage(0); }}
+              type={filterTxType}
+              setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
+              category={filterCategory}
+              setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }}
+              categories={categories}
+              start={startDate}
+              end={endDate}
+              setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
+              setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
+            />
+            {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
+            <TransactionExport
+              key={JSON.stringify(historyFilters)}
+              filters={historyFilters}
+              wallets={wallets}
+              categories={categories}
+              period={`${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}${range.startDate ? ` · ${range.startDate} – ${range.endDate}` : ""} · ${filterTxType === "all" ? "Semua Tipe" : filterTxType === "income" ? "Pemasukan" : filterTxType === "expense" ? "Pengeluaran" : "Transfer"} · ${categories.find((c) => c.id === filterCategory)?.name ?? "Semua Kategori"}${historySearch ? ` · Cari: ${historySearch}` : ""}`}
+              disabled={invalidRange || searchTx !== historySearch}
+            />
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
+              {groupTransactionsByDate(filteredTransactions).map(([day, items]) => (
+                <div key={day} className="rounded-2xl border border-line bg-surface overflow-hidden">
+                  <div className="px-3 py-2 text-[12px] font-semibold text-muted bg-sand/50 border-b border-line/60">
+                    {dayLabel(day)}
+                  </div>
+                  <div className="divide-y divide-line/60">
+                    {items.map((t) => {
+                      const w = wallets.find((item) => item.id === t.wallet_id);
+                      const cat = categories.find((c) => c.id === t.category_id);
+                      const isIncome = t.type === "income";
+                      const isTransfer = t.type === "transfer";
 
-        {walletToDelete ? (
-          <div className="space-y-3" role="alert">
-            <p className="font-semibold break-words">Hapus dompet {walletToDelete.name}?</p>
-            <p className="text-[13px] text-muted">Semua transaksi terkait dompet ini, termasuk transfer dari atau ke dompet lain, juga akan terhapus. Saldo dan ringkasan keuangan akan berubah. Tindakan ini tidak dapat dibatalkan.</p>
-            <div className="flex gap-2">
-              <Btn variant="secondary" className="flex-1" disabled={deletingWallet} onClick={() => setWalletToDelete(null)}>Batal</Btn>
-              <Btn className="flex-1 bg-destructive text-destructive-foreground" disabled={deletingWallet} onClick={handleDeleteWallet}><Trash2 size={16} />{deletingWallet ? "Menghapus…" : "Ya, Hapus"}</Btn>
+                      return (
+                        <div key={t.id} className="space-y-2">
+                          <TransactionSpotlight
+                            label={`Pilih transaksi ${t.note || cat?.name || t.type}`}
+                            onEdit={me.role === "parent" ? () => { setDeletingTx(null); openEditTransaction(t); } : undefined}
+                            onDelete={me.role === "parent" ? () => { setEditingTx(null); setDeletingTx(t); } : undefined}
+                            className={`p-3 flex items-center justify-between gap-2 ${
+                              isIncome
+                                ? "bg-sage/10"
+                                : isTransfer
+                                ? "bg-sand/40"
+                                : "bg-terra/[0.07]"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-[13px] ${
+                                  isIncome
+                                    ? "bg-sage/15 text-sage"
+                                    : isTransfer
+                                    ? "bg-sand/70 text-ink"
+                                    : "bg-terra/15 text-terra"
+                                }`}
+                              >
+                                {isIncome ? "↓" : isTransfer ? "⇄" : "↑"}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-[13px] font-semibold text-ink truncate">
+                                  {t.note || cat?.name || (isTransfer ? "Transfer Saldo" : "Transaksi")}
+                                </div>
+                                <div className="text-[11px] text-muted flex items-center gap-1.5 truncate">
+                                  <span>{shortDate(t.date)}</span>
+                                  <span>•</span>
+                                  <span className="truncate">{w?.name || "Dompet"}</span>
+                                  {cat && (
+                                    <>
+                                      <span>•</span>
+                                      <span className="truncate">{cat.name}</span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="text-right shrink-0">
+                              <div
+                                className={`text-[13px] font-bold ${
+                                  isIncome ? "text-sage" : isTransfer ? "text-ink" : "text-ink"
+                                }`}
+                              >
+                                {isIncome ? `+${rp(t.amount)}` : `−${rp(t.amount)}`}
+                              </div>
+                              {isTransfer && t.fee ? (
+                                <div className="text-[10px] text-muted">
+                                  Biaya: {rp(t.fee)}
+                                </div>
+                              ) : null}
+                            </div>
+                          </TransactionSpotlight>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+
+              {history.isFetching && <p className="text-muted text-sm" role="status">Memuat transaksi…</p>}
+              {history.isError && (
+                <div role="alert" className="text-terra text-sm">
+                  Riwayat belum tersedia. <Btn variant="ghost" onClick={() => history.refetch()}>Coba lagi</Btn>
+                </div>
+              )}
+              {!history.isFetching && !history.isError && filteredTransactions.length === 0 && (
+                <div className="p-8 text-center text-muted text-[13px]">
+                  Tidak ada transaksi yang cocok.
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <Btn variant="secondary" aria-label="Halaman transaksi sebelumnya" disabled={historyPage === 0 || history.isFetching} onClick={() => setHistoryPage((p) => p - 1)}>‹</Btn>
+              <span className="text-muted text-[12px]">Halaman {historyPage + 1}</span>
+              <Btn variant="secondary" aria-label="Halaman transaksi berikutnya" disabled={!history.data?.hasNext || history.isFetching} onClick={() => setHistoryPage((p) => p + 1)}>›</Btn>
             </div>
           </div>
-        ) : showAddWallet ? (
-          <form onSubmit={handleAddWallet} className="space-y-4">
-            <Field label="Nama Dompet / Rekening">
-              <TextInput
-                required
-                placeholder="Contoh: Nama Bank, GoPay, DANA"
-                value={wName}
-                onChange={(e) => setWName(e.target.value)}
-              />
-            </Field>
+        </Sheet>
+      )}
 
-            <Field label="Jenis Dompet">
-              <Select value={wKind} onChange={(e) => setWKind(e.target.value as any)}>
-                <option value="bank">Rekening Bank</option>
-                <option value="ewallet">E-Wallet</option>
-                <option value="cash">Uang Tunai</option>
-              </Select>
-            </Field>
-
-            <Field label="4 Digit Terakhir / Catatan (opsional)">
-              <TextInput
-                placeholder="Contoh: 1234 atau Kas Harian"
-                value={wLast4}
-                onChange={(e) => setWLast4(e.target.value)}
-              />
-            </Field>
-
-            <Field label="Pemilik Dompet">
-              <Select value={wOwner} onChange={(e) => setWOwner(e.target.value)}>
-                <option value="">Keluarga (khusus orang tua)</option>
-                {members.filter((m) => m.role === "child" && !m.is_pet).map((m) => (
-                  <option key={m.id} value={m.id}>{m.name} (anak)</option>
-                ))}
-              </Select>
-            </Field>
-
-            <Field label="Warna Kartu Dompet">
-              <div className="flex items-center gap-2.5 overflow-x-auto py-1.5 -mr-4 pr-4 no-scrollbar">
-                {WALLET_PALETTE.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setWColor(c.id)}
-                    className={`w-7 h-7 rounded-full shrink-0 ${c.bg} flex items-center justify-center`}
-                    title={c.label}
+      {/* Sheet Edit Transaksi Minimalis (Dukungan Transfer & Biaya Admin) */}
+      {editingTx && (
+        <Sheet
+          open={true}
+          onClose={() => { if (!savingTx) setEditingTx(null); }}
+          title="Edit Transaksi"
+          className="!pb-4 [&_h2]:!text-[20px]"
+        >
+          <form
+            onSubmit={handleSaveTransaction}
+            className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 [&>label]:min-w-0 [&_label]:space-y-1 [&_label>span]:text-[12px] [&_input]:h-10 [&_input]:rounded-lg [&_input]:px-3 [&_input]:text-base [&_select]:h-10 [&_select]:rounded-lg [&_select]:pl-3 [&_select]:pr-8 [&_select]:text-base [&_select]:truncate"
+          >
+            {editTxType === "transfer" ? (
+              <>
+                <Field label="Nominal Transfer (Rp)">
+                  <TextInput
+                    required
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={editTxAmount}
+                    onChange={(e) => setEditTxAmount(fmtAmountInput(e.target.value))}
+                  />
+                </Field>
+                <Field label="Biaya Admin (Rp)">
+                  <TextInput
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={editTxFee}
+                    onChange={(e) => setEditTxFee(fmtAmountInput(e.target.value))}
+                  />
+                </Field>
+                <Field label="Dari Dompet">
+                  <Select
+                    value={editTxWalletId}
+                    onChange={(e) => setEditTxWalletId(e.target.value)}
                   >
-                    {wColor === c.id && (
-                      <span className="text-white text-[12px] font-bold leading-none">✓</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </Field>
+                    <option value="">Pilih Dompet Asal</option>
+                    {wallets.map((w) => (
+                      <option key={w.id} value={w.id}>{w.name}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Ke Dompet">
+                  <Select
+                    value={editTxToWalletId}
+                    onChange={(e) => setEditTxToWalletId(e.target.value)}
+                  >
+                    <option value="">Pilih Dompet Tujuan</option>
+                    {wallets.map((w) => (
+                      <option key={w.id} value={w.id}>{w.name}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <div className="col-span-2 min-w-0">
+                  <Field label="Tanggal">
+                    <TextInput
+                      type="date"
+                      required
+                      value={editTxDate}
+                      onChange={(e) => setEditTxDate(e.target.value)}
+                      className="block min-w-0 appearance-none text-left leading-normal [font-family:inherit] [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:text-left [&::-webkit-datetime-edit]:p-0 [&::-webkit-datetime-edit]:leading-normal [&::-webkit-datetime-edit-fields-wrapper]:p-0"
+                    />
+                  </Field>
+                </div>
+              </>
+            ) : (
+              <>
+                <Field label="Nominal (Rp)">
+                  <TextInput
+                    required
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={editTxAmount}
+                    onChange={(e) => setEditTxAmount(fmtAmountInput(e.target.value))}
+                  />
+                </Field>
+                <Field label="Tanggal">
+                  <TextInput
+                    type="date"
+                    required
+                    value={editTxDate}
+                    onChange={(e) => setEditTxDate(e.target.value)}
+                    className="block min-w-0 appearance-none text-left leading-normal [font-family:inherit] [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:text-left [&::-webkit-datetime-edit]:p-0 [&::-webkit-datetime-edit]:leading-normal [&::-webkit-datetime-edit-fields-wrapper]:p-0"
+                  />
+                </Field>
+                <Field label="Dompet">
+                  <Select
+                    value={editTxWalletId}
+                    onChange={(e) => setEditTxWalletId(e.target.value)}
+                  >
+                    <option value="">Pilih Dompet</option>
+                    {wallets.map((w) => (
+                      <option key={w.id} value={w.id}>{w.name}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Kategori">
+                  <Select
+                    value={editTxCategoryId}
+                    onChange={(e) => setEditTxCategoryId(e.target.value)}
+                  >
+                    <option value="">Tanpa Kategori</option>
+                    {categories
+                      .filter(
+                        (c) =>
+                          (editTxType === "income" ? c.kind === "income" : c.kind !== "income") ||
+                          c.id === editTxCategoryId
+                      )
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                  </Select>
+                </Field>
+              </>
+            )}
 
+            <div className="col-span-2 min-w-0">
+              <Field label="Keterangan">
+                <TextInput
+                  placeholder="Keterangan transaksi..."
+                  value={editTxNote}
+                  onChange={(e) => setEditTxNote(e.target.value)}
+                />
+              </Field>
+            </div>
 
+            <div className="col-span-2 flex gap-2 pt-1">
+              <Btn
+                type="button"
+                variant="ghost"
+                className="h-10 flex-1 rounded-lg px-3 text-[14px]"
+                onClick={() => setEditingTx(null)}
+              >
+                Batal
+              </Btn>
+              <Btn
+                type="submit"
+                className="h-10 flex-1 rounded-lg px-3 text-[14px]"
+                disabled={savingTx}
+              >
+                {savingTx ? "Menyimpan..." : "Simpan Perubahan"}
+              </Btn>
+            </div>
+          </form>
+        </Sheet>
+      )}
+
+      {/* Sheet Hapus Transaksi */}
+      {deletingTx && (
+        <Sheet
+          open={true}
+          onClose={() => { if (!deletingTxBusy) setDeletingTx(null); }}
+          title="Hapus Transaksi"
+        >
+          <div className="p-3 rounded-xl border border-destructive/30 bg-destructive/5 space-y-2">
+            <p className="text-[13px] font-semibold text-ink">
+              Hapus transaksi ini?
+            </p>
+            <p className="text-[12px] text-muted leading-relaxed">
+              Tindakan ini tidak bisa dibatalkan. Catatan dan saldo dompet terkait akan disesuaikan otomatis.
+            </p>
             <div className="flex gap-2 pt-2">
               <Btn
                 type="button"
                 variant="ghost"
-                onClick={() => setShowAddWallet(false)}
                 className="flex-1"
+                disabled={deletingTxBusy}
+                onClick={() => setDeletingTx(null)}
               >
                 Batal
               </Btn>
-              <Btn type="submit" disabled={busy} className="flex-1">
-                {busy ? "Menyimpan…" : "Simpan"}
+              <Btn
+                type="button"
+                variant="destructive"
+                className="flex-1"
+                disabled={deletingTxBusy}
+                onClick={handleDeleteTransaction}
+              >
+                {deletingTxBusy ? "Menghapus..." : "Ya, Hapus"}
               </Btn>
             </div>
-          </form>
-        ) : (
+          </div>
+        </Sheet>
+      )}
+
+      {/* Sheet Kelola & Tambah Dompet */}
+      {sheetMode === "dompet" && (
+        <Sheet
+          open={true}
+          onClose={() => {
+            setSheetMode("none");
+            setShowAddWallet(false);
+          }}
+          title="Kelola Dompet & Rekening"
+          className="top-24 max-h-[calc(100dvh-96px)] rounded-t-[24px]"
+        >
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] text-muted">Total {wallets.length} Akun</span>
-              <button
-                onClick={() => setShowAddWallet(true)}
-                className="text-[13px] text-terra font-semibold"
+              <span className="text-[12px] text-muted font-medium">Daftar Dompet Keluarga</span>
+              <Btn
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowAddWallet(!showAddWallet)}
               >
-                + Tambah Akun
-              </button>
+                {showAddWallet ? "Tutup Form" : "+ Tambah Dompet"}
+              </Btn>
             </div>
 
-            <div className="max-h-[50vh] overflow-y-auto space-y-2.5 pr-1">
-              {walletBalances.map((w) => {
-                const currentColorObj = WALLET_PALETTE.find((c) => c.id === w.color);
-                const isEditingThisColor = editingWalletColorId === w.id;
-
-                return (
-                  <div
-                    key={w.id}
-                    className="p-3.5 bg-sand/30 rounded-2xl space-y-2"
+            {showAddWallet && (
+              <form onSubmit={handleAddWallet} className="p-4 bg-sand/30 rounded-2xl border border-line space-y-3">
+                <div className="text-[13px] font-semibold text-ink">Tambah Dompet Baru</div>
+                <Field label="Nama Dompet / Bank">
+                  <TextInput
+                    placeholder="Contoh: BCA Utama, Gopay, Kas Tunai"
+                    value={wName}
+                    onChange={(e) => setWName(e.target.value)}
+                    required
+                  />
+                </Field>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Tipe Dompet">
+                    <Select
+                      value={wKind}
+                      onChange={(e) => setWKind(e.target.value as any)}
+                    >
+                      <option value="bank">Bank</option>
+                      <option value="ewallet">E-Wallet</option>
+                      <option value="cash">Tunai / Kas</option>
+                    </Select>
+                  </Field>
+                  <Field label="4 Digit Terakhir (Opsional)">
+                    <TextInput
+                      placeholder="Contoh: 8892"
+                      value={wLast4}
+                      onChange={(e) => setWLast4(e.target.value)}
+                      maxLength={4}
+                    />
+                  </Field>
+                </div>
+                <Field label="Pemilik Dompet">
+                  <Select
+                    value={wOwner}
+                    onChange={(e) => setWOwner(e.target.value)}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      {/* 1. Bulatan warna dompet (klik untuk ubah warna) */}
+                    <option value="">Rekening Keluarga (Bersama)</option>
+                    {members.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} ({m.role === "parent" ? "Orang Tua" : "Anak"})
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Warna Kartu">
+                  <div className="grid grid-cols-7 gap-2 pt-1">
+                    {WALLET_PALETTE.map((pal) => (
                       <button
+                        key={pal.id}
                         type="button"
-                        onClick={() => setEditingWalletColorId(isEditingThisColor ? null : w.id)}
-                        className={`w-6 h-6 rounded-full shrink-0 ${currentColorObj?.bg || "bg-terra"} flex items-center justify-center`}
-                        title="Klik untuk ubah warna"
-                      >
-                        <span className="text-[9px] text-white/90">✎</span>
-                      </button>
+                        onClick={() => setWColor(pal.id)}
+                        className={`h-8 rounded-xl ${pal.bg} border-2 transition-transform active:scale-95 ${
+                          wColor === pal.id ? "border-ink scale-105" : "border-transparent"
+                        }`}
+                        title={pal.label}
+                      />
+                    ))}
+                  </div>
+                </Field>
+                <div className="flex gap-2 pt-2">
+                  <Btn type="button" variant="ghost" className="flex-1" onClick={() => setShowAddWallet(false)}>
+                    Batal
+                  </Btn>
+                  <Btn type="submit" disabled={busy} className="flex-1">
+                    {busy ? "Menyimpan…" : "Simpan Dompet"}
+                  </Btn>
+                </div>
+              </form>
+            )}
 
-                      {/* 2. Informasi Nama & Tipe Dompet */}
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[10px] text-muted uppercase font-semibold">{w.kind}</div>
-                        <div className="text-[14px] font-semibold text-ink mt-0.5 break-words">{w.name}</div>
-                        <div className="text-[11px] text-muted">
-                          {w.last4 ? `•••• ${w.last4}` : w.label || "Akun Aktif"}
+            <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
+              {wallets.map((w) => {
+                const bal = walletBalances.find((b) => b.id === w.id)?.balance ?? 0;
+                return (
+                  <div key={w.id} className="p-3 bg-surface border border-line rounded-2xl space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: w.color }} />
+                        <div>
+                          <div className="text-[13px] font-semibold text-ink">{w.name}</div>
+                          <div className="text-[11px] text-muted">{w.label || "Rekening bersama"}</div>
                         </div>
                       </div>
-
-                      {/* 3. Saldo */}
-                      <div className="text-right min-w-0">
-                        <span className="text-[10px] text-muted block font-medium">Saldo</span>
-                        <span className="text-[14px] font-bold text-ink break-all">{rp(w.balance)}</span>
+                      <div className="text-right">
+                        <div className="text-[13px] font-bold text-ink">{rp(bal)}</div>
+                        <div className="flex items-center gap-2 justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setEditingWalletColorId(editingWalletColorId === w.id ? null : w.id)}
+                            className="text-[11px] text-terra hover:underline"
+                          >
+                            Ubah Warna
+                          </button>
+                          {me.role === "parent" && (
+                            <button
+                              type="button"
+                              onClick={() => setWalletToDelete(w)}
+                              className="text-muted hover:text-terra text-[11px]"
+                              title="Hapus dompet"
+                            >
+                              Hapus
+                            </button>
+                          )}
+                        </div>
                       </div>
-
-                      {/* 4. Tombol Hapus Dompet */}
-                      <Btn
-                        variant="ghost"
-                        className="!h-10 !w-10 !p-0 shrink-0 text-destructive"
-                        aria-label={`Hapus dompet ${w.name}`}
-                        title={`Hapus dompet ${w.name}`}
-                        onClick={() => setWalletToDelete(w)}
-                      >
-                        <Trash2 size={18} />
-                      </Btn>
                     </div>
 
-                    {/* 5. Deretan warna yang terbuka saat bulatan warna di atas diklik */}
-                    {isEditingThisColor && (
-                      <div className="pt-2 border-t border-line/60">
-                        <div className="text-[11px] font-medium text-muted mb-1.5">Pilih warna baru:</div>
-                        <div className="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
-                          {WALLET_PALETTE.map((c) => (
+                    {editingWalletColorId === w.id && (
+                      <div className="pt-2 border-t border-line/60 space-y-1.5">
+                        <span className="text-[11px] text-muted block">Pilih warna baru:</span>
+                        <div className="grid grid-cols-7 gap-1.5">
+                          {WALLET_PALETTE.map((pal) => (
                             <button
-                              key={c.id}
+                              key={pal.id}
                               type="button"
-                              onClick={() => handleUpdateWalletColor(w.id, c.id)}
-                              className={`w-6 h-6 rounded-full shrink-0 ${c.bg} flex items-center justify-center`}
-                              title={c.label}
-                            >
-                              {w.color === c.id && (
-                                <span className="text-white text-[10px] font-bold leading-none">✓</span>
-                              )}
-                            </button>
+                              onClick={() => handleUpdateWalletColor(w.id, pal.id)}
+                              className={`h-7 rounded-lg ${pal.bg} border transition-transform active:scale-95 ${
+                                w.color === pal.id ? "border-ink scale-105" : "border-transparent"
+                              }`}
+                              title={pal.label}
+                            />
                           ))}
                         </div>
                       </div>
@@ -1214,135 +1232,162 @@ async function handleDeleteTransaction() {
                 );
               })}
             </div>
-            {!wallets.length && <p className="text-muted text-[13px] text-center py-3">Belum ada dompet.</p>}
           </div>
-        )}
-      </Sheet>
+        </Sheet>
       )}
-      
-      {/* Sheet Anggaran / Budget Lengkap */}
+
+      {/* Sheet Konfirmasi Hapus Dompet */}
+      {walletToDelete && (
+        <Sheet
+          open={true}
+          onClose={() => { if (!deletingWallet) setWalletToDelete(null); }}
+          title="Hapus Dompet"
+        >
+          <div className="p-4 rounded-2xl border border-destructive/30 bg-destructive/5 space-y-3">
+            <p className="text-[13px] font-semibold text-ink">
+              Hapus dompet &ldquo;{walletToDelete.name}&rdquo;?
+            </p>
+            <p className="text-[12px] text-muted leading-relaxed">
+              Tindakan ini tidak bisa dibatalkan. Riwayat transaksi lama tetap tersimpan, namun dompet tidak akan muncul lagi di pencatatan baru.
+            </p>
+            <div className="flex gap-2 pt-2">
+              <Btn
+                type="button"
+                variant="ghost"
+                className="flex-1"
+                disabled={deletingWallet}
+                onClick={() => setWalletToDelete(null)}
+              >
+                Batal
+              </Btn>
+              <Btn
+                type="button"
+                variant="destructive"
+                className="flex-1"
+                disabled={deletingWallet}
+                onClick={handleDeleteWallet}
+              >
+                {deletingWallet ? "Menghapus…" : "Ya, Hapus"}
+              </Btn>
+            </div>
+          </div>
+        </Sheet>
+      )}
+
+      {/* Sheet Kelola Anggaran & Batas Kategori */}
       {sheetMode === "budget" && (
         <Sheet
           open={true}
-          onClose={() => setSheetMode("none")}
-          title="Anggaran Bulanan"
-          className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
+          onClose={() => {
+            setSheetMode("none");
+            setEditCatId(null);
+          }}
+          title="Anggaran Kategori Bulanan"
+          className="top-24 max-h-[calc(100dvh-96px)] rounded-t-[24px]"
         >
-
-        <div className="space-y-4">
-          <div className="bg-sand/40 rounded-2xl p-4 space-y-2">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="text-muted">Total Terpakai Bulan Ini</span>
-              <span className="font-semibold text-ink">
-                {rp(totalSpentInBudget)} / {totalBudgeted > 0 ? rp(totalBudgeted) : "Belum diatur"}
-              </span>
-            </div>
-            {totalBudgeted > 0 && (
-              <ProgressBar
-                pct={(totalSpentInBudget / totalBudgeted) * 100}
-                tone={totalSpentInBudget > totalBudgeted ? "terra" : "sage"}
-              />
-            )}
-          </div>
-
-          {editCatId ? (
-            <form onSubmit={handleSaveBudget} className="p-4 bg-surface border border-line rounded-2xl space-y-3">
-              <div className="text-[13px] font-semibold text-ink">
-                Ubah Nama & Batas Anggaran
+          <div className="space-y-4">
+            <div className="bg-sand/30 p-3.5 rounded-2xl border border-line flex items-center justify-between">
+              <div>
+                <span className="text-[11px] text-muted block">Total Anggaran Dialokasikan</span>
+                <span className="text-[15px] font-bold text-ink">{rp(totalBudgeted)}</span>
               </div>
-              <Field label="Nama Kategori">
-                <TextInput
-                  required
-                  placeholder="Nama kategori..."
-                  value={editCatName}
-                  onChange={(e) => setEditCatName(e.target.value)}
-                />
-              </Field>
-              <Field label="Nominal Budget Bulanan (Rp)">
-                <TextInput
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={editBudgetAmount}
-                  onChange={(e) => setEditBudgetAmount(fmtAmountInput(e.target.value))}
-                />
-              </Field>
-
-              <div className="flex gap-2">
-                <Btn
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setEditCatId(null)}
-                  className="flex-1"
-                >
-                  Batal
-                </Btn>
-                <Btn type="submit" disabled={busy} className="flex-1">
-                  {busy ? "Menyimpan…" : "Simpan Perubahan"}
-                </Btn>
+              <div className="text-right">
+                <span className="text-[11px] text-muted block">Total Terpakai</span>
+                <span className="text-[15px] font-bold text-ink">{rp(totalSpentInBudget)}</span>
               </div>
-            </form>
-
-          ) : (
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] text-muted font-medium">Batas Anggaran per Kategori</span>
-              <span className="text-[11px] text-muted">Klik kategori untuk ubah limit</span>
             </div>
-          )}
 
-          <div className="max-h-[48vh] overflow-y-auto space-y-2.5 pr-1">
-            {categoryBudgets.map((cat) => (
-              <div
-                key={cat.id}
-                onClick={() => {
-                  setEditCatId(cat.id);
-                  setEditCatName(cat.name);
-                  setEditBudgetAmount(cat.budget ? fmtAmountInput(String(cat.budget)) : "");
-                }}
-
-                className="p-3.5 bg-sand/30 hover:bg-sand/50 transition-colors rounded-2xl cursor-pointer space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[15px]">{"🏷️"}</span>
-                    <span className="text-[13px] font-semibold text-ink">{cat.name}</span>
-                  </div>
-                  <div className="text-right">
-                    <span
-                      className={`text-[12px] font-bold ${
-                        cat.status.over ? "text-terra" : "text-ink"
-                      }`}
-                    >
-                      {rp(cat.spent)}
-                    </span>
-                    <span className="text-[11px] text-muted block">
-                      dari {cat.budget > 0 ? rp(cat.budget) : "Rp0"}
-                    </span>
-                  </div>
+            {editCatId ? (
+              <form onSubmit={handleSaveBudget} className="p-4 bg-sand/40 rounded-2xl border border-line space-y-3">
+                <div className="text-[13px] font-semibold text-ink">Ubah Batas Anggaran Kategori</div>
+                <Field label="Nama Kategori">
+                  <TextInput
+                    value={editCatName}
+                    onChange={(e) => setEditCatName(e.target.value)}
+                    required
+                  />
+                </Field>
+                <Field label="Limit Anggaran Bulanan (Rp)">
+                  <TextInput
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Contoh: 1.500.000 (0 jika tanpa limit)"
+                    value={editBudgetAmount}
+                    onChange={(e) => setEditBudgetAmount(fmtAmountInput(e.target.value))}
+                  />
+                </Field>
+                <div className="flex gap-2 pt-2">
+                  <Btn
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setEditCatId(null)}
+                    className="flex-1"
+                  >
+                    Batal
+                  </Btn>
+                  <Btn type="submit" disabled={busy} className="flex-1">
+                    {busy ? "Menyimpan…" : "Simpan Perubahan"}
+                  </Btn>
                 </div>
+              </form>
+            ) : (
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] text-muted font-medium">Batas Anggaran per Kategori</span>
+                <span className="text-[11px] text-muted">Klik kategori untuk ubah limit</span>
+              </div>
+            )}
 
-                {cat.budget > 0 ? (
-                  <div className="space-y-1">
-                    <ProgressBar pct={cat.status.pct} tone={cat.status.over ? "terra" : "sage"} />
-                    <div className="flex justify-between text-[10px] text-muted">
-                      <span>{Math.round(cat.status.pct)}% terpakai</span>
-                      <span>
-                        {cat.status.over
-                          ? `Lewat ${rp(cat.spent - cat.budget)}`
-                          : `Sisa ${rp(cat.status.remaining)}`}
+            <div className="max-h-[48vh] overflow-y-auto space-y-2.5 pr-1">
+              {categoryBudgets.map((cat) => (
+                <div
+                  key={cat.id}
+                  onClick={() => {
+                    setEditCatId(cat.id);
+                    setEditCatName(cat.name);
+                    setEditBudgetAmount(cat.budget ? fmtAmountInput(String(cat.budget)) : "");
+                  }}
+                  className="p-3.5 bg-sand/30 hover:bg-sand/50 transition-colors rounded-2xl cursor-pointer space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[15px]">{"🏷️"}</span>
+                      <span className="text-[13px] font-semibold text-ink">{cat.name}</span>
+                    </div>
+                    <div className="text-right">
+                      <span
+                        className={`text-[12px] font-bold ${
+                          cat.status.over ? "text-terra" : "text-ink"
+                        }`}
+                      >
+                        {rp(cat.spent)}
+                      </span>
+                      <span className="text-[11px] text-muted block">
+                        dari {cat.budget > 0 ? rp(cat.budget) : "Rp0"}
                       </span>
                     </div>
                   </div>
-                ) : (
-                  <div className="text-[11px] text-terra font-medium">Belum ada batas anggaran</div>
-                )}
-              </div>
-            ))}
+
+                  {cat.budget > 0 ? (
+                    <div className="space-y-1">
+                      <ProgressBar pct={cat.status.pct} tone={cat.status.over ? "terra" : "sage"} />
+                      <div className="flex justify-between text-[10px] text-muted">
+                        <span>{Math.round(cat.status.pct)}% terpakai</span>
+                        <span>
+                          {cat.status.over
+                            ? `Lewat ${rp(cat.spent - cat.budget)}`
+                            : `Sisa ${rp(cat.status.remaining)}`}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-terra font-medium">Belum ada batas anggaran</div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </Sheet>
+        </Sheet>
       )}
-      
     </div>
   );
 }
