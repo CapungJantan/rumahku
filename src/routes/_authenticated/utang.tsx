@@ -218,7 +218,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
           <Field label="Total cicilan"><TextInput inputMode="numeric" placeholder="20" value={instCount} onChange={(e) => setInstCount(e.target.value)} /></Field>
           <Field label="Sudah dibayar"><TextInput inputMode="numeric" placeholder="0" value={instPaid} onChange={(e) => setInstPaid(e.target.value)} /></Field>
         </div>
-        <Field label="Tanggal berutang (opsional)"><TextInput type="date" className={dateClass} value={borrowed} onChange={(e) => setBorrowed(e.target.value)} /></Field>
+        
         <div className="grid grid-cols-2 gap-2.5">
           <Field label={isP ? "Jatuh tempo tagih" : "Jatuh tempo bayar"}><TextInput type="date" className={dateClass} value={due} onChange={(e) => setDue(e.target.value)} /></Field>
           <Field label="Ingatkan H-"><TextInput inputMode="numeric" value={remind} onChange={(e) => setRemind(e.target.value)} /></Field>
