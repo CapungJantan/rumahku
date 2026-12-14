@@ -387,8 +387,6 @@ function KeuanganPage() {
   }
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
-      <div className="flex justify-end px-5"><Btn variant="ghost" disabled={isFetching} onClick={() => refetch()} aria-label="Perbarui keuangan">↻ Perbarui</Btn></div>
-
       <Screen className="space-y-6 pt-2">
         {/* Kartu Utama: Kekayaan Keluarga */}
         <Card className="bg-surface border border-line shadow-float p-5 space-y-4">
