@@ -354,30 +354,30 @@ function AuthenticatedLayout() {
               />
 
               {/* Kontainer Popover Melayang Menimpa Pojok Kanan Atas */}
-              <div className="absolute right-0 top-0 z-[70] w-[280px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2.5 animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute -right-px -top-px z-[70] w-[280px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2 pt-0 animate-in fade-in zoom-in-95 duration-150">
                 
                 {/* Tampilan 1: Menu Utama Profil */}
                 {viewMode === "menu" ? (
-                  <div className="space-y-2.5">
-                    {/* Baris Atas: Nama di Kiri, Avatar Menimpa di Kanan */}
-                    <div className="flex items-center justify-between gap-3 px-2 py-1">
-                      <div className="min-w-0 flex-1 text-left">
+                  <div className="space-y-2">
+                    {/* Baris Atas: Nama di Kiri, Avatar Persis Menimpa Logo Header di Kanan */}
+                    <div className="flex items-center justify-between pl-2 pr-0 h-11">
+                      <div className="min-w-0 flex-1 text-left pr-2">
                         <p className="font-semibold text-[14px] leading-tight truncate">{meName}</p>
                         <p className="text-muted text-[11px] truncate mt-0.5">{familyName} · {myRole}</p>
                       </div>
                       
-                      {/* Avatar di kanan (menimpa tombol header, klik untuk menutup) */}
+                      {/* Avatar kanan: ukuran, bentuk, dan posisi sama persis 1:1 dengan header */}
                       <button
                         type="button"
                         onClick={() => setProfileOpen(false)}
-                        className="w-9 h-9 p-0 shrink-0 grid place-items-center active:scale-95 transition-transform"
-                        title="Tutup profil"
+                        aria-label="Tutup profil"
+                        className="w-11 h-11 p-0 shrink-0 grid place-items-center active:scale-95 transition-transform"
                       >
                         <Avatar name={meName} size={36} ring />
                       </button>
                     </div>
 
-                    <div className="h-px bg-line/60 my-1" />
+                    <div className="h-px bg-line/60 -mx-2" />
 
                     {/* Daftar Menu Cepat */}
                     <div className="space-y-1 pt-0.5">
