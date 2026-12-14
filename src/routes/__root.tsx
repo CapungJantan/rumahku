@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { InactivityGuard } from "@/components/app/inactivity-guard";
 
 function NotFoundComponent() {
   return (
@@ -179,6 +180,7 @@ function RootComponent() {
 
       <Outlet />
       <Toaster position="top-center" />
+      <InactivityGuard />
     </QueryClientProvider>
   );
 }
