@@ -1,31 +1,31 @@
 import { useEffect, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 
-const INACTIVITY_TIMEOUT_MS = 30 * 1000; // 30 detik tanpa interaksi
-const COUNTDOWN_SECONDS = 10;            // 10 detik hitungan mundur
+// Batas waktu tidak aktif (30 detik) & hitung mundur (10 detik)
+const INACTIVITY_TIMEOUT_MS = 30* 1000;
+const COUNTDOWN_SECONDS = 10;
 
-// Fungsi pembantu getar aman (khusus HP/peramban yang mendukung)
-const triggerVibration = (pattern: number | number[]) => {
-  if (typeof window !== "undefined" && "vibrate" in navigator) {
-    try {
-      navigator.vibrate(pattern);
-    } catch {
-      // Abaikan jika browser membatasi getar
-    }
-  }
-};
+// Daftar rute publik (tidak perlu penghitung waktu saat belum login)
+const PUBLIC_PATHS = ["/", "/auth", "/gabung", "/reset-password"];
 
 export function InactivityGuard() {
-  const [isWarningOpen, setIsWarningOpen] = useState(false);
-  const [isAppClosed, setIsAppClosed] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
+  const currentPath = useRouterState({ select: (s) => s.location.pathname });
+  const isPublicPage = PUBLIC_PATHS.some((path) =>
+    path === "/" ? currentPath === "/" : currentPath.startsWith(path)
+  );
 
+  const [isWarningOpen, setIsWarningOpen] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
+  const [isAppClosed, setIsAppClosed] = useState(false);
+
+  // Ref penanda agar timer latar belakang selalu stabil
   const idleTimerRef = useRef<any>(null);
   const countdownIntervalRef = useRef<any>(null);
   const isWarningOpenRef = useRef(false);
   const isAppClosedRef = useRef(false);
 
-  // Selalu sinkronkan ref agar listener event membaca nilai terkini
+  // Sinkronisasi ref dengan state
   useEffect(() => {
     isWarningOpenRef.current = isWarningOpen;
   }, [isWarningOpen]);
@@ -34,34 +34,44 @@ export function InactivityGuard() {
     isAppClosedRef.current = isAppClosed;
   }, [isAppClosed]);
 
-  // Fungsi tutup aplikasi & logout
-  const handleCloseApp = async () => {
-    if (countdownIntervalRef.current) {
-      clearInterval(countdownIntervalRef.current);
-      countdownIntervalRef.current = null;
-    }
-    if (idleTimerRef.current) {
-      clearTimeout(idleTimerRef.current);
-      idleTimerRef.current = null;
-    }
-
-    setIsWarningOpen(false);
-    setIsAppClosed(true);
-
-    // Getar penutup saat aplikasi tertidur
-    triggerVibration(300);
-
+  // Fungsi getar ramah peramban
+  const triggerHaptic = (pattern: number | number[]) => {
     try {
-      await supabase.auth.signOut();
-      localStorage.clear();
-      sessionStorage.clear();
-    } catch (e) {
-      console.error("Gagal melakukan sign out otomatis:", e);
+      if (typeof window !== "undefined" && "vibrate" in navigator) {
+        navigator.vibrate(pattern);
+      }
+    } catch {
+      // Mengabaikan pembatasan peramban
     }
   };
 
-  // Mulai hitung mundur 10 detik
+  // Bersihkan semua timer
+  const clearAllTimers = () => {
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+    idleTimerRef.current = null;
+    countdownIntervalRef.current = null;
+  };
+
+  // Aksi saat waktu habis: tutup aplikasi & keluarkan sesi
+  const handleCloseApp = async () => {
+    clearAllTimers();
+    setIsWarningOpen(false);
+    setIsAppClosed(true);
+
+    try {
+      // Bersihkan penyimpanan & sesi
+      localStorage.removeItem("supabase.auth.token");
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.error("Gagal logout otomatis:", err);
+    }
+  };
+
+  // Memulai hitung mundur 10 detik
   const startCountdown = () => {
+    if (isAppClosedRef.current || isWarningOpenRef.current) return;
+
     if (idleTimerRef.current) {
       clearTimeout(idleTimerRef.current);
       idleTimerRef.current = null;
@@ -69,19 +79,12 @@ export function InactivityGuard() {
 
     setIsWarningOpen(true);
     setSecondsLeft(COUNTDOWN_SECONDS);
-
-    // Getar ganda untuk memperingatkan pengguna di HP
-    triggerVibration([200, 100, 200]);
-
-    if (countdownIntervalRef.current) {
-      clearInterval(countdownIntervalRef.current);
-    }
+    triggerHaptic([150, 80, 150]);
 
     countdownIntervalRef.current = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           clearInterval(countdownIntervalRef.current);
-          countdownIntervalRef.current = null;
           handleCloseApp();
           return 0;
         }
@@ -90,207 +93,202 @@ export function InactivityGuard() {
     }, 1000);
   };
 
-  // Reset timer inaktivitas 60 detik (HANYA jika modal belum muncul)
+  // Mengatur ulang hitungan diam 60 detik saat ada sentuhan
   const resetIdleTimer = () => {
-    if (isWarningOpenRef.current || isAppClosedRef.current) return;
+    if (isWarningOpenRef.current || isAppClosedRef.current || isPublicPage) return;
 
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-    idleTimerRef.current = setTimeout(startCountdown, INACTIVITY_TIMEOUT_MS);
+    idleTimerRef.current = setTimeout(() => {
+      startCountdown();
+    }, INACTIVITY_TIMEOUT_MS);
   };
 
-  // Pengguna menekan tombol "Lanjutkan Sesi"
+  // Melanjutkan sesi saat pengguna menekan tombol
   const handleContinueSession = () => {
-    if (countdownIntervalRef.current) {
-      clearInterval(countdownIntervalRef.current);
-      countdownIntervalRef.current = null;
-    }
-    // Hentikan getaran jika masih aktif
-    triggerVibration(0);
-
+    triggerHaptic(50);
+    clearAllTimers();
     setIsWarningOpen(false);
     setSecondsLeft(COUNTDOWN_SECONDS);
-    resetIdleTimer();
+
+    // Mulai hitung 60 detik kembali
+    idleTimerRef.current = setTimeout(() => {
+      startCountdown();
+    }, INACTIVITY_TIMEOUT_MS);
   };
 
-  // Event listener global (menghapus mousemove agar countdown tidak macet)
+  // Mengatur listener sentuhan & aktivitas
   useEffect(() => {
-    const events = ["mousedown", "keydown", "touchstart", "scroll", "wheel"];
-    
-    const handleActivity = () => {
-      if (isWarningOpenRef.current || isAppClosedRef.current) return;
-      resetIdleTimer();
-    };
+    // Jangan hitung waktu jika sedang berada di rute publik (login / welcome)
+    if (isPublicPage || isAppClosed) {
+      clearAllTimers();
+      return;
+    }
 
-    events.forEach((ev) => window.addEventListener(ev, handleActivity, { passive: true }));
+    // Pasang timer awal
     resetIdleTimer();
 
+    const activityEvents = ["mousedown", "keydown", "touchstart", "scroll"];
+    const onUserActivity = () => resetIdleTimer();
+
+    activityEvents.forEach((evt) => {
+      window.addEventListener(evt, onUserActivity, { passive: true });
+    });
+
     return () => {
-      events.forEach((ev) => window.removeEventListener(ev, handleActivity));
-      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+      clearAllTimers();
+      activityEvents.forEach((evt) => {
+        window.removeEventListener(evt, onUserActivity);
+      });
     };
-  }, []);
+  }, [isPublicPage, isAppClosed]);
 
-  // ==========================================
-  // LAYAR 1: TAMPILAN APLIKASI DITUTUP (CAPUNG MENGANTUK)
-  // ==========================================
-  if (isAppClosed) {
-    return (
-      <div className="fixed inset-0 z-[9999] bg-ink text-surface flex flex-col items-center justify-center p-6 select-none animate-in fade-in duration-500">
-        <div className="max-w-xs w-full text-center flex flex-col items-center">
-          
+  // Lingkaran animasi SVG
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference * (1 - secondsLeft / COUNTDOWN_SECONDS);
+
+  return (
+    <>
+      {/* ============================================================== */}
+      {/* LAYAR CAPUNG MENGANTUK: Tetap tampil penuh meski sesi telah logout */}
+      {/* ============================================================== */}
+      {isAppClosed && (
+        <div className="fixed inset-0 z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-500 select-none">
           {/* Ilustrasi Capung Mengantuk Tampak Samping */}
-          <div className="relative mb-6 w-36 h-28 flex items-center justify-center">
-            
+          <div className="relative mb-6 flex items-center justify-center w-36 h-28">
             {/* Animasi Zzz Melayang */}
-            <div className="absolute -top-3 right-6 flex flex-col items-start gap-0.5 pointer-events-none">
-              <span className="text-[11px] font-bold text-terra/60 animate-bounce [animation-duration:2s] [animation-delay:0ms]">z</span>
-              <span className="text-xs font-bold text-terra/80 animate-bounce [animation-duration:2s] [animation-delay:300ms] ml-2">Z</span>
-              <span className="text-sm font-bold text-terra animate-bounce [animation-duration:2s] [animation-delay:600ms] ml-4">Z</span>
+            <div className="absolute -top-3 right-5 flex flex-col items-start pointer-events-none">
+              <span className="text-sand/80 font-bold text-xs animate-bounce" style={{ animationDelay: "0ms" }}>z</span>
+              <span className="text-sand/60 font-bold text-sm ml-2 animate-bounce" style={{ animationDelay: "300ms" }}>Z</span>
+              <span className="text-terra font-bold text-lg ml-4 animate-bounce" style={{ animationDelay: "600ms" }}>Z</span>
             </div>
 
-            {/* Capung Tampak Samping */}
-            <div className="w-full h-full animate-[pulse_3.5s_ease-in-out_infinite]">
-              <svg viewBox="0 0 120 80" className="w-full h-full overflow-visible drop-shadow-md">
-                
-                {/* Sayap Belakang */}
-                <path
-                  d="M 46 33 C 58 14, 88 16, 94 26 C 90 32, 65 35, 46 34"
-                  fill="currentColor"
-                  className="text-terra/25 origin-[46px_33px] animate-[spin_2.5s_ease-in-out_infinite_alternate]"
-                />
+            <svg
+              viewBox="0 0 120 80"
+              className="w-32 h-24 overflow-visible drop-shadow-md animate-[pulse_4s_ease-in-out_infinite]"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              {/* Sayap Belakang */}
+              <ellipse
+                cx="58"
+                cy="28"
+                rx="20"
+                ry="7"
+                transform="rotate(-25 58 28)"
+                className="fill-terra/25 stroke-terra/50 origin-[48px_36px] animate-[spin_4s_ease-in-out_infinite_alternate]"
+                strokeWidth="1.2"
+              />
+              {/* Sayap Utama */}
+              <ellipse
+                cx="66"
+                cy="22"
+                rx="24"
+                ry="8"
+                transform="rotate(-15 66 22)"
+                className="fill-terra/45 stroke-terra origin-[48px_36px] animate-[spin_3s_ease-in-out_infinite_alternate]"
+                strokeWidth="1.5"
+              />
 
-                {/* Sayap Utama */}
-                <path
-                  d="M 44 32 C 60 10, 96 12, 100 24 C 95 31, 68 35, 44 33"
-                  fill="currentColor"
-                  className="text-terra/45 origin-[44px_32px] animate-[spin_2s_ease-in-out_infinite_alternate]"
-                />
+              {/* Kaki-kaki kecil */}
+              <path d="M 44 43 L 42 50 M 50 43 L 50 51 M 56 42 L 58 50" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-sand/50" />
 
-                {/* Kaki Santai */}
-                <path
-                  d="M 38 43 L 34 50 M 44 43 L 42 52 M 50 43 L 52 51"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  className="text-terra/60"
-                />
+              {/* Badan & Ekor Melengkung Rileks */}
+              <path
+                d="M 32 38 C 45 36, 75 35, 96 48"
+                stroke="currentColor"
+                strokeWidth="5"
+                strokeLinecap="round"
+                className="text-terra"
+              />
 
-                {/* Badan & Ekor Melengkung Santai */}
-                <path
-                  d="M 30 38 Q 42 36, 52 40 Q 75 52, 94 62"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  className="text-terra"
-                />
+              {/* Kepala Capung */}
+              <circle cx="28" cy="38" r="8" className="fill-terra" />
 
-                {/* Kepala Capung */}
-                <circle cx="26" cy="38" r="8" fill="currentColor" className="text-terra" />
+              {/* Mata Terpejam Nyenyak (◡) */}
+              <path
+                d="M 23 38 Q 26 42, 29 38"
+                stroke="#FFFFFF"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                fill="none"
+              />
 
-                {/* Kelopak Mata Mengantuk (Lengkungan ◡) */}
-                <path
-                  d="M 22 38 Q 25 42, 28 38"
-                  fill="none"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-
-                {/* Antena Halus */}
-                <path
-                  d="M 24 31 Q 20 26, 17 25"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  className="text-terra"
-                />
-              </svg>
-            </div>
+              {/* Antena Halus */}
+              <path d="M 24 32 Q 20 28, 17 30" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" className="text-sand/60" />
+            </svg>
           </div>
 
-          {/* Teks Informasi */}
-          <h2 className="text-xl font-bold font-brand tracking-tight mb-2 text-surface">
+          <h2 className="text-xl font-semibold tracking-tight text-surface">
             Aplikasi Ditutup
           </h2>
-          <p className="text-xs text-surface/60 leading-relaxed mb-8">
-            @capungjantan
+          <p className="text-[13px] text-surface/70 mt-2 max-w-[280px] leading-relaxed">
+            Tidak ada aktivitas selama 60 detik. Sesi keluar otomatis demi keamanan data keuangan keluarga.
           </p>
 
-          {/* Tombol Masuk Kembali */}
           <button
-            onClick={() => window.location.replace("/")}
-            className="w-full py-3 px-4 bg-terra text-surface font-semibold text-sm rounded-xl hover:opacity-90 active:scale-[0.99] transition-all shadow-md"
+            type="button"
+            onClick={() => {
+              window.location.replace("/");
+            }}
+            className="mt-7 px-6 h-11 rounded-full bg-terra text-surface text-sm font-medium hover:opacity-90 active:scale-95 transition-all shadow-md"
           >
-            Buka Kembali
+            Buka Rumahku Kembali
           </button>
         </div>
-      </div>
-    );
-  }
+      )}
 
-  // ==========================================
-  // LAYAR 2: POP-UP COUNTDOWN (10 DETIK DENGAN GETAR)
-  // ==========================================
-  if (isWarningOpen) {
-    const circumference = 2 * Math.PI * 34; // r = 34
-    const offset = circumference * (1 - secondsLeft / COUNTDOWN_SECONDS);
-
-    return (
-      <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4 bg-ink/70 backdrop-blur-xs animate-in fade-in duration-200">
-        <div className="bg-surface text-ink w-full max-w-xs rounded-2xl p-6 shadow-2xl flex flex-col items-center text-center border border-surface-tint animate-in zoom-in-95 duration-200">
-          
-          {/* Lingkaran Countdown Menyusut dari 10 ke 0 */}
-          <div className="relative w-24 h-24 mb-4 flex items-center justify-center">
-            <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
-              <circle
-                cx="40"
-                cy="40"
-                r="34"
-                stroke="currentColor"
-                strokeWidth="6"
-                fill="transparent"
-                className="text-surface-tint"
-              />
-              <circle
-                cx="40"
-                cy="40"
-                r="34"
-                stroke="currentColor"
-                strokeWidth="6"
-                strokeDasharray={circumference}
-                strokeDashoffset={offset}
-                strokeLinecap="round"
-                fill="transparent"
-                className="text-terra transition-all duration-1000 ease-linear"
-              />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-3xl font-bold font-brand text-terra animate-pulse">
+      {/* ============================================================== */}
+      {/* POP-UP COUNTDOWN 10 DETIK */}
+      {/* ============================================================== */}
+      {isWarningOpen && !isAppClosed && (
+        <div className="fixed inset-0 z-[99998] bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 animate-in fade-in duration-200">
+          <div className="w-full max-w-[320px] bg-sand rounded-[26px] p-6 text-center text-ink shadow-2xl animate-in zoom-in-95 duration-200">
+            {/* Animasi Lingkaran Menyusut */}
+            <div className="relative w-20 h-20 mx-auto mb-3 flex items-center justify-center">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
+                <circle
+                  cx="40"
+                  cy="40"
+                  r={radius}
+                  className="stroke-ink/10"
+                  strokeWidth="5"
+                  fill="none"
+                />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r={radius}
+                  className="stroke-terra transition-all duration-1000 ease-linear"
+                  strokeWidth="5"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={strokeDashoffset}
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </svg>
+              <span className="absolute font-bold text-2xl text-ink font-mono animate-pulse">
                 {secondsLeft}
               </span>
             </div>
+
+            <h3 className="font-semibold text-[16px] text-ink">
+              Masih di Rumahku?
+            </h3>
+            <p className="text-[12px] text-muted mt-1 leading-normal">
+              Aplikasi akan ditutup otomatis untuk melindungi privasi Anda.
+            </p>
+
+            <button
+              type="button"
+              onClick={handleContinueSession}
+              className="mt-5 w-full h-11 rounded-full bg-terra text-surface text-sm font-medium hover:opacity-90 active:scale-95 transition-all shadow-xs"
+            >
+              Lanjutkan Sesi
+            </button>
           </div>
-
-          <h3 className="text-base font-bold font-brand mb-1">
-            Masih di Sana?
-          </h3>
-          <p className="text-xs text-ink/60 mb-5 leading-relaxed">
-             Dalam <span className="font-semibold text-terra">{secondsLeft} detik</span> aplikasi akan ditutup untuk melindungi data saldo Anda.
-          </p>
-
-          <button
-            onClick={handleContinueSession}
-            className="w-full py-2.5 bg-terra text-surface text-sm font-semibold rounded-xl hover:opacity-90 active:scale-[0.99] transition-all shadow-sm"
-          >
-            Lanjutkan Sesi
-          </button>
         </div>
-      </div>
-    );
-  }
-
-  return null;
+      )}
+    </>
+  );
 }
