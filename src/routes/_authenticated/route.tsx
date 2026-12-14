@@ -359,13 +359,15 @@ function AuthenticatedLayout() {
                 {viewMode === "menu" ? (
                   <div className="space-y-2.5">
                     {/* Ringkasan Profil Singkat */}
-                    <div className="flex items-center gap-2.5 p-2 bg-sand/60 rounded-xl border border-line/60">
-                      <Avatar name={meName} size={36} />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-[13px] truncate">{meName}</p>
-                        <p className="text-muted text-[11px] truncate">{familyName} · {myRole}</p>
-                      </div>
-                    </div>
+                  
+<div className="flex items-center justify-between gap-2.5 p-2 bg-sand/60 rounded-xl border border-line/60">
+  <div className="min-w-0 flex-1">
+    <p className="font-semibold text-[13px] truncate">{meName}</p>
+    <p className="text-muted text-[11px] truncate">{familyName} · {myRole}</p>
+  </div>
+  <Avatar name={meName} size={36} ring />
+</div>
+
 
                     {/* Daftar Menu Cepat */}
                     <div className="space-y-1 pt-0.5">
