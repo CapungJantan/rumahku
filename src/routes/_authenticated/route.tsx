@@ -328,45 +328,52 @@ function AuthenticatedLayout() {
           <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Rumahku</span>
         </Link>
 
-        {/* Tombol Profil & Wadah Popover Melayang */}
-        <div className="relative">
+ {/* Wadah Relatif di Header */}
+<div className="relative">
+  {/* Tombol Profil Normal di Header */}
+  <button
+    type="button"
+    onClick={() => { setProfileOpen(true); setViewMode("menu"); setConfirmOut(false); }}
+    className="w-11 h-11 p-0 shrink-0 grid place-items-center active:scale-95 transition-transform"
+  >
+    <Avatar name={meName} size={36} ring />
+  </button>
+
+  {/* Kartu Profil yang Menimpa Posisi Tombol Persis */}
+  {profileOpen && (
+    <>
+      <div 
+        className="fixed inset-0 z-[65]" 
+        onClick={() => { setProfileOpen(false); setConfirmOut(false); }} 
+      />
+
+      <div className="absolute right-0 top-0 z-[70] w-[280px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2.5 animate-in fade-in zoom-in-95 duration-150">
+        {/* Baris Atas: Nama di Kiri, Avatar Menimpa di Kanan */}
+        <div className="flex items-center justify-between gap-3 px-2 py-1 mb-2">
+          <div className="min-w-0 flex-1 text-left">
+            <p className="font-semibold text-[14px] leading-tight truncate">{meName}</p>
+            <p className="text-muted text-[11px] truncate mt-0.5">{familyName} · {myRole}</p>
+          </div>
+          
+          {/* Avatar di kanan (menimpa tombol header, klik untuk menutup) */}
           <button
             type="button"
-            onClick={() => {
-              setProfileOpen(!profileOpen);
-              setViewMode("menu");
-              setConfirmOut(false);
-            }}
-            aria-label="Buka profil"
-            className="w-11 h-11 p-0 shrink-0 grid place-items-center active:scale-95 transition-transform"
+            onClick={() => setProfileOpen(false)}
+            className="w-9 h-9 p-0 shrink-0 grid place-items-center active:scale-95 transition-transform"
           >
             <Avatar name={meName} size={36} ring />
           </button>
+        </div>
 
-          {/* Kartu Profil Melayang Minimalis Tepat di Bawah Tombol Profil */}
-          {profileOpen && (
-            <>
-              {/* Latar Belakang Transparan untuk Menutup Saat Diklik di Luar */}
-              <div 
-                className="fixed inset-0 z-[65]" 
-                onClick={() => { setProfileOpen(false); setConfirmOut(false); }} 
-              />
+        <div className="h-px bg-line/60 my-1.5" />
 
-              {/* Kontainer Popover Melayang */}
-              <div className="absolute right-0 top-full mt-2 z-[70] w-[270px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-3 animate-in fade-in zoom-in-95 duration-150">
-                
-                {/* Tampilan 1: Menu Utama Profil */}
-                {viewMode === "menu" ? (
-                  <div className="space-y-2.5">
-                    {/* Ringkasan Profil Singkat */}
-                  
-<div className="flex items-center justify-between gap-2.5 p-2 bg-sand/60 rounded-xl border border-line/60">
-  <div className="min-w-0 flex-1">
-    <p className="font-semibold text-[13px] truncate">{meName}</p>
-    <p className="text-muted text-[11px] truncate">{familyName} · {myRole}</p>
-  </div>
-  <Avatar name={meName} size={36} ring />
+        {/* Menu Notifikasi, Pengaturan, Keluar di Bawahnya */}
+        ...
+      </div>
+    </>
+  )}
 </div>
+
 
 
                     {/* Daftar Menu Cepat */}
