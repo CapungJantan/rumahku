@@ -353,76 +353,63 @@ function AuthenticatedLayout() {
                 onClick={() => { setProfileOpen(false); setConfirmOut(false); }} 
               />
 
-              {/* Kontainer Kartu dengan z-[70] (Tepat di bawah logo user z-[80]) */}
-              <div className="absolute top-0 right-0 z-[70] w-[280px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2.5 pt-0 animate-in fade-in zoom-in-95 duration-150">
+                            {/* Kontainer Kartu dengan z-[70] (Tepat di bawah logo user z-[80]) */}
+              <div className="absolute top-0 right-0 z-[70] w-[210px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2 pt-0 animate-in fade-in zoom-in-95 duration-150">
                 
                 {/* Tampilan 1: Menu Utama Profil */}
                 {viewMode === "menu" ? (
                   <div>
-                    {/* Baris Atas: Nama di Kiri, Ruang Kanan (pr-12) dibiarkan kosong agar logo user asli terlihat jelas */}
-                    <div className="h-11 flex flex-col justify-center pr-12 pl-1 text-left">
-                      <p className="font-semibold text-[14px] leading-tight truncate">{meName}</p>
-                      <p className="text-muted text-[11px] truncate mt-0.5">{familyName} · {myRole}</p>
+                    {/* Baris Atas: Cukup Nama Saja di Kiri, Ruang Kanan Kosong untuk Avatar Header */}
+                    <div className="h-11 flex items-center pr-11 pl-1 text-left">
+                      <p className="font-semibold text-[13px] leading-tight truncate">{meName}</p>
                     </div>
 
-                    <div className="h-px bg-line/60 -mx-2.5 mb-1" />
+                    <div className="h-px bg-line/60 -mx-2 mb-1" />
 
-                    {/* Daftar Menu Cepat */}
-                    <div className="space-y-1 pt-0.5">
+                    {/* Daftar Menu Cepat (Tanpa Notifikasi) */}
+                    <div className="space-y-0.5">
                       <button
                         type="button"
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
-                        onClick={() => { setProfileOpen(false); setAlertOpen(true); }}
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Bell size={16} className="text-muted" />
-                          Notifikasi
-                        </span>
-                        <ChevronRight size={14} className="text-muted" />
-                      </button>
-
-                      <button
-                        type="button"
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
                         onClick={() => setViewMode("settings")}
                       >
-                        <span className="flex items-center gap-2.5">
-                          <Settings size={16} className="text-muted" />
-                          Pengaturan & Cadangan
+                        <span className="flex items-center gap-2">
+                          <Settings size={15} className="text-muted" />
+                          Pengaturan
                         </span>
-                        <ChevronRight size={14} className="text-muted" />
+                        <ChevronRight size={13} className="text-muted" />
                       </button>
 
                       <button
                         type="button"
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
                         disabled={busy}
                         onClick={handleRefresh}
                       >
-                        <span className="flex items-center gap-2.5">
-                          <RefreshCw size={15} className={`text-muted ${busy ? "animate-spin" : ""}`} />
+                        <span className="flex items-center gap-2">
+                          <RefreshCw size={14} className={`text-muted ${busy ? "animate-spin" : ""}`} />
                           Segarkan Data
                         </span>
                       </button>
                     </div>
 
-                    <div className="border-t border-line/70 pt-1" />
+                    <div className="border-t border-line/70 my-1" />
 
                     {/* Konfirmasi Keluar */}
                     {confirmOut ? (
-                      <div className="bg-destructive/10 rounded-xl p-2.5 text-center">
-                        <p className="text-[12px] text-destructive font-medium">Yakin ingin keluar?</p>
-                        <div className="flex gap-1.5 mt-2">
+                      <div className="bg-destructive/10 rounded-xl p-2 text-center">
+                        <p className="text-[11px] text-destructive font-medium">Yakin keluar?</p>
+                        <div className="flex gap-1 mt-1.5">
                           <button
                             type="button"
-                            className="flex-1 h-8 rounded-lg bg-surface border border-line text-[11px] font-medium"
+                            className="flex-1 h-7 rounded-lg bg-surface border border-line text-[10.5px] font-medium"
                             onClick={() => setConfirmOut(false)}
                           >
                             Batal
                           </button>
                           <button
                             type="button"
-                            className="flex-1 h-8 rounded-lg bg-destructive text-destructive-foreground text-[11px] font-medium"
+                            className="flex-1 h-7 rounded-lg bg-destructive text-destructive-foreground text-[10.5px] font-medium"
                             disabled={busy}
                             onClick={signOut}
                           >
@@ -433,24 +420,24 @@ function AuthenticatedLayout() {
                     ) : (
                       <button
                         type="button"
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-destructive hover:bg-destructive/10 active:bg-destructive/15 transition-colors font-medium"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[12.5px] text-destructive hover:bg-destructive/10 active:bg-destructive/15 transition-colors font-medium"
                         onClick={() => setConfirmOut(true)}
                       >
-                        <LogOut size={16} />
+                        <LogOut size={15} />
                         Keluar Akun
                       </button>
                     )}
                   </div>
                 ) : (
-                  /* Tampilan 2: Menu Pengaturan, Cadangkan & Pulihkan */
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between pb-1.5 border-b border-line/70">
+                  /* Tampilan 2: Menu Pengaturan (Cadangkan & Pulihkan yang Lebih Rapi) */
+                  <div className="space-y-2 p-0.5">
+                    <div className="flex items-center justify-between pb-1 border-b border-line/70">
                       <button
                         type="button"
-                        className="flex items-center gap-1 text-[12px] font-medium text-muted hover:text-ink"
+                        className="flex items-center gap-1 text-[11px] font-medium text-muted hover:text-ink"
                         onClick={() => setViewMode("menu")}
                       >
-                        <ChevronLeft size={15} />
+                        <ChevronLeft size={14} />
                         Kembali
                       </button>
                       <span className="text-[12px] font-semibold">Pengaturan</span>
@@ -459,52 +446,46 @@ function AuthenticatedLayout() {
                         className="text-muted hover:text-ink p-0.5"
                         onClick={() => setProfileOpen(false)}
                       >
-                        <X size={15} />
+                        <X size={14} />
                       </button>
                     </div>
 
-                    {/* Tombol Cadangkan & Pulihkan */}
-                    <div className="space-y-2">
-                      <p className="text-[11px] text-muted leading-tight">
-                        Pilih lokasi untuk menyimpan berkas atau ambil file cadangan dari folder perangkat:
-                      </p>
+                    {/* Tombol Cadangkan & Pulihkan Berderet Rapi */}
+                    <div className="space-y-1">
+                      <button
+                        type="button"
+                        disabled={busy || isRestoring}
+                        onClick={handleBackup}
+                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-sand/60 hover:bg-sand border border-line/60 text-[12px] font-medium text-ink active:scale-98 transition-all"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Download size={14} className="text-terra" />
+                          Cadangkan Data
+                        </span>
+                      </button>
 
-                      <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-                        <button
-                          type="button"
-                          disabled={busy || isRestoring}
-                          onClick={handleBackup}
-                          className="flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl bg-sand/70 hover:bg-sand border border-line text-[12px] font-medium text-ink active:scale-98 transition-all"
-                        >
-                          <Download size={15} className="text-terra" />
-                          Cadangkan
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={busy || isRestoring}
-                          onClick={() => fileInputRef.current?.click()}
-                          className="flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl bg-sand/70 hover:bg-sand border border-line text-[12px] font-medium text-ink active:scale-98 transition-all"
-                        >
-                          <Upload size={15} className="text-terra" />
-                          {isRestoring ? "Proses…" : "Pulihkan"}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        disabled={busy || isRestoring}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-sand/60 hover:bg-sand border border-line/60 text-[12px] font-medium text-ink active:scale-98 transition-all"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Upload size={14} className="text-terra" />
+                          {isRestoring ? "Memulihkan…" : "Pulihkan Data"}
+                        </span>
+                      </button>
                     </div>
 
-                    {/* Info Ringkas Akun */}
-                    <div className="p-2.5 bg-sand/50 rounded-xl border border-line/60 text-[11px] space-y-1">
-                      <div className="flex justify-between">
+                    {/* Ringkasan Akun Kompak */}
+                    <div className="p-2 bg-sand/40 rounded-xl border border-line/50 text-[10.5px] space-y-1">
+                      <div className="flex justify-between items-center">
                         <span className="text-muted">Peran</span>
                         <span className="font-medium text-ink">{myRole}</span>
                       </div>
-                      <div className="flex justify-between border-t border-line/50 pt-1">
+                      <div className="flex justify-between items-center border-t border-line/40 pt-1">
                         <span className="text-muted">Keluarga</span>
-                        <span className="font-medium text-ink truncate max-w-[120px]">{familyName}</span>
-                      </div>
-                      <div className="flex justify-between border-t border-line/50 pt-1">
-                        <span className="text-muted">Versi</span>
-                        <span className="font-medium text-ink">1.0.0 Cloud</span>
+                        <span className="font-medium text-ink truncate max-w-[100px]">{familyName}</span>
                       </div>
                     </div>
                   </div>
