@@ -154,70 +154,162 @@ export function InactivityGuard() {
       {/* ============================================================== */}
       {isAppClosed && (
         <div className="fixed inset-0 z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-500 select-none">
-          {/* Ilustrasi Capung Mengantuk Tampak Samping */}
-          <div className="relative mb-6 flex items-center justify-center w-36 h-28">
-            {/* Animasi Zzz Melayang */}
-            <div className="absolute -top-3 right-5 flex flex-col items-start pointer-events-none">
-              <span className="text-sand/80 font-bold text-xs animate-bounce" style={{ animationDelay: "0ms" }}>z</span>
-              <span className="text-sand/60 font-bold text-sm ml-2 animate-bounce" style={{ animationDelay: "300ms" }}>Z</span>
-              <span className="text-terra font-bold text-lg ml-4 animate-bounce" style={{ animationDelay: "600ms" }}>Z</span>
-            </div>
+          {/* Ilustrasi Capung Mengantuk Bertengger Tampak Samping */}
+<div className="relative mb-6 flex items-center justify-center w-40 h-32 select-none">
+  {/* Animasi Zzz Melayang Lembut */}
+  <div className="absolute -top-1 right-6 flex flex-col items-start pointer-events-none">
+    <span className="text-sand/80 font-bold text-xs animate-bounce" style={{ animationDelay: "0ms", animationDuration: "2.4s" }}>z</span>
+    <span className="text-sand/60 font-bold text-sm ml-2.5 animate-bounce" style={{ animationDelay: "400ms", animationDuration: "2.4s" }}>Z</span>
+    <span className="text-terra font-bold text-lg ml-5 animate-bounce" style={{ animationDelay: "800ms", animationDuration: "2.4s" }}>Z</span>
+  </div>
 
-            <svg
-              viewBox="0 0 120 80"
-              className="w-32 h-24 overflow-visible drop-shadow-md animate-[pulse_4s_ease-in-out_infinite]"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              {/* Sayap Belakang */}
-              <ellipse
-                cx="58"
-                cy="28"
-                rx="20"
-                ry="7"
-                transform="rotate(-25 58 28)"
-                className="fill-terra/25 stroke-terra/50 origin-[48px_36px] animate-[spin_4s_ease-in-out_infinite_alternate]"
-                strokeWidth="1.2"
-              />
-              {/* Sayap Utama */}
-              <ellipse
-                cx="66"
-                cy="22"
-                rx="24"
-                ry="8"
-                transform="rotate(-15 66 22)"
-                className="fill-terra/45 stroke-terra origin-[48px_36px] animate-[spin_3s_ease-in-out_infinite_alternate]"
-                strokeWidth="1.5"
-              />
+  <svg
+    viewBox="0 0 140 90"
+    className="w-36 h-28 overflow-visible drop-shadow-lg"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    {/* Definisi Animasi Ayunan Sayap Lembut & Mengangguk */}
+    <defs>
+      <style>{`
+        @keyframes capungWingBack {
+          0%, 100% { transform: rotate(-18deg); }
+          50% { transform: rotate(-11deg); }
+        }
+        @keyframes capungWingFront {
+          0%, 100% { transform: rotate(-12deg); }
+          50% { transform: rotate(-4deg); }
+        }
+        @keyframes capungHeadNod {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          50% { transform: translateY(1.5px) rotate(3deg); }
+        }
+        .anim-wing-back {
+          transform-origin: 48px 40px;
+          animation: capungWingBack 3.2s ease-in-out infinite;
+        }
+        .anim-wing-front {
+          transform-origin: 48px 40px;
+          animation: capungWingFront 2.8s ease-in-out infinite;
+        }
+        .anim-head-nod {
+          transform-origin: 40px 42px;
+          animation: capungHeadNod 4s ease-in-out infinite;
+        }
+      `}</style>
+    </defs>
 
-              {/* Kaki-kaki kecil */}
-              <path d="M 44 43 L 42 50 M 50 43 L 50 51 M 56 42 L 58 50" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-sand/50" />
+    {/* Ranting Tempat Bertengger */}
+    <path
+      d="M 20 66 Q 60 63, 120 67"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      className="text-sand/25"
+    />
+    {/* Kuncup daun kecil di ranting */}
+    <path
+      d="M 100 66 Q 106 60, 114 62 Q 108 67, 100 66 Z"
+      className="fill-sand/20"
+    />
 
-              {/* Badan & Ekor Melengkung Rileks */}
-              <path
-                d="M 32 38 C 45 36, 75 35, 96 48"
-                stroke="currentColor"
-                strokeWidth="5"
-                strokeLinecap="round"
-                className="text-terra"
-              />
+    {/* Kaki-kaki yang mencengkeram ranting */}
+    <path
+      d="M 44 49 L 41 58 L 38 65
+         M 50 49 L 50 58 L 48 65
+         M 56 48 L 60 57 L 62 65"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="text-sand/60"
+    />
 
-              {/* Kepala Capung */}
-              <circle cx="28" cy="38" r="8" className="fill-terra" />
+    {/* Ekor / Abdomen Beruas Khas Capung (Melengkung Rileks ke Bawah) */}
+    <path
+      d="M 52 45 C 68 45, 88 48, 112 58"
+      stroke="currentColor"
+      strokeWidth="4.5"
+      strokeLinecap="round"
+      className="text-terra"
+    />
+    {/* Cincin ruas pada ekor */}
+    <path
+      d="M 68 43 L 68 48 M 80 44 L 80 50 M 92 47 L 92 53 M 104 52 L 103 57"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+      className="text-ink/30"
+    />
 
-              {/* Mata Terpejam Nyenyak (◡) */}
-              <path
-                d="M 23 38 Q 26 42, 29 38"
-                stroke="#FFFFFF"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                fill="none"
-              />
+    {/* Toraks / Punggung Capung */}
+    <ellipse cx="48" cy="44" rx="7" ry="6" className="fill-terra" />
 
-              {/* Antena Halus */}
-              <path d="M 24 32 Q 20 28, 17 30" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" className="text-sand/60" />
-            </svg>
-          </div>
+    {/* SAYAP BELAKANG (Bentuk natural meruncing di pangkal, melebar, berujung halus) */}
+    <g className="anim-wing-back">
+      <path
+        d="M 48 40 C 58 32, 85 24, 108 30 C 114 32, 114 36, 106 38 C 84 41, 62 43, 48 40 Z"
+        className="fill-sand/20 stroke-sand/50"
+        strokeWidth="1"
+      />
+      {/* Rusuk urat sayap belakang */}
+      <path
+        d="M 48 40 C 70 34, 95 31, 108 32"
+        stroke="currentColor"
+        strokeWidth="0.8"
+        className="text-sand/30"
+      />
+    </g>
+
+    {/* SAYAP DEPAN / UTAMA (Lebih tegas dan transparan berkilau) */}
+    <g className="anim-wing-front">
+      <path
+        d="M 48 40 C 60 28, 90 18, 114 24 C 120 26, 120 30, 112 33 C 88 38, 64 42, 48 40 Z"
+        className="fill-terra/35 stroke-terra/70"
+        strokeWidth="1.2"
+      />
+      {/* Rusuk utama sayap depan */}
+      <path
+        d="M 48 40 C 72 29, 100 25, 114 26"
+        stroke="currentColor"
+        strokeWidth="1"
+        className="text-terra/50"
+      />
+      {/* Vena halus */}
+      <path
+        d="M 72 32 L 76 37 M 88 29 L 92 34 M 102 27 L 104 31"
+        stroke="currentColor"
+        strokeWidth="0.8"
+        className="text-terra/30"
+      />
+    </g>
+
+    {/* KEPALA & MATA (Dengan animasi mengangguk ngantuk) */}
+    <g className="anim-head-nod">
+      {/* Kepala Bulat Capung */}
+      <circle cx="37" cy="42" r="8" className="fill-terra" />
+
+      {/* Mata Mengantuk / Terpejam Nyenyak (◡) */}
+      <path
+        d="M 32 42 Q 35 46, 38 42"
+        stroke="#FFFFFF"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        fill="none"
+      />
+
+      {/* Antena Halus Melengkung Lemas */}
+      <path
+        d="M 33 36 Q 28 32, 24 35"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        className="text-sand/60"
+      />
+    </g>
+  </svg>
+</div>
+
 
           <h2 className="text-xl font-semibold tracking-tight text-surface">
             Aplikasi Ditutup
