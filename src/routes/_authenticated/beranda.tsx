@@ -71,7 +71,6 @@ function Page() {
         </div>
       );
     }
-
   
   const summary = homeSummary(data.wallets, data.transactions, data.goals, data.bills, data.tasks, data.events, today);
   const reminders = [
@@ -124,7 +123,7 @@ function Page() {
         </section>
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Agenda Terdekat</SectionTitle>{summary.upcomingEvents.slice(0, 3).map((e) => <Link key={e.id} to="/kalender" className="flex items-start gap-3 py-3 border-b border-line last:border-0"><CalendarDays size={18} className="text-terra mt-1 shrink-0" /><div><p className="text-[13px] font-semibold break-words">{e.title}</p><p className="text-[11px] text-muted mt-1">{shortDate(new Date(e.start_at))} · {new Date(e.start_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p></div></Link>)}{!summary.upcomingEvents.length && <Empty title="Belum ada agenda mendatang" />}</section>
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? IconIncome : t.type === "transfer" ? IconTransfer : IconExpense; return <Link key={t.id} to="/keuangan" className="flex items-center gap-2.5 py-3 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}>{t.type === "income" ? "+" : t.type === "expense" ? "−" : ""}{rpShort(t.amount)}</span></Link>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
-        <div className="flex items-center justify-between gap-2 text-muted text-[10px]"><span className="truncate">{data.family.name}</span><div className="flex items-center gap-1"><Btn variant="ghost" className="!h-8 !text-[11px] !px-2" disabled={isFetching} onClick={() => refetch()} aria-label="Perbarui data keluarga"><RefreshCw size={12} className={isFetching ? "animate-spin" : ""} />Perbarui</Btn><Btn variant="ghost" className="!h-8 !text-[11px] !px-2" onClick={() => { setConfirmOut(true); setPanel("profile"); }} aria-label="Keluar akun"><LogOut size={12} />Keluar</Btn></div></div>
+        
       </Screen>
       <Sheet open={panel === "alerts"} onClose={() => setPanel("none")} title="Pengingat">{reminders.length ? reminders.map((r) => <Link key={r.id} to={r.to} className="block py-4 border-b border-line last:border-0"><p className={`text-sm font-semibold break-words ${r.overdue ? "text-terra" : "text-ink"}`}>{r.title}</p><p className="text-muted text-[12px] mt-1">{r.detail}</p></Link>) : <Empty title="Tidak ada pengingat" />}</Sheet>
       <Sheet open={panel === "profile"} onClose={() => { setPanel("none"); setConfirmOut(false); }} title="Profil">
