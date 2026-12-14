@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 // Urutan tab dari kiri ke kanan
-const MAIN_TABS = ["/beranda", "/keuangan", "/kalender", "/keluarga", "/goals"] as const;
+const MAIN_TABS = ["/beranda", "/keuangan", "/kalender", "/ga", "/goals"] as const;
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -377,7 +377,6 @@ function AuthenticatedLayout() {
                           <Settings size={15} className="text-muted" />
                           Pengaturan
                         </span>
-                        <ChevronRight size={13} className="text-muted" />
                       </button>
 
                       <button
@@ -388,7 +387,7 @@ function AuthenticatedLayout() {
                       >
                         <span className="flex items-center gap-2">
                           <RefreshCw size={14} className={`text-muted ${busy ? "animate-spin" : ""}`} />
-                          Segarkan Data
+                          Refresh
                         </span>
                       </button>
                     </div>
@@ -424,31 +423,19 @@ function AuthenticatedLayout() {
                         onClick={() => setConfirmOut(true)}
                       >
                         <LogOut size={15} />
-                        Keluar Akun
+                        Keluar
                       </button>
                     )}
                   </div>
                 ) : (
                   /* Tampilan 2: Menu Pengaturan (Cadangkan & Pulihkan yang Lebih Rapi) */
                   <div className="space-y-2 p-0.5">
-                    <div className="flex items-center justify-between pb-1 border-b border-line/70">
-                      <button
-                        type="button"
-                        className="flex items-center gap-1 text-[11px] font-medium text-muted hover:text-ink"
-                        onClick={() => setViewMode("menu")}
-                      >
-                        <ChevronLeft size={14} />
-                        Kembali
-                      </button>
-                      <span className="text-[12px] font-semibold">Pengaturan</span>
-                      <button
-                        type="button"
-                        className="text-muted hover:text-ink p-0.5"
-                        onClick={() => setProfileOpen(false)}
-                      >
-                        <X size={14} />
-                      </button>
+                    {/* Baris Atas: Cukup Nama Saja di Kiri, Ruang Kanan Kosong untuk Avatar Header */}
+                    <div className="h-11 flex items-center pr-11 pl-1 text-left">
+                      <p className="font-semibold text-[13px] leading-tight truncate">{meName}</p>
                     </div>
+
+                    <div className="h-px bg-line/60 -mx-2 mb-1" />
 
                     {/* Tombol Cadangkan & Pulihkan Berderet Rapi */}
                     <div className="space-y-1">
