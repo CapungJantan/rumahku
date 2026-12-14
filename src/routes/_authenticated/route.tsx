@@ -353,7 +353,7 @@ function AuthenticatedLayout() {
                 onClick={() => { setProfileOpen(false); setConfirmOut(false); }} 
               />
 
-                            {/* Kontainer Kartu dengan z-[70] (Tepat di bawah logo user z-[80]) */}
+              {/* Kontainer Kartu dengan z-[70] (Tepat di bawah logo user z-[80]) */}
               <div className="absolute top-0 right-0 z-[70] w-[210px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2 pt-0 animate-in fade-in zoom-in-95 duration-150">
                 
                 {/* Tampilan 1: Menu Utama Profil */}
@@ -429,7 +429,7 @@ function AuthenticatedLayout() {
                   </div>
                 ) : (
                   /* Tampilan 2: Menu Pengaturan (Cadangkan & Pulihkan yang Lebih Rapi) */
-                  <div className="space-y-2 p-0.5">
+                  <div>
                     {/* Baris Atas: Cukup Nama Saja di Kiri, Ruang Kanan Kosong untuk Avatar Header */}
                     <div className="h-11 flex items-center pr-11 pl-1 text-left">
                       <p className="font-semibold text-[13px] leading-tight truncate">{meName}</p>
@@ -438,7 +438,7 @@ function AuthenticatedLayout() {
                     <div className="h-px bg-line/60 -mx-2 mb-1" />
 
                     {/* Tombol Cadangkan & Pulihkan Berderet Rapi */}
-                    <div className="space-y-1">
+                    <div className="space-y-0.5">
                       <button
                         type="button"
                         disabled={busy || isRestoring}
