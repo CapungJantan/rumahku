@@ -373,13 +373,13 @@ export function InactivityGuard() {
           </p>
 
           {/* AREA TOMBOL / INPUT KATA SANDI DI POSISI YANG SAMA */}
-          <div className="w-full max-w-[300px] mt-6 min-h-[105px] flex flex-col items-center justify-center">
+          <div className="w-full max-w-[220px] mt-6 min-h-[105px] flex flex-col items-center justify-center">
             {!isEnteringPassword ? (
               // TAHAP 1: Tombol Kembali ke Aplikasi
               <button
                 type="button"
                 onClick={() => setIsEnteringPassword(true)}
-                className="w-full h-11 rounded-full bg-terra hover:bg-terra/90 text-surface text-sm font-medium flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md animate-in fade-in zoom-in-95 duration-200"
+                className="w-full h-10 rounded-full bg-terra hover:bg-terra/90 text-surface text-sm font-medium flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md animate-in fade-in zoom-in-95 duration-200"
               >
                 <Lock size={15} />
                 Kembali ke Aplikasi
