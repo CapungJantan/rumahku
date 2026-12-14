@@ -465,7 +465,7 @@ function AuthenticatedLayout() {
                     </div>
 
                     {/* Ringkasan Akun Kompak */}
-                    <div className="p-2 bg-sand/40 rounded-xl border border-line/50 text-[10.5px] space-y-1">
+                    <div className="p-2 bg-sand/40 rounded-xl border border-line/50 text-[10.5px] space-y-0.5">
                       <div className="flex justify-between items-center">
                         <span className="text-muted">Peran</span>
                         <span className="font-medium text-ink">{myRole}</span>
