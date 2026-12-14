@@ -30,20 +30,20 @@ import {
 } from "@/components/app/ui";
 
 const WALLET_PALETTE = [
-  { id: "terra", bg: "bg-terra", label: "Terakota" },
-  { id: "ink", bg: "bg-ink", label: "Hitam Arang" },
-  { id: "sage", bg: "bg-sage", label: "Hijau Sage" },
-  { id: "clay", bg: "bg-clay", label: "Cokelat Clay" },
-  { id: "navy", bg: "bg-navy", label: "Biru Navy" },
-  { id: "forest", bg: "bg-forest", label: "Hijau Pinus" },
-  { id: "plum", bg: "bg-plum", label: "Merah Plum" },
-  { id: "amber", bg: "bg-amber", label: "Emas Amber" },
-  { id: "teal", bg: "bg-teal", label: "Samudera Teal" },
-  { id: "rose", bg: "bg-rose", label: "Mawar Rose" },
-  { id: "espresso", bg: "bg-espresso", label: "Kopi Espresso" },
-  { id: "steel", bg: "bg-steel", label: "Biru Baja" },
-  { id: "olive", bg: "bg-olive", label: "Zaitun Olive" },
-  { id: "mauve", bg: "bg-mauve", label: "Ungu Mauve" },
+  { id: "ink", bg: "bg-[#222222]", hex: "#222222", label: "Hitam Arang" },
+  { id: "terra", bg: "bg-[#C65A33]", hex: "#C65A33", label: "Terakota" },
+  { id: "yellow", bg: "bg-[#E5A93C]", hex: "#E5A93C", label: "Kuning Mustard" },
+  { id: "orange", bg: "bg-[#E67E22]", hex: "#E67E22", label: "Orange Segar" },
+  { id: "pink", bg: "bg-[#D85A8A]", hex: "#D85A8A", label: "Merah Muda (Pink)" },
+  { id: "navy", bg: "bg-[#244B7A]", hex: "#244B7A", label: "Biru Navy" },
+  { id: "sky", bg: "bg-[#2980B9]", hex: "#2980B9", label: "Biru Langit" },
+  { id: "teal", bg: "bg-[#16A085]", hex: "#16A085", label: "Biru Toska" },
+  { id: "green", bg: "bg-[#2D8A4E]", hex: "#2D8A4E", label: "Hijau Daun" },
+  { id: "sage", bg: "bg-[#6F8F72]", hex: "#6F8F72", label: "Hijau Sage" },
+  { id: "purple", bg: "bg-[#7D3C98]", hex: "#7D3C98", label: "Ungu Violet" },
+  { id: "rose", bg: "bg-[#C0392B]", hex: "#C0392B", label: "Merah Marun" },
+  { id: "brown", bg: "bg-[#5D4037]", hex: "#5D4037", label: "Cokelat Kopi" },
+  { id: "steel", bg: "bg-[#4A5568]", hex: "#4A5568", label: "Abu Baja" },
 ];
 
 function groupTransactionsByDate<T extends { date: string }>(rows: T[]): [string, T[]][] {
@@ -1067,7 +1067,7 @@ function KeuanganPage() {
         </Sheet>
       )}
 
-      {/* Sheet Kelola & Tambah Dompet */}
+            {/* Sheet Kelola & Tambah Dompet */}
       {sheetMode === "dompet" && (
         <Sheet
           open={true}
@@ -1076,7 +1076,7 @@ function KeuanganPage() {
             setShowAddWallet(false);
           }}
           title="Kelola Dompet & Rekening"
-          className="top-24 max-h-[calc(100dvh-96px)] rounded-t-[24px]"
+          className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -1167,7 +1167,7 @@ function KeuanganPage() {
                   <div key={w.id} className="p-3 bg-surface border border-line rounded-2xl space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: w.color }} />
+                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: WALLET_PALETTE.find((p) => p.id === w.color)?.hex ?? w.color }}/>
                         <div>
                           <div className="text-[13px] font-semibold text-ink">{w.name}</div>
                           <div className="text-[11px] text-muted">{w.label || "Rekening bersama"}</div>
@@ -1270,7 +1270,7 @@ function KeuanganPage() {
             setEditCatId(null);
           }}
           title="Anggaran Kategori Bulanan"
-          className="top-24 max-h-[calc(100dvh-96px)] rounded-t-[24px]"
+          className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
           <div className="space-y-4">
             <div className="bg-sand/30 p-3.5 rounded-2xl border border-line flex items-center justify-between">
