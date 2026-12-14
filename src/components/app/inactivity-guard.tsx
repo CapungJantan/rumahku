@@ -315,7 +315,7 @@ export function InactivityGuard() {
             Aplikasi Ditutup
           </h2>
           <p className="text-[13px] text-surface/70 mt-2 max-w-[280px] leading-relaxed">
-            Tidak ada aktivitas selama 60 detik. Sesi keluar otomatis demi keamanan data keuangan keluarga.
+            Tidak ada aktivitas selama 30 detik. Sesi keluar otomatis demi keamanan data keuangan keluarga.
           </p>
 
           <button
@@ -325,7 +325,7 @@ export function InactivityGuard() {
             }}
             className="mt-7 px-6 h-11 rounded-full bg-terra text-surface text-sm font-medium hover:opacity-90 active:scale-95 transition-all shadow-md"
           >
-            Buka Rumahku Kembali
+            Buka Kembali
           </button>
         </div>
       )}
@@ -365,7 +365,7 @@ export function InactivityGuard() {
             </div>
 
             <h3 className="font-semibold text-[16px] text-ink">
-              Masih di Rumahku?
+              Masih Ada?
             </h3>
             <p className="text-[12px] text-muted mt-1 leading-normal">
               Aplikasi akan ditutup otomatis untuk melindungi privasi Anda.
@@ -376,7 +376,7 @@ export function InactivityGuard() {
               onClick={handleContinueSession}
               className="mt-5 w-full h-11 rounded-full bg-terra text-surface text-sm font-medium hover:opacity-90 active:scale-95 transition-all shadow-xs"
             >
-              Lanjutkan Sesi
+              Saya Disini
             </button>
           </div>
         </div>
