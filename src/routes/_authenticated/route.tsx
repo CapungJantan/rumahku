@@ -328,23 +328,23 @@ function AuthenticatedLayout() {
           <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Rumahku</span>
         </Link>
 
-        {/* Tombol Profil & Wadah Popover Melayang */}
+                {/* Tombol Profil & Wadah Popover Melayang */}
         <div className="relative">
-          {/* Tombol Profil Normal di Header */}
+          {/* 1. Tombol Profil Asli di Header - Diberi z-[80] agar SELALU di atas kartu */}
           <button
             type="button"
             onClick={() => {
-              setProfileOpen(true);
+              setProfileOpen((prev) => !prev);
               setViewMode("menu");
               setConfirmOut(false);
             }}
-            aria-label="Buka profil"
-            className="w-11 h-11 p-0 shrink-0 grid place-items-center active:scale-95 transition-transform"
+            aria-label={profileOpen ? "Tutup profil" : "Buka profil"}
+            className="relative z-[80] w-11 h-11 p-0 shrink-0 grid place-items-center active:scale-95 transition-transform"
           >
             <Avatar name={meName} size={36} ring />
           </button>
 
-          {/* Kartu Profil yang Menimpa Posisi Tombol Persis */}
+          {/* 2. Kartu Popover Melayang Mengelilingi di Bawah & Kiri Tombol Avatar */}
           {profileOpen && (
             <>
               {/* Latar Belakang Transparan untuk Menutup Saat Diklik di Luar */}
@@ -353,30 +353,19 @@ function AuthenticatedLayout() {
                 onClick={() => { setProfileOpen(false); setConfirmOut(false); }} 
               />
 
-             {/* Kontainer Popover Melayang Menimpa Pojok Kanan Atas */}
+              {/* Kontainer Kartu dengan z-[70] (Tepat di bawah logo user z-[80]) */}
               <div className="absolute top-0 right-0 z-[70] w-[280px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2.5 pt-0 animate-in fade-in zoom-in-95 duration-150">
                 
                 {/* Tampilan 1: Menu Utama Profil */}
                 {viewMode === "menu" ? (
                   <div>
-                    {/* Baris Atas: Nama di Kiri, Avatar Terkunci di Kanan */}
-                    <div className="relative h-11 flex flex-col justify-center pr-11 pl-1 text-left">
+                    {/* Baris Atas: Nama di Kiri, Ruang Kanan (pr-12) dibiarkan kosong agar logo user asli terlihat jelas */}
+                    <div className="h-11 flex flex-col justify-center pr-12 pl-1 text-left">
                       <p className="font-semibold text-[14px] leading-tight truncate">{meName}</p>
                       <p className="text-muted text-[11px] truncate mt-0.5">{familyName} · {myRole}</p>
-
-                      {/* Tombol Avatar: absolute top-0 right-0 agar mengunci persis 0 piksel */}
-                      <button
-                        type="button"
-                        onClick={() => setProfileOpen(false)}
-                        aria-label="Tutup profil"
-                        className="absolute top-0 right-0 w-11 h-11 p-0 grid place-items-center active:scale-95 transition-transform"
-                      >
-                        <Avatar name={meName} size={36} ring />
-                      </button>
                     </div>
 
-
-                    <div className="h-px bg-line/60 -mx-2" />
+                    <div className="h-px bg-line/60 -mx-2.5 mb-1" />
 
                     {/* Daftar Menu Cepat */}
                     <div className="space-y-1 pt-0.5">
