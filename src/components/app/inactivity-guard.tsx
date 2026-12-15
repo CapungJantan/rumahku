@@ -21,22 +21,26 @@ export function InactivityGuard() {
   const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
   const [isAppClosed, setIsAppClosed] = useState(false);
 
-  // Selaraskan warna status bar perangkat saat layar terkunci
+  // Selaraskan warna status bar perangkat saat layar terkunci / peringatan muncul
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) return;
-    const originalColor = meta.getAttribute("content") || "#F7EFE6";
+    const targetColor = isAppClosed || isWarningOpen ? "#2B211B" : "#F7EFE6";
 
-    if (isAppClosed || isWarningOpen) {
-      meta.setAttribute("content", "#2B211B");
-    } else {
-      meta.setAttribute("content", originalColor);
+    // 1. Update meta theme-color (untuk iOS lama & Android)
+    if (meta) {
+      meta.setAttribute("content", targetColor);
     }
 
+    // 2. WAJIB untuk Safari iOS 26/27+: paksa ubah background root & body
+    document.documentElement.style.backgroundColor = targetColor;
+    document.body.style.backgroundColor = targetColor;
+
     return () => {
-      meta.setAttribute("content", originalColor);
+      if (meta) meta.setAttribute("content", "#F7EFE6");
+      document.documentElement.style.backgroundColor = "#F7EFE6";
+      document.body.style.backgroundColor = "#F7EFE6";
     };
-  }, [isAppClosed]);
+  }, [isAppClosed, isWarningOpen]); // Tambahkan isWarningOpen di sini
   
   // State untuk buka kunci kata sandi
   const [isEnteringPassword, setIsEnteringPassword] = useState(false);
@@ -232,7 +236,7 @@ export function InactivityGuard() {
       {/* LAYAR CAPUNG MENGANTUK: TAMPILAN TERKUNCI (SESI TETAP ADA)    */}
       {/* ============================================================== */}
       {isAppClosed && (
-        <div className="fixed inset-0 top-0 left-0 w-screen h-screen min-h-[100dvh] z-[99999] bg-[#2B211B] text-surface flex flex-col items-center justify-center p-6 text-center select-none">
+        <div className="fixed inset-0 top-0 left-0 w-screen h-[100dvh] z-[99999] bg-[#2B211B] pt-[env(safe-area-inset-top)] text-surface flex flex-col items-center justify-center p-6 text-center select-none">
           {/* Ilustrasi Capung Mengantuk Bertengger Tampak Samping (Asli Tanpa Ubah) */}
           <div className="relative mb-5 flex items-center justify-center w-40 h-32 select-none">
             {/* Animasi Zzz Melayang Lembut */}
