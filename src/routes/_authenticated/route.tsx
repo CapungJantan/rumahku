@@ -6,7 +6,6 @@ import { Avatar, Btn, Mark, Sheet, TabBar } from "@/components/app/ui";
 import { persistSnapshots, restoreSnapshot } from "@/lib/snapshot";
 import { homeQuery } from "@/lib/home.functions";
 import { toast } from "sonner";
-import { InactivityGuard } from "@/components/app/inactivity-guard";
 import { 
   Bell, 
   ChevronRight, 
@@ -311,8 +310,6 @@ function AuthenticatedLayout() {
 
   return (
     <>
-      {/* Pengaman Otomatis Inaktivitas */}
-      <InactivityGuard />
       {/* File input tersembunyi untuk memilih file cadangan */}
       <input
         ref={fileInputRef}
