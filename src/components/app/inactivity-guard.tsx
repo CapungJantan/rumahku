@@ -242,7 +242,9 @@ useEffect(() => {
       {/* ============================================================== */}
       {/* LAYAR CAPUNG MENGANTUK: TAMPILAN TERKUNCI (SESI TETAP ADA)    */}
       {/* ============================================================== */}
-      {isAppClosed && (
+      {isAppClosed &&
+        typeof document !== "undefined" &&
+        createPortal(
         <div className="fixed inset-0 top-0 left-0 w-screen h-[100dvh] z-[99999] bg-[#2B211B] pt-[env(safe-area-inset-top)] text-surface flex flex-col items-center justify-center p-6 text-center select-none">
           {/* Ilustrasi Capung Mengantuk Bertengger Tampak Samping (Asli Tanpa Ubah) */}
           <div className="relative mb-5 flex items-center justify-center w-40 h-32 select-none">
@@ -460,7 +462,8 @@ useEffect(() => {
               </form>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ============================================================== */}
