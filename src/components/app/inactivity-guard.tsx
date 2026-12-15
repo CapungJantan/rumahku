@@ -27,7 +27,7 @@ export function InactivityGuard() {
     if (!meta) return;
     const originalColor = meta.getAttribute("content") || "#F7EFE6";
 
-    if (isAppClosed) {
+    if (isAppClosed || isWarningOpen) {
       meta.setAttribute("content", "#2B211B");
     } else {
       meta.setAttribute("content", originalColor);
@@ -456,7 +456,7 @@ export function InactivityGuard() {
       {/* POP-UP COUNTDOWN 10 DETIK (ASLI TANPA UBAH)                   */}
       {/* ============================================================== */}
       {isWarningOpen && !isAppClosed && (
-        <div className="fixed inset-0 z-[99998] bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 animate-in fade-in duration-200">
+        <div className="fixed inset-0 top-0 left-0 w-screen h-screen min-h-[100dvh] z-[99999] bg-[#2B211B] text-surface flex flex-col items-center justify-center p-6 text-center select-none pt-[env(safe-area-inset-top,0px)]">
           <div className="w-full max-w-[320px] bg-sand rounded-[26px] p-6 text-center text-ink shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Animasi Lingkaran Menyusut */}
             <div className="relative w-20 h-20 mx-auto mb-3 flex items-center justify-center">
