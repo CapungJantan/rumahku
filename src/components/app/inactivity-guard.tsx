@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -22,25 +23,31 @@ export function InactivityGuard() {
   const [isAppClosed, setIsAppClosed] = useState(false);
 
   // Selaraskan warna status bar perangkat saat layar terkunci / peringatan muncul
-  useEffect(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const targetColor = isAppClosed || isWarningOpen ? "#2B211B" : "#F7EFE6";
+useEffect(() => {
+  const targetColor = isAppClosed || isWarningOpen ? "#2B211B" : "#F7EFE6";
+  const meta = document.querySelector('meta[name="theme-color"]');
 
-    // 1. Update meta theme-color (untuk iOS lama & Android)
-    if (meta) {
-      meta.setAttribute("content", targetColor);
-    }
+  if (meta) {
+    meta.setAttribute("content", targetColor);
+  }
 
-    // 2. WAJIB untuk Safari iOS 26/27+: paksa ubah background root & body
-    document.documentElement.style.backgroundColor = targetColor;
-    document.body.style.backgroundColor = targetColor;
+  document.documentElement.style.backgroundColor = targetColor;
+  document.body.style.backgroundColor = targetColor;
 
-    return () => {
-      if (meta) meta.setAttribute("content", "#F7EFE6");
-      document.documentElement.style.backgroundColor = "#F7EFE6";
-      document.body.style.backgroundColor = "#F7EFE6";
-    };
-  }, [isAppClosed, isWarningOpen]); // Tambahkan isWarningOpen di sini
+  // Paksa Safari iOS menghitung ulang dan mengambil sampel warna status bar terbaru
+  const prevScroll = window.scrollY;
+  window.scrollTo(0, prevScroll + 1);
+  requestAnimationFrame(() => {
+    window.scrollTo(0, prevScroll);
+  });
+
+  return () => {
+    if (meta) meta.setAttribute("content", "#F7EFE6");
+    document.documentElement.style.backgroundColor = "#F7EFE6";
+    document.body.style.backgroundColor = "#F7EFE6";
+  };
+}, [isAppClosed, isWarningOpen]);
+
   
   // State untuk buka kunci kata sandi
   const [isEnteringPassword, setIsEnteringPassword] = useState(false);
