@@ -21,6 +21,23 @@ export function InactivityGuard() {
   const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
   const [isAppClosed, setIsAppClosed] = useState(false);
 
+  // Selaraskan warna status bar perangkat saat layar terkunci
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const originalColor = meta.getAttribute("content") || "#F7EFE6";
+
+    if (isAppClosed) {
+      meta.setAttribute("content", "#2B211B");
+    } else {
+      meta.setAttribute("content", originalColor);
+    }
+
+    return () => {
+      meta.setAttribute("content", originalColor);
+    };
+  }, [isAppClosed]);
+  
   // State untuk buka kunci kata sandi
   const [isEnteringPassword, setIsEnteringPassword] = useState(false);
   const [userEmail, setUserEmail] = useState<string>("");
