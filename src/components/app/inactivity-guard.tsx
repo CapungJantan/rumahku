@@ -215,8 +215,7 @@ export function InactivityGuard() {
       {/* LAYAR CAPUNG MENGANTUK: TAMPILAN TERKUNCI (SESI TETAP ADA)    */}
       {/* ============================================================== */}
       {isAppClosed && (
-        <div className="fixed inset-0 z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-500 select-none">
-          
+        <div className="fixed inset-0 top-0 left-0 w-screen h-screen min-h-[100dvh] z-[99999] bg-[#2B211B] text-surface flex flex-col items-center justify-center p-6 text-center select-none">
           {/* Ilustrasi Capung Mengantuk Bertengger Tampak Samping (Asli Tanpa Ubah) */}
           <div className="relative mb-5 flex items-center justify-center w-40 h-32 select-none">
             {/* Animasi Zzz Melayang Lembut */}
