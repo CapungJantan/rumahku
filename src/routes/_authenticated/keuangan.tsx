@@ -622,11 +622,8 @@ function KeuanganPage() {
               const isIncome = t.type === "income";
               const isTransfer = t.type === "transfer";
               return (
-                <TransactionSpotlight
+                <div
                   key={t.id}
-                  label={`Pilih transaksi ${t.note || cat?.name || t.type}`}
-                  onEdit={me.role === "parent" ? () => { setDeletingTx(null); openEditTransaction(t); } : undefined}
-                  onDelete={me.role === "parent" ? () => { setEditingTx(null); setDeletingTx(t); } : undefined}
                   className={`px-3.5 py-2.5 flex items-center justify-between ${
                     isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"
                   } ${idx !== 0 ? "border-t border-line/60" : ""}`}
@@ -661,7 +658,7 @@ function KeuanganPage() {
                   >
                     {isIncome ? `+${rp(t.amount)}` : `−${rp(t.amount)}`}
                   </span>
-                </TransactionSpotlight>
+                </div>
               );
             })}
             {transactions.length === 0 && (
