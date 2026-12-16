@@ -22,6 +22,10 @@ export function InactivityGuard() {
   const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
   const [isAppClosed, setIsAppClosed] = useState(false);
 
+  // Status capung dibangunkan
+  const [isAwake, setIsAwake] = useState(false);
+  const [isWakingUp, setIsWakingUp] = useState(false);
+
   const isGuardActive = isWarningOpen || isAppClosed;
 
   // Selaraskan warna area atas dengan lapisan redup atau layar terkunci
@@ -92,17 +96,29 @@ export function InactivityGuard() {
     countdownIntervalRef.current = null;
   };
 
-  // Aksi saat waktu habis: Kunci layar (Sesi tetap tersimpan)
+  // Aksi saat waktu habis: Kunci layar (Capung kembali tertidur)
   const handleCloseApp = async () => {
     clearAllTimers();
     setIsWarningOpen(false);
     setIsAppClosed(true);
+    setIsAwake(false);
+    setIsWakingUp(false);
     setPassword("");
     triggerHaptic([250]);
 
     // Pastikan email terbaru terisi
     const { data } = await supabase.auth.getUser();
     if (data.user?.email) setUserEmail(data.user.email);
+  };
+
+  // Membangunkan capung saat diketuk
+  const handleWakeDragonfly = () => {
+    if (isAwake) return;
+    triggerHaptic([50, 40, 50]);
+    setIsWakingUp(true);
+    setTimeout(() => {
+      setIsAwake(true);
+    }, 120);
   };
 
   // Memulai hitung mundur 10 detik
@@ -181,6 +197,8 @@ export function InactivityGuard() {
 
       // Berhasil buka kunci: kembalikan ke halaman aktif
       setIsAppClosed(false);
+      setIsAwake(false);
+      setIsWakingUp(false);
       setPassword("");
       toast.success("Sesi dilanjutkan!");
       resetIdleTimer();
@@ -235,18 +253,27 @@ export function InactivityGuard() {
   return (
     <>
       {/* ============================================================== */}
-      {/* LAYAR TERKUNCI (CAPUNG + FORM LANGSUNG)                        */}
+      {/* LAYAR TERKUNCI (CAPUNG INTERAKTIF + INPUT FORM & GMAIL)        */}
       {/* ============================================================== */}
       {isAppClosed && (
         <div className="inactivity-screen fixed inset-0 min-h-[100dvh] z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none">
-          {/* Ilustrasi Capung Mengantuk */}
-          <div className="relative mb-4 flex items-center justify-center w-40 h-28 select-none">
-            {/* Animasi Zzz Melayang Lembut */}
-            <div className="absolute -top-1 right-6 flex flex-col items-start pointer-events-none">
-              <span className="text-sand/80 font-bold text-xs animate-bounce" style={{ animationDelay: "0ms", animationDuration: "2.4s" }}>z</span>
-              <span className="text-sand/60 font-bold text-sm ml-2.5 animate-bounce" style={{ animationDelay: "400ms", animationDuration: "2.4s" }}>Z</span>
-              <span className="text-terra font-bold text-lg ml-5 animate-bounce" style={{ animationDelay: "800ms", animationDuration: "2.4s" }}>Z</span>
-            </div>
+          {/* Tombol Capung: Sentuh untuk bangun */}
+          <button
+            type="button"
+            onClick={handleWakeDragonfly}
+            className={`group relative mb-3 flex flex-col items-center justify-center cursor-pointer outline-none transition-transform duration-300 ${
+              isAwake ? "-translate-y-2 scale-105" : "active:scale-95"
+            }`}
+            aria-label={isAwake ? "Capung telah bangun" : "Ketuk capung untuk membuka"}
+          >
+            {/* Animasi Zzz Melayang (Hanya tampil saat tidur) */}
+            {!isAwake && (
+              <div className="absolute -top-2 right-4 flex flex-col items-start pointer-events-none transition-opacity duration-200">
+                <span className="text-sand/80 font-bold text-xs animate-bounce" style={{ animationDelay: "0ms", animationDuration: "2.4s" }}>z</span>
+                <span className="text-sand/60 font-bold text-sm ml-2.5 animate-bounce" style={{ animationDelay: "400ms", animationDuration: "2.4s" }}>Z</span>
+                <span className="text-terra font-bold text-lg ml-5 animate-bounce" style={{ animationDelay: "800ms", animationDuration: "2.4s" }}>Z</span>
+              </div>
+            )}
 
             <svg
               viewBox="0 0 140 90"
@@ -256,11 +283,11 @@ export function InactivityGuard() {
             >
               <defs>
                 <style>{`
-                  @keyframes capungWingBack {
+                  @keyframes capungWingBackSleep {
                     0%, 100% { transform: rotate(-18deg); }
                     50% { transform: rotate(-11deg); }
                   }
-                  @keyframes capungWingFront {
+                  @keyframes capungWingFrontSleep {
                     0%, 100% { transform: rotate(-12deg); }
                     50% { transform: rotate(-4deg); }
                   }
@@ -268,17 +295,21 @@ export function InactivityGuard() {
                     0%, 100% { transform: translateY(0px) rotate(0deg); }
                     50% { transform: translateY(1.5px) rotate(3deg); }
                   }
+                  @keyframes capungFlutter {
+                    0%, 100% { transform: rotate(-22deg) scaleY(1); }
+                    50% { transform: rotate(-2deg) scaleY(0.85); }
+                  }
                   .anim-wing-back {
                     transform-origin: 48px 40px;
-                    animation: capungWingBack 3.2s ease-in-out infinite;
+                    animation: ${isAwake ? "capungFlutter 0.18s ease-in-out infinite" : "capungWingBackSleep 3.2s ease-in-out infinite"};
                   }
                   .anim-wing-front {
                     transform-origin: 48px 40px;
-                    animation: capungWingFront 2.8s ease-in-out infinite;
+                    animation: ${isAwake ? "capungFlutter 0.14s ease-in-out infinite" : "capungWingFrontSleep 2.8s ease-in-out infinite"};
                   }
                   .anim-head-nod {
                     transform-origin: 40px 42px;
-                    animation: capungHeadNod 4s ease-in-out infinite;
+                    animation: ${isAwake ? "none" : "capungHeadNod 4s ease-in-out infinite"};
                   }
                 `}</style>
               </defs>
@@ -355,24 +386,29 @@ export function InactivityGuard() {
                   strokeWidth="1"
                   className="text-terra/50"
                 />
-                <path
-                  d="M 72 32 L 76 37 M 88 29 L 92 34 M 102 27 L 104 31"
-                  stroke="currentColor"
-                  strokeWidth="0.8"
-                  className="text-terra/30"
-                />
               </g>
 
-              {/* Kepala & Mata */}
+              {/* Kepala & Mata (Berubah saat bangun) */}
               <g className="anim-head-nod">
                 <circle cx="37" cy="42" r="8" className="fill-terra" />
-                <path
-                  d="M 32 42 Q 35 46, 38 42"
-                  stroke="#FFFFFF"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  fill="none"
-                />
+                {isAwake ? (
+                  // Mata melek terbuka segar
+                  <>
+                    <circle cx="35" cy="41" r="3.2" fill="#FFFFFF" />
+                    <circle cx="34" cy="41" r="1.8" fill="#2B211B" />
+                    <circle cx="33.3" cy="40.3" r="0.7" fill="#FFFFFF" />
+                  </>
+                ) : (
+                  // Mata merem tidur
+                  <path
+                    d="M 32 42 Q 35 46, 38 42"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                )}
+                {/* Antena */}
                 <path
                   d="M 33 36 Q 28 32, 24 35"
                   stroke="currentColor"
@@ -382,7 +418,14 @@ export function InactivityGuard() {
                 />
               </g>
             </svg>
-          </div>
+
+            {/* Teks petunjuk halus sebelum diketuk */}
+            {!isAwake && (
+              <span className="mt-1 text-[11px] text-sand/60 group-hover:text-sand/90 transition-colors animate-pulse">
+                Ketuk capung untuk membuka
+              </span>
+            )}
+          </button>
 
           <h2 className="text-xl font-semibold tracking-tight text-surface">
             Aplikasi Terkunci
@@ -391,57 +434,62 @@ export function InactivityGuard() {
             {userEmail ? userEmail : "Sesi diamankan demi privasi data keluarga"}
           </p>
 
-          {/* FORM INPUT KATA SANDI + TOMBOL GMAIL LANGSUNG */}
-          <div className="w-full max-w-[230px] mt-5 flex flex-col items-center justify-center">
-            <form onSubmit={handleUnlock} className="w-full space-y-3">
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Masukkan kata sandi"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoFocus
-                  className="w-full h-11 px-4 pr-11 rounded-full bg-surface/10 border border-surface/20 text-surface placeholder:text-surface/40 text-[14px] focus:outline-none focus:border-terra transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-surface/50 hover:text-surface transition-colors p-1"
-                  aria-label="Tampilkan sandi"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
+          {/* FORM INPUT KATA SANDI & GMAIL (MUNCUL SETELAH CAPUNG DIKETUK) */}
+          <div className="w-full max-w-[230px] mt-4 min-h-[90px] flex flex-col items-center justify-center">
+            {isAwake ? (
+              <form
+                onSubmit={handleUnlock}
+                className="w-full space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300"
+              >
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Masukkan kata sandi"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoFocus
+                    className="w-full h-11 px-4 pr-11 rounded-full bg-surface/10 border border-surface/20 text-surface placeholder:text-surface/40 text-[14px] focus:outline-none focus:border-terra transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-surface/50 hover:text-surface transition-colors p-1"
+                    aria-label="Tampilkan sandi"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
 
-              <div className="flex gap-2 w-full">
-                {/* Tombol Login Ulang dengan Google / Gmail */}
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  disabled={verifying}
-                  title="Masuk dengan Google / Gmail"
-                  aria-label="Masuk dengan Google / Gmail"
-                  className="h-11 w-12 rounded-full bg-surface/10 hover:bg-surface/20 border border-surface/20 text-surface flex items-center justify-center transition-all active:scale-95 disabled:opacity-50 shrink-0 shadow-xs"
-                >
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
-                    <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
-                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
-                  </svg>
-                </button>
+                <div className="flex gap-2 w-full">
+                  {/* Tombol Login Ulang Google / Gmail */}
+                  <button
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    disabled={verifying}
+                    title="Masuk dengan Google / Gmail"
+                    aria-label="Masuk dengan Google / Gmail"
+                    className="h-11 w-12 rounded-full bg-surface/10 hover:bg-surface/20 border border-surface/20 text-surface flex items-center justify-center transition-all active:scale-95 disabled:opacity-50 shrink-0 shadow-xs"
+                  >
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                      <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+                      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                    </svg>
+                  </button>
 
-                {/* Tombol Buka Kunci */}
-                <button
-                  type="submit"
-                  disabled={verifying}
-                  className="flex-1 h-11 rounded-full bg-terra hover:bg-terra/90 text-surface font-medium text-[14px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-50 shadow-md"
-                >
-                  <Lock size={15} />
-                  {verifying ? "Memeriksa…" : "Buka Kunci"}
-                </button>
-              </div>
-            </form>
+                  {/* Tombol Buka Kunci */}
+                  <button
+                    type="submit"
+                    disabled={verifying}
+                    className="flex-1 h-11 rounded-full bg-terra hover:bg-terra/90 text-surface font-medium text-[14px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-50 shadow-md"
+                  >
+                    <Lock size={15} />
+                    {verifying ? "Memeriksa…" : "Buka Kunci"}
+                  </button>
+                </div>
+              </form>
+            ) : null}
           </div>
         </div>
       )}
