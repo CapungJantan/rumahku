@@ -47,28 +47,50 @@ export function InactivityGuard() {
     };
   }, [isGuardActive, isAppClosed]);
 
-// Khusus Android: Kunci posisi layar HANYA saat aplikasi terkunci
-useEffect(() => {
-  if (!isAppClosed) return;
+  // Khusus Android: Kunci posisi layar HANYA saat aplikasi terkunci
+  useEffect(() => {
+    if (!isAppClosed) return;
 
-  const viewportMeta = document.querySelector('meta[name="viewport"]');
-  const originalContent = viewportMeta?.getAttribute("content") || "";
+    const viewportMeta = document.querySelector('meta[name="viewport"]');
+    const originalContent = viewportMeta?.getAttribute("content") || "";
 
-  // Tambahkan aturan overlay saat layar terkunci
-  if (viewportMeta && !originalContent.includes("interactive-widget")) {
-    viewportMeta.setAttribute(
-      "content",
-      `${originalContent}, interactive-widget=overlays-content`
-    );
-  }
-
-  // Kembalikan ke pengaturan normal saat layar dibuka kembali
-  return () => {
-    if (viewportMeta) {
-      viewportMeta.setAttribute("content", originalContent);
+    // Tambahkan aturan overlay saat layar terkunci
+    if (viewportMeta && !originalContent.includes("interactive-widget")) {
+      viewportMeta.setAttribute(
+        "content",
+        `${originalContent}, interactive-widget=overlays-content`
+      );
     }
-  };
-}, [isAppClosed]);
+
+    // Kembalikan ke pengaturan normal saat layar dibuka kembali
+    return () => {
+      if (viewportMeta) {
+        viewportMeta.setAttribute("content", originalContent);
+      }
+    };
+  }, [isAppClosed]);
+
+  // Kunci tinggi layar fisik & scroll agar keyboard HP TIDAK menggeser elemen
+  const [fixedScreenHeight, setFixedScreenHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (isAppClosed) {
+      setFixedScreenHeight(window.innerHeight);
+
+      const preventScroll = () => {
+        if (window.scrollY !== 0) window.scrollTo(0, 0);
+      };
+      window.addEventListener("scroll", preventScroll, { passive: false });
+      document.body.style.overflow = "hidden";
+
+      return () => {
+        window.removeEventListener("scroll", preventScroll);
+        document.body.style.overflow = "";
+      };
+    } else {
+      setFixedScreenHeight(null);
+    }
+  }, [isAppClosed]);
 
   // State untuk form kata sandi
   const [userEmail, setUserEmail] = useState<string>("");
@@ -226,21 +248,20 @@ useEffect(() => {
 
   // Login ulang cepat lewat Google/Gmail
   const handleGoogleSignIn = async () => {
-  try {
-    triggerHaptic(50);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin,
-        // login_hint memastikan Google langsung memakai email akun ini tanpa bertanya
-        queryParams: userEmail ? { login_hint: userEmail } : undefined,
-      },
-    });
-    if (error) throw error;
-  } catch (err: any) {
-    toast.error(err.message || "Gagal masuk dengan Google");
-  }
-};
+    try {
+      triggerHaptic(50);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: userEmail ? { login_hint: userEmail } : undefined,
+        },
+      });
+      if (error) throw error;
+    } catch (err: any) {
+      toast.error(err.message || "Gagal masuk dengan Google");
+    }
+  };
 
   // Mengatur listener sentuhan & aktivitas
   useEffect(() => {
@@ -277,7 +298,19 @@ useEffect(() => {
       {/* LAYAR CAPUNG: TAMPILAN TERKUNCI (SESI TETAP ADA)              */}
       {/* ============================================================== */}
       {isAppClosed && (
-        <div className="inactivity-screen fixed inset-0 h-[100lvh] w-full overflow-hidden overscroll-none z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none">
+        <div
+          style={{ height: fixedScreenHeight ? `${fixedScreenHeight}px` : "100vh" }}
+          className="inactivity-screen fixed top-0 left-0 w-full z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none overflow-hidden overscroll-none"
+        >
+          {/* Layar Blokir Putar Perangkat (Khusus Layar Kunci - Tema Gelap) */}
+          <div className="fixed inset-0 z-[100000] hidden flex-col items-center justify-center bg-ink px-6 text-center text-surface select-none [@media(orientation:landscape)_and_(max-height:550px)]:flex">
+            <div className="w-14 h-14 rounded-full bg-surface/10 text-terra flex items-center justify-center text-2xl mb-3 animate-bounce">
+              📱
+            </div>
+            <p className="font-semibold text-[16px] text-surface">Mohon Putar Perangkat Anda</p>
+            <p className="text-[13px] text-surface/60 mt-1 max-w-[280px]">@capungjantan</p>
+          </div>
+
           {/* Ilustrasi Capung Interaktif */}
           <div
             onClick={handleWakeDragonfly}
@@ -506,11 +539,8 @@ useEffect(() => {
           {/* AREA FORM: LANGSUNG MUNCUL SAAT CAPUNG DIKETUK */}
           <div className="w-full max-w-[240px] mt-6 min-h-[105px] flex flex-col items-center justify-center">
             {!isAwake ? (
-              // Petunjuk saat capung masih tidur
-              <p
-                // onClick={handleWakeDragonfly}
-                className="text-[12px] text-surface/60 tracking-wide animate-pulse cursor-pointer hover:text-surface transition-colors py-2"
-              >
+              // Petunjuk saat capung masih tidur (murni teks tanpa trigger klik)
+              <p className="text-[12px] text-surface/60 tracking-wide animate-pulse py-2 select-none">
                 Ketuk capung untuk melanjutkan
               </p>
             ) : (
@@ -525,6 +555,7 @@ useEffect(() => {
                     placeholder="Masukkan kata sandi akun"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    onFocus={() => window.scrollTo(0, 0)}
                     className="w-full h-11 px-4 pr-11 rounded-full bg-surface/10 border border-surface/20 text-surface placeholder:text-surface/40 text-[16px] focus:outline-none focus:border-terra transition-colors"
                   />
                   <button
@@ -538,7 +569,7 @@ useEffect(() => {
                 </div>
 
                 <div className="flex gap-2 items-center">
-                  {/* Tombol Gmail Resmi menggantikan tombol Batal */}
+                  {/* Tombol Gmail Resmi */}
                   <button
                     type="button"
                     onClick={handleGoogleSignIn}
