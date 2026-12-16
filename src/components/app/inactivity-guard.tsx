@@ -203,19 +203,21 @@ export function InactivityGuard() {
 
   // Login ulang cepat lewat Google/Gmail
   const handleGoogleSignIn = async () => {
-    try {
-      triggerHaptic(50);
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: window.location.origin,
-        },
-      });
-      if (error) throw error;
-    } catch (err: any) {
-      toast.error(err.message || "Gagal masuk dengan Google");
-    }
-  };
+  try {
+    triggerHaptic(50);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin,
+        // login_hint memastikan Google langsung memakai email akun ini tanpa bertanya
+        queryParams: userEmail ? { login_hint: userEmail } : undefined,
+      },
+    });
+    if (error) throw error;
+  } catch (err: any) {
+    toast.error(err.message || "Gagal masuk dengan Google");
+  }
+};
 
   // Mengatur listener sentuhan & aktivitas
   useEffect(() => {
