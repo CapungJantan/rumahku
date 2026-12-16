@@ -26,7 +26,7 @@ export function InactivityGuard() {
 
   const isGuardActive = isWarningOpen || isAppClosed;
 
-  // Selaraskan warna area atas (theme-color) dengan tema aktif
+  // Selaraskan warna area atas dengan lapisan redup atau layar terkunci.
   useEffect(() => {
     if (!isGuardActive) return;
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -47,21 +47,28 @@ export function InactivityGuard() {
     };
   }, [isGuardActive, isAppClosed]);
 
-  // Tutup celah putih: Selaraskan warna latar html & body ke hitam (--ink) saat terkunci
-  useEffect(() => {
-    if (!isAppClosed) return;
+// Khusus Android: Kunci posisi layar HANYA saat aplikasi terkunci
+useEffect(() => {
+  if (!isAppClosed) return;
 
-    const originalBodyBg = document.body.style.backgroundColor;
-    const originalHtmlBg = document.documentElement.style.backgroundColor;
+  const viewportMeta = document.querySelector('meta[name="viewport"]');
+  const originalContent = viewportMeta?.getAttribute("content") || "";
 
-    document.body.style.backgroundColor = "var(--ink)";
-    document.documentElement.style.backgroundColor = "var(--ink)";
+  // Tambahkan aturan overlay saat layar terkunci
+  if (viewportMeta && !originalContent.includes("interactive-widget")) {
+    viewportMeta.setAttribute(
+      "content",
+      `${originalContent}, interactive-widget=overlays-content`
+    );
+  }
 
-    return () => {
-      document.body.style.backgroundColor = originalBodyBg;
-      document.documentElement.style.backgroundColor = originalHtmlBg;
-    };
-  }, [isAppClosed]);
+  // Kembalikan ke pengaturan normal saat layar dibuka kembali
+  return () => {
+    if (viewportMeta) {
+      viewportMeta.setAttribute("content", originalContent);
+    }
+  };
+}, [isAppClosed]);
 
   // State untuk form kata sandi
   const [userEmail, setUserEmail] = useState<string>("");
@@ -133,15 +140,14 @@ export function InactivityGuard() {
       idleTimerRef.current = null;
     }
 
-    setSecondsLeft(COUNTDOWN_SECONDS);
     setIsWarningOpen(true);
+    setSecondsLeft(COUNTDOWN_SECONDS);
     triggerHaptic([150, 80, 150]);
 
     countdownIntervalRef.current = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           clearInterval(countdownIntervalRef.current);
-          countdownIntervalRef.current = null;
           handleCloseApp();
           return 0;
         }
@@ -150,64 +156,64 @@ export function InactivityGuard() {
     }, 1000);
   };
 
-  // Reset timer ketidakaktifan saat pengguna berinteraksi
+  // Mengatur ulang hitungan diam saat ada sentuhan
   const resetIdleTimer = () => {
-    if (isAppClosedRef.current || isWarningOpenRef.current) return;
+    if (isWarningOpenRef.current || isAppClosedRef.current || isPublicPage) return;
 
-    clearAllTimers();
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     idleTimerRef.current = setTimeout(() => {
       startCountdown();
     }, INACTIVITY_TIMEOUT_MS);
   };
 
-  // Lanjutkan sesi dari pop-up peringatan
+  // Melanjutkan sesi saat pengguna menekan tombol pada popup peringatan
   const handleContinueSession = () => {
     triggerHaptic(50);
     clearAllTimers();
     setIsWarningOpen(false);
-    resetIdleTimer();
+    setSecondsLeft(COUNTDOWN_SECONDS);
+
+    idleTimerRef.current = setTimeout(() => {
+      startCountdown();
+    }, INACTIVITY_TIMEOUT_MS);
   };
 
   // Bangunkan capung saat diketuk
   const handleWakeDragonfly = () => {
     if (!isAwake) {
-      triggerHaptic([40, 50, 40]);
       setIsAwake(true);
+      triggerHaptic([40, 50, 40]);
     }
   };
 
-  // Verifikasi kata sandi & buka kunci layar
-  const handleUnlock = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!password.trim()) {
+  // Verifikasi kata sandi untuk membuka kembali layar
+  const handleUnlock = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!password) {
       toast.error("Masukkan kata sandi akun Anda.");
       return;
     }
 
-    if (!userEmail) {
-      const { data } = await supabase.auth.getUser();
-      if (!data.user?.email) {
-        toast.error("Sesi tidak ditemukan. Silakan masuk ulang.");
-        window.location.replace("/auth");
-        return;
-      }
-      setUserEmail(data.user.email);
-    }
-
     setVerifying(true);
     try {
+      const emailToUse = userEmail || (await supabase.auth.getUser()).data.user?.email;
+      if (!emailToUse) {
+        toast.error("Sesi tidak ditemukan. Silakan login kembali.");
+        window.location.replace("/");
+        return;
+      }
+
       const { error } = await supabase.auth.signInWithPassword({
-        email: userEmail,
-        password: password.trim(),
+        email: emailToUse,
+        password,
       });
 
       if (error) {
-        triggerHaptic([100, 50, 100]);
         toast.error("Kata sandi salah. Silakan coba lagi.");
         return;
       }
 
-      triggerHaptic(100);
+      // Berhasil buka kunci: kembalikan tampilan ke halaman aktif
       setIsAppClosed(false);
       setIsAwake(false);
       setPassword("");
@@ -220,20 +226,21 @@ export function InactivityGuard() {
 
   // Login ulang cepat lewat Google/Gmail
   const handleGoogleSignIn = async () => {
-    try {
-      triggerHaptic(50);
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: window.location.origin,
-          queryParams: userEmail ? { login_hint: userEmail } : undefined,
-        },
-      });
-      if (error) throw error;
-    } catch (err: any) {
-      toast.error(err.message || "Gagal masuk dengan Google");
-    }
-  };
+  try {
+    triggerHaptic(50);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin,
+        // login_hint memastikan Google langsung memakai email akun ini tanpa bertanya
+        queryParams: userEmail ? { login_hint: userEmail } : undefined,
+      },
+    });
+    if (error) throw error;
+  } catch (err: any) {
+    toast.error(err.message || "Gagal masuk dengan Google");
+  }
+};
 
   // Mengatur listener sentuhan & aktivitas
   useEffect(() => {
@@ -270,18 +277,7 @@ export function InactivityGuard() {
       {/* LAYAR CAPUNG: TAMPILAN TERKUNCI (SESI TETAP ADA)              */}
       {/* ============================================================== */}
       {isAppClosed && (
-        <div
-          className="inactivity-screen fixed -inset-y-[20vh] inset-x-0 z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none"
-        >
-          {/* Layar Blokir Putar Perangkat (Khusus Layar Kunci - Tema Gelap) */}
-          <div className="fixed inset-0 z-[100000] hidden flex-col items-center justify-center bg-ink px-6 text-center text-surface select-none [@media(orientation:landscape)_and_(max-height:550px)]:flex">
-            <div className="w-14 h-14 rounded-full bg-surface/10 text-terra flex items-center justify-center text-2xl mb-3 animate-bounce">
-              📱
-            </div>
-            <p className="font-semibold text-[16px] text-surface">Mohon Putar Perangkat Anda</p>
-            <p className="text-[13px] text-surface/60 mt-1 max-w-[280px]">@capungjantan</p>
-          </div>
-
+        <div className="inactivity-screen fixed inset-0 h-[100lvh] w-full overflow-hidden overscroll-none z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none">
           {/* Ilustrasi Capung Interaktif */}
           <div
             onClick={handleWakeDragonfly}
@@ -290,17 +286,40 @@ export function InactivityGuard() {
             }`}
             title={!isAwake ? "Ketuk capung untuk membangunkan" : undefined}
           >
-            {/* Efek Denyut Halus Saat Tertidur */}
+            {/* Animasi Zzz Melayang Lembut (Hanya saat capung tidur) */}
             {!isAwake && (
-              <div className="absolute inset-2 rounded-full bg-terra/10 animate-ping opacity-30 pointer-events-none" />
+              <div className="absolute -top-1 right-6 flex flex-col items-start pointer-events-none">
+                <span
+                  className="text-sand/80 font-bold text-xs animate-bounce"
+                  style={{ animationDelay: "0ms", animationDuration: "2.4s" }}
+                >
+                  z
+                </span>
+                <span
+                  className="text-sand/60 font-bold text-sm ml-2.5 animate-bounce"
+                  style={{ animationDelay: "400ms", animationDuration: "2.4s" }}
+                >
+                  Z
+                </span>
+                <span
+                  className="text-terra font-bold text-lg ml-5 animate-bounce"
+                  style={{ animationDelay: "800ms", animationDuration: "2.4s" }}
+                >
+                  Z
+                </span>
+              </div>
             )}
 
             <svg
               viewBox="0 0 140 90"
-              className="w-full h-full overflow-visible drop-shadow-[0_10px_16px_rgba(0,0,0,0.5)]"
+              className="w-36 h-28 overflow-visible drop-shadow-lg"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
             >
+              {/* Definisi Keyframes Animasi Tidur vs Terbangun */}
               <defs>
                 <style>{`
+                  /* Keadaan Tidur: Santai dan Lambat */
                   @keyframes capungWingBackSleep {
                     0%, 100% { transform: rotate(-18deg); }
                     50% { transform: rotate(-11deg); }
@@ -313,206 +332,165 @@ export function InactivityGuard() {
                     0%, 100% { transform: translateY(0px) rotate(0deg); }
                     50% { transform: translateY(1.5px) rotate(3deg); }
                   }
+
+                  /* Keadaan Bangun: Loncat / Hover Kecil */
+                  @keyframes capungHopFlight {
+                    0% { transform: translateY(0) rotate(0deg); }
+                    30% { transform: translateY(-15px) rotate(-5deg); }
+                    70% { transform: translateY(-11px) rotate(-2deg); }
+                    100% { transform: translateY(-13px) rotate(-3deg); }
+                  }
+
+                  /* Keadaan Bangun: Kepakan Sayap Cepat (Fluttering) */
                   @keyframes capungFlutterBack {
-                    0%, 100% { transform: rotate(-35deg) scaleY(0.85); }
-                    50% { transform: rotate(15deg) scaleY(1.1); }
+                    0%, 100% { transform: rotate(-26deg); }
+                    50% { transform: rotate(6deg); }
                   }
                   @keyframes capungFlutterFront {
-                    0%, 100% { transform: rotate(-25deg) scaleY(1.15); }
-                    50% { transform: rotate(22deg) scaleY(0.85); }
+                    0%, 100% { transform: rotate(-20deg); }
+                    50% { transform: rotate(12deg); }
                   }
-                  @keyframes capungHopFlight {
-                    0% { transform: translateY(0px); }
-                    30% { transform: translateY(-15px); }
-                    60% { transform: translateY(-10px); }
-                    100% { transform: translateY(-12px); }
-                  }
-                  .capung-wing-back {
+
+                  /* Penerapan Kelas Tidur */
+                  .capung-sleeping .anim-wing-back {
                     transform-origin: 48px 40px;
-                    animation: capungWingBackSleep 4s ease-in-out infinite;
+                    animation: capungWingBackSleep 3.2s ease-in-out infinite;
                   }
-                  .capung-wing-front {
+                  .capung-sleeping .anim-wing-front {
+                    transform-origin: 48px 40px;
+                    animation: capungWingFrontSleep 2.8s ease-in-out infinite;
+                  }
+                  .capung-sleeping .anim-head-nod {
                     transform-origin: 40px 42px;
-                    animation: capungWingFrontSleep 3.6s ease-in-out infinite 0.3s;
-                  }
-                  .capung-head-group {
-                    transform-origin: 42px 42px;
                     animation: capungHeadNod 4s ease-in-out infinite;
                   }
-                  .capung-awake .capung-body-all {
+
+                  /* Penerapan Kelas Bangun */
+                  .capung-awake {
                     animation: capungHopFlight 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
                   }
-                  .capung-awake .capung-wing-back {
-                    animation: capungFlutterBack 0.12s ease-in-out infinite !important;
+                  .capung-awake .anim-wing-back {
+                    transform-origin: 48px 40px;
+                    animation: capungFlutterBack 0.12s ease-in-out infinite;
                   }
-                  .capung-awake .capung-wing-front {
-                    animation: capungFlutterFront 0.10s ease-in-out infinite 0.02s !important;
-                  }
-                  .capung-awake .capung-head-group {
-                    animation: none !important;
+                  .capung-awake .anim-wing-front {
+                    transform-origin: 48px 40px;
+                    animation: capungFlutterFront 0.10s ease-in-out infinite;
                   }
                 `}</style>
-
-                {/* Gradien Sayap Transparan */}
-                <linearGradient id="capungWingGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#D97757" stopOpacity="0.8" />
-                  <stop offset="60%" stopColor="#E28E72" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.15" />
-                </linearGradient>
-
-                <linearGradient id="capungAbdomenGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#C45E3D" />
-                  <stop offset="100%" stopColor="#8A3C23" />
-                </linearGradient>
               </defs>
 
-              {/* Huruf Zzz Melayang Saat Tertidur */}
-              {!isAwake && (
-                <g className="text-terra/70 font-semibold select-none pointer-events-none">
-                  <text
-                    x="24"
-                    y="32"
-                    fontSize="10"
-                    fill="currentColor"
-                    className="animate-[pulse_2.2s_ease-in-out_infinite]"
-                  >
-                    z
-                  </text>
-                  <text
-                    x="18"
-                    y="22"
-                    fontSize="12"
-                    fill="currentColor"
-                    className="animate-[pulse_2.2s_ease-in-out_infinite_0.4s]"
-                  >
-                    Z
-                  </text>
-                  <text
-                    x="10"
-                    y="11"
-                    fontSize="15"
-                    fill="currentColor"
-                    className="animate-[pulse_2.2s_ease-in-out_infinite_0.8s]"
-                  >
-                    Z
-                  </text>
-                </g>
-              )}
+              {/* Ranting Tempat Bertengger (Posisi tetap) */}
+              <path
+                d="M 20 66 Q 60 63, 120 67"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                className="text-sand/25"
+              />
+              <path
+                d="M 100 66 Q 106 60, 114 62 Q 108 67, 100 66 Z"
+                className="fill-sand/20"
+              />
 
-              {/* Ranting Tempat Bertengger */}
-              <g className="text-sand/30">
+              {/* Grup Tubuh Capung (Loncat naik saat bangun) */}
+              <g className={isAwake ? "capung-awake" : "capung-sleeping"}>
+                {/* Kaki-kaki */}
                 <path
-                  d="M 20 66 Q 60 63, 120 67"
+                  d="M 44 49 L 41 58 L 38 65
+                     M 50 49 L 50 58 L 48 65
+                     M 56 48 L 60 57 L 62 65"
                   stroke="currentColor"
-                  strokeWidth="3.5"
+                  strokeWidth="1.8"
                   strokeLinecap="round"
-                  fill="none"
+                  strokeLinejoin="round"
+                  className="text-sand/60"
+                />
+
+                {/* Ekor / Abdomen */}
+                <path
+                  d="M 52 45 C 68 45, 88 48, 112 58"
+                  stroke="currentColor"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  className="text-terra"
                 />
                 <path
-                  d="M 85 65 Q 92 58, 98 60"
+                  d="M 68 43 L 68 48 M 80 44 L 80 50 M 92 47 L 92 53 M 104 52 L 103 57"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="1.2"
                   strokeLinecap="round"
-                  fill="none"
+                  className="text-ink/30"
                 />
-                <circle cx="98" cy="60" r="2.5" className="fill-terra/60" />
-              </g>
 
-              {/* Induk Seluruh Elemen Tubuh Capung */}
-              <g className={isAwake ? "capung-awake" : ""}>
-                <g className="capung-body-all">
-                  {/* Kaki Mencengkeram Ranting */}
-                  <g stroke="#2B211B" strokeWidth="1.8" strokeLinecap="round" fill="none">
-                    <path d="M 44 49 L 41 58 L 38 65" />
-                    <path d="M 49 49 L 48 58 L 47 65" />
-                    <path d="M 54 48 L 57 57 L 60 65" />
-                  </g>
+                {/* Toraks / Punggung */}
+                <ellipse cx="48" cy="44" rx="7" ry="6" className="fill-terra" />
 
-                  {/* Sayap Belakang */}
-                  <g className="capung-wing-back">
-                    <path
-                      d="M 48 41 C 62 25, 96 16, 122 18 C 126 19, 126 24, 120 26 C 94 33, 68 39, 48 41 Z"
-                      fill="url(#capungWingGrad)"
-                      stroke="#E28E72"
-                      strokeWidth="0.8"
-                      strokeOpacity="0.7"
-                    />
-                    <path
-                      d="M 48 41 Q 85 24, 122 19"
-                      stroke="#FFFFFF"
-                      strokeWidth="0.8"
-                      strokeOpacity="0.4"
-                      fill="none"
-                    />
-                  </g>
-
-                  {/* Ekor / Abdomen Beruas */}
+                {/* Sayap Belakang */}
+                <g className="anim-wing-back">
                   <path
-                    d="M 52 46 Q 78 51, 114 47"
-                    stroke="url(#capungAbdomenGrad)"
-                    strokeWidth="4.5"
-                    strokeLinecap="round"
-                    fill="none"
+                    d="M 48 40 C 58 32, 85 24, 108 30 C 114 32, 114 36, 106 38 C 84 41, 62 43, 48 40 Z"
+                    className="fill-sand/20 stroke-sand/50"
+                    strokeWidth="1"
                   />
-                  <g stroke="#1A1410" strokeWidth="1" strokeOpacity="0.5">
-                    <line x1="62" y1="46" x2="63" y2="50" />
-                    <line x1="72" y1="47" x2="73" y2="51" />
-                    <line x1="82" y1="47" x2="83" y2="51" />
-                    <line x1="92" y1="46" x2="93" y2="50" />
-                    <line x1="102" y1="46" x2="103" y2="49" />
-                  </g>
+                  <path
+                    d="M 48 40 C 70 34, 95 31, 108 32"
+                    stroke="currentColor"
+                    strokeWidth="0.8"
+                    className="text-sand/30"
+                  />
+                </g>
 
-                  {/* Dada / Toraks */}
-                  <ellipse cx="48" cy="44" rx="7" ry="5.5" className="fill-terra" />
+                {/* Sayap Depan */}
+                <g className="anim-wing-front">
+                  <path
+                    d="M 48 40 C 60 28, 90 18, 114 24 C 120 26, 120 30, 112 33 C 88 38, 64 42, 48 40 Z"
+                    className="fill-terra/35 stroke-terra/70"
+                    strokeWidth="1.2"
+                  />
+                  <path
+                    d="M 48 40 C 72 29, 100 25, 114 26"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                    className="text-terra/50"
+                  />
+                  <path
+                    d="M 72 32 L 76 37 M 88 29 L 92 34 M 102 27 L 104 31"
+                    stroke="currentColor"
+                    strokeWidth="0.8"
+                    className="text-terra/30"
+                  />
+                </g>
 
-                  {/* Sayap Depan */}
-                  <g className="capung-wing-front">
+                {/* Kepala & Mata Interaktif */}
+                <g className="anim-head-nod">
+                  <circle cx="37" cy="42" r="8" className="fill-terra" />
+
+                  {!isAwake ? (
+                    /* Mata Terpejam (Tidur) */
                     <path
-                      d="M 42 42 C 58 22, 94 11, 120 12 C 125 13, 125 18, 118 21 C 92 29, 64 38, 42 42 Z"
-                      fill="url(#capungWingGrad)"
-                      stroke="#E28E72"
-                      strokeWidth="1"
-                      strokeOpacity="0.9"
-                    />
-                    <path
-                      d="M 42 42 Q 82 20, 120 13"
+                      d="M 32 42 Q 35 46, 38 42"
                       stroke="#FFFFFF"
-                      strokeWidth="1"
-                      strokeOpacity="0.6"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
                       fill="none"
                     />
-                  </g>
+                  ) : (
+                    /* Mata Melek Bulat & Bersinar (Bangun) */
+                    <g className="animate-in zoom-in-50 duration-200">
+                      <circle cx="35" cy="42" r="3" fill="#FFFFFF" />
+                      <circle cx="36" cy="41.5" r="1.5" fill="#2B211B" />
+                    </g>
+                  )}
 
-                  {/* Kepala & Mata */}
-                  <g className="capung-head-group">
-                    <circle cx="37" cy="42" r="8" className="fill-terra" />
-
-                    {!isAwake ? (
-                      /* Mata Terpejam (Tidur) */
-                      <path
-                        d="M 32 42 Q 35 46, 38 42"
-                        stroke="#FFFFFF"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        fill="none"
-                      />
-                    ) : (
-                      /* Mata Melek Bulat & Bersinar (Bangun) */
-                      <g className="animate-in zoom-in-50 duration-200">
-                        <circle cx="35" cy="42" r="3" fill="#FFFFFF" />
-                        <circle cx="36" cy="41.5" r="1.5" fill="#2B211B" />
-                      </g>
-                    )}
-
-                    {/* Antena */}
-                    <path
-                      d="M 33 36 Q 28 32, 24 35"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                      strokeLinecap="round"
-                      className="text-sand/60"
-                    />
-                  </g>
+                  {/* Antena */}
+                  <path
+                    d="M 33 36 Q 28 32, 24 35"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    className="text-sand/60"
+                  />
                 </g>
               </g>
             </svg>
@@ -529,11 +507,14 @@ export function InactivityGuard() {
           <div className="w-full max-w-[240px] mt-6 min-h-[105px] flex flex-col items-center justify-center">
             {!isAwake ? (
               // Petunjuk saat capung masih tidur
-              <p className="text-[12px] text-surface/60 tracking-wide animate-pulse py-2 select-none">
+              <p
+                // onClick={handleWakeDragonfly}
+                className="text-[12px] text-surface/60 tracking-wide animate-pulse cursor-pointer hover:text-surface transition-colors py-2"
+              >
                 Ketuk capung untuk melanjutkan
               </p>
             ) : (
-              // Form Password & Tombol Gmail
+              // Form Password & Tombol Gmail (Langsung tampil tanpa tombol perantara)
               <form
                 onSubmit={handleUnlock}
                 className="w-full space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300"
@@ -557,7 +538,7 @@ export function InactivityGuard() {
                 </div>
 
                 <div className="flex gap-2 items-center">
-                  {/* Tombol Gmail Resmi */}
+                  {/* Tombol Gmail Resmi menggantikan tombol Batal */}
                   <button
                     type="button"
                     onClick={handleGoogleSignIn}
@@ -589,10 +570,10 @@ export function InactivityGuard() {
                   <button
                     type="submit"
                     disabled={verifying}
-                    className="flex-1 h-11 px-4 rounded-full bg-terra text-surface hover:bg-terra/90 font-medium text-[14px] flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all disabled:opacity-50"
+                    className="flex-1 h-11 rounded-full bg-terra hover:bg-terra/90 text-surface font-medium text-[14px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-50 shadow-md"
                   >
                     <Lock size={15} />
-                    <span>{verifying ? "Memeriksa…" : "Buka Kunci"}</span>
+                    {verifying ? "Memeriksa…" : "Buka Kunci"}
                   </button>
                 </div>
               </form>
@@ -602,49 +583,48 @@ export function InactivityGuard() {
       )}
 
       {/* ============================================================== */}
-      {/* MODAL PERINGATAN: HITUNG MUNDUR 10 DETIK                       */}
+      {/* POP-UP COUNTDOWN 10 DETIK                                     */}
       {/* ============================================================== */}
-      {isWarningOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/65 backdrop-blur-xs p-5 select-none animate-in fade-in duration-200">
-          <div className="w-full max-w-[310px] rounded-3xl bg-surface p-6 text-center shadow-2xl border border-line/50 flex flex-col items-center">
-            {/* Animasi Lingkaran Hitung Mundur */}
-            <div className="relative mb-4 flex items-center justify-center">
-              <svg className="w-20 h-20 -rotate-90">
+      {isWarningOpen && !isAppClosed && (
+        <div className="inactivity-screen inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 animate-in fade-in duration-200">
+          <div className="w-full max-w-[320px] bg-sand rounded-[26px] p-6 text-center text-ink shadow-2xl animate-in zoom-in-95 duration-200">
+            {/* Animasi Lingkaran Menyusut */}
+            <div className="relative w-20 h-20 mx-auto mb-3 flex items-center justify-center">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
                 <circle
                   cx="40"
                   cy="40"
                   r={radius}
-                  stroke="currentColor"
-                  strokeWidth="4"
-                  className="text-line/40"
-                  fill="transparent"
+                  className="stroke-ink/10"
+                  strokeWidth="5"
+                  fill="none"
                 />
                 <circle
                   cx="40"
                   cy="40"
                   r={radius}
-                  stroke="currentColor"
-                  strokeWidth="4"
-                  className="text-terra transition-all duration-1000 ease-linear"
-                  fill="transparent"
+                  className="stroke-terra transition-all duration-1000 ease-linear"
+                  strokeWidth="5"
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeDashoffset}
                   strokeLinecap="round"
+                  fill="none"
                 />
               </svg>
-              <span className="absolute text-2xl font-bold text-ink tracking-tight animate-pulse">
+              <span className="absolute font-bold text-2xl text-ink font-mono animate-pulse">
                 {secondsLeft}
               </span>
             </div>
 
-            <h3 className="text-[17px] font-semibold text-ink">Masih Ada?</h3>
-            <p className="text-[13px] text-muted mt-1 leading-relaxed">
-              Sesi akan diamankan otomatis demi privasi keluarga Anda.
+            <h3 className="font-semibold text-[16px] text-ink">Masih Ada?</h3>
+            <p className="text-[12px] text-muted mt-1 leading-normal">
+              Aplikasi akan dikunci otomatis untuk melindungi privasi data keluarga.
             </p>
 
             <button
+              type="button"
               onClick={handleContinueSession}
-              className="mt-5 w-full h-11 rounded-full bg-terra text-surface hover:bg-terra/90 font-medium text-[14px] shadow-sm active:scale-95 transition-all"
+              className="mt-5 w-full h-11 rounded-full bg-terra text-surface text-sm font-medium hover:opacity-90 active:scale-95 transition-all shadow-xs"
             >
               Saya Disini
             </button>
