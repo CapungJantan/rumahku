@@ -502,7 +502,6 @@ export function InactivityGuard() {
                     placeholder="Masukkan kata sandi akun"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    autoFocus
                     className="w-full h-11 px-4 pr-11 rounded-full bg-surface/10 border border-surface/20 text-surface placeholder:text-surface/40 text-[14px] focus:outline-none focus:border-terra transition-colors"
                   />
                   <button
