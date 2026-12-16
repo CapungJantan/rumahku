@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Eye, EyeOff, Lock, LogOut } from "lucide-react";
+import { Eye, EyeOff, Lock } from "lucide-react";
 
 // Batas waktu tidak aktif (30 detik) & hitung mundur (10 detik)
 const INACTIVITY_TIMEOUT_MS = 30 * 1000;
@@ -22,33 +21,32 @@ export function InactivityGuard() {
   const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
   const [isAppClosed, setIsAppClosed] = useState(false);
 
-  // Selaraskan warna status bar perangkat saat layar terkunci / peringatan muncul
-useEffect(() => {
-  const targetColor = isAppClosed || isWarningOpen ? "#2B211B" : "#F7EFE6";
-  const meta = document.querySelector('meta[name="theme-color"]');
+  // Status interaksi capung terbangun
+  const [isAwake, setIsAwake] = useState(false);
 
-  if (meta) {
-    meta.setAttribute("content", targetColor);
-  }
+  const isGuardActive = isWarningOpen || isAppClosed;
 
-  document.documentElement.style.backgroundColor = targetColor;
-  document.body.style.backgroundColor = targetColor;
+  // Selaraskan warna area atas dengan lapisan redup atau layar terkunci.
+  useEffect(() => {
+    if (!isGuardActive) return;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const activeMeta = meta?.cloneNode(true) as HTMLMetaElement | undefined;
+    const themeMeta = activeMeta ?? document.createElement("meta");
+    themeMeta.name = "theme-color";
+    const root = document.documentElement;
+    root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
+    const colors = getComputedStyle(root);
+    themeMeta.content = colors.getPropertyValue(isAppClosed ? "--ink" : "--inactivity-countdown-theme").trim();
+    if (meta) meta.replaceWith(themeMeta);
+    else document.head.append(themeMeta);
 
-  // Paksa Safari iOS menghitung ulang dan mengambil sampel warna status bar terbaru
-  const prevScroll = window.scrollY;
-  window.scrollTo(0, prevScroll + 1);
-  requestAnimationFrame(() => {
-    window.scrollTo(0, prevScroll);
-  });
+    return () => {
+      root.removeAttribute("data-inactivity-active");
+      if (meta) themeMeta.replaceWith(meta);
+      else themeMeta.remove();
+    };
+  }, [isGuardActive, isAppClosed]);
 
-  return () => {
-    if (meta) meta.setAttribute("content", "#F7EFE6");
-    document.documentElement.style.backgroundColor = "#F7EFE6";
-    document.body.style.backgroundColor = "#F7EFE6";
-  };
-}, [isAppClosed, isWarningOpen]);
-
-  
   // State untuk buka kunci kata sandi
   const [isEnteringPassword, setIsEnteringPassword] = useState(false);
   const [userEmail, setUserEmail] = useState<string>("");
@@ -78,19 +76,6 @@ useEffect(() => {
     });
   }, []);
 
-  const [isAwake, setIsAwake] = useState(false);
-  const [isWakingUp, setIsWakingUp] = useState(false);
-  
-  const handleTapDragonfly = () => {
-    if (isAwake) return;
-    setIsWakingUp(true);
-    // Animasi bangun bergetar sebentar, lalu tombol muncul
-    setTimeout(() => {
-      setIsAwake(true);
-      setIsWakingUp(false);
-    }, 400);
-  };
-  
   // Fungsi getar ramah peramban
   const triggerHaptic = (pattern: number | number[]) => {
     try {
@@ -116,9 +101,8 @@ useEffect(() => {
     setIsWarningOpen(false);
     setIsAppClosed(true);
     setIsEnteringPassword(false);
+    setIsAwake(false); // Capung mulai dalam keadaan tidur
     setPassword("");
-    setIsAwake(false);
-    setIsWakingUp(false);
     triggerHaptic([250]);
 
     // Pastikan email terbaru terisi
@@ -173,6 +157,14 @@ useEffect(() => {
     }, INACTIVITY_TIMEOUT_MS);
   };
 
+  // Bangunkan capung saat diketuk
+  const handleWakeDragonfly = () => {
+    if (!isAwake) {
+      setIsAwake(true);
+      triggerHaptic([40, 50, 40]);
+    }
+  };
+
   // Verifikasi kata sandi untuk membuka kembali layar
   const handleUnlock = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -203,26 +195,13 @@ useEffect(() => {
       // Berhasil buka kunci: kembalikan tampilan ke halaman aktif
       setIsAppClosed(false);
       setIsEnteringPassword(false);
-      setPassword("");
       setIsAwake(false);
-      setIsWakingUp(false);
+      setPassword("");
       toast.success("Sesi dilanjutkan!");
       resetIdleTimer();
     } finally {
       setVerifying(false);
     }
-  };
-
-  // Tombol keluar manual sepenuhnya jika diinginkan
-  const handleSignOutCompletely = async () => {
-    clearAllTimers();
-    try {
-      localStorage.removeItem("supabase.auth.token");
-      await supabase.auth.signOut();
-    } catch {
-      // Abaikan galat
-    }
-    window.location.replace("/");
   };
 
   // Mengatur listener sentuhan & aktivitas
@@ -249,7 +228,7 @@ useEffect(() => {
     };
   }, [isPublicPage, isAppClosed]);
 
-  // Lingkaran animasi SVG
+  // Lingkaran animasi SVG hitung mundur
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - secondsLeft / COUNTDOWN_SECONDS);
@@ -257,107 +236,128 @@ useEffect(() => {
   return (
     <>
       {/* ============================================================== */}
-      {/* LAYAR CAPUNG MENGANTUK: TAMPILAN TERKUNCI (SESI TETAP ADA)    */}
+      {/* LAYAR CAPUNG: TAMPILAN TERKUNCI (SESI TETAP ADA)              */}
       {/* ============================================================== */}
-      {isAppClosed &&
-        typeof document !== "undefined" &&
-        createPortal(
-        <div className="fixed inset-0 top-0 left-0 w-screen h-[100dvh] z-[99999] bg-[#2B211B] pt-[env(safe-area-inset-top)] text-surface flex flex-col items-center justify-center p-6 text-center select-none">
-          {/* Ilustrasi Capung Mengantuk Bertengger Tampak Samping (Asli Tanpa Ubah) */}
-          <div className="relative mb-5 flex items-center justify-center w-40 h-32 select-none">
-            {/* Animasi Zzz Melayang Lembut */}
-            <div className="absolute -top-1 right-6 flex flex-col items-start pointer-events-none">
-              <span className="text-sand/80 font-bold text-xs animate-bounce" style={{ animationDelay: "0ms", animationDuration: "2.4s" }}>z</span>
-              <span className="text-sand/60 font-bold text-sm ml-2.5 animate-bounce" style={{ animationDelay: "400ms", animationDuration: "2.4s" }}>Z</span>
-              <span className="text-terra font-bold text-lg ml-5 animate-bounce" style={{ animationDelay: "800ms", animationDuration: "2.4s" }}>Z</span>
-            </div>
+      {isAppClosed && (
+        <div className="inactivity-screen fixed inset-0 min-h-[100dvh] z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none">
+          {/* Ilustrasi Capung Interaktif */}
+          <div
+            onClick={handleWakeDragonfly}
+            className={`relative mb-5 flex items-center justify-center w-40 h-32 select-none cursor-pointer transition-transform duration-200 ${
+              !isAwake ? "hover:scale-105 active:scale-95" : ""
+            }`}
+            title={!isAwake ? "Ketuk capung untuk membangunkan" : undefined}
+          >
+            {/* Animasi Zzz Melayang Lembut (Hanya saat capung tidur) */}
+            {!isAwake && (
+              <div className="absolute -top-1 right-6 flex flex-col items-start pointer-events-none">
+                <span
+                  className="text-sand/80 font-bold text-xs animate-bounce"
+                  style={{ animationDelay: "0ms", animationDuration: "2.4s" }}
+                >
+                  z
+                </span>
+                <span
+                  className="text-sand/60 font-bold text-sm ml-2.5 animate-bounce"
+                  style={{ animationDelay: "400ms", animationDuration: "2.4s" }}
+                >
+                  Z
+                </span>
+                <span
+                  className="text-terra font-bold text-lg ml-5 animate-bounce"
+                  style={{ animationDelay: "800ms", animationDuration: "2.4s" }}
+                >
+                  Z
+                </span>
+              </div>
+            )}
 
-              <button
-                type="button"
-                onClick={handleTapDragonfly}
-                className={`cursor-pointer transition-transform active:scale-95 focus:outline-none select-none ${
-                  isWakingUp ? "anim-capung-waking" : ""
-                } ${isAwake ? "anim-capung-awake" : ""}`}
-                title={isAwake ? "Capung sudah bangun" : "Ketuk capung untuk membangunkan"}
-              >
-              
-              <svg
-                viewBox="0 0 140 90"
-                className="w-36 h-28 overflow-visible drop-shadow-lg"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                {/* Definisi Animasi Ayunan Sayap Lembut & Mengangguk */}
-                <defs>
-                  <style>{`
-                    /* Animasi Tidur (Santai & Lambat) */
-                    @keyframes capungWingBackSleep {
-                      0%, 100% { transform: rotate(-18deg); }
-                      50% { transform: rotate(-11deg); }
-                    }
-                    @keyframes capungWingFrontSleep {
-                      0%, 100% { transform: rotate(-12deg); }
-                      50% { transform: rotate(-4deg); }
-                    }
-                  
-                    /* Animasi Bangun: Kepakan Sayap Cepat (Flutter) */
-                    @keyframes capungFlutterBack {
-                      0%, 100% { transform: rotate(-28deg); }
-                      50% { transform: rotate(8deg); }
-                    }
-                    @keyframes capungFlutterFront {
-                      0%, 100% { transform: rotate(-22deg); }
-                      50% { transform: rotate(14deg); }
-                    }
-                  
-                    /* Animasi Loncat / Terbang Kecil */
-                    @keyframes capungHopFlight {
-                      0% { transform: translateY(0) rotate(0deg); }
-                      30% { transform: translateY(-16px) rotate(-6deg); }
-                      70% { transform: translateY(-12px) rotate(-3deg); }
-                      100% { transform: translateY(-14px) rotate(-4deg); }
-                    }
-                  
-                    /* Kelas Aktif Berdasarkan State */
-                    .capung-sleeping .anim-wing-back {
-                      transform-origin: 48px 40px;
-                      animation: capungWingBackSleep 3.2s ease-in-out infinite;
-                    }
-                    .capung-sleeping .anim-wing-front {
-                      transform-origin: 48px 40px;
-                      animation: capungWingFrontSleep 2.8s ease-in-out infinite;
-                    }
-                  
-                    .capung-awake {
-                      animation: capungHopFlight 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-                    }
-                    .capung-awake .anim-wing-back {
-                      transform-origin: 48px 40px;
-                      animation: capungFlutterBack 0.12s ease-in-out infinite;
-                    }
-                    .capung-awake .anim-wing-front {
-                      transform-origin: 48px 40px;
-                      animation: capungFlutterFront 0.10s ease-in-out infinite;
-                    }
-                  `}</style>
+            <svg
+              viewBox="0 0 140 90"
+              className="w-36 h-28 overflow-visible drop-shadow-lg"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              {/* Definisi Keyframes Animasi Tidur vs Terbangun */}
+              <defs>
+                <style>{`
+                  /* Keadaan Tidur: Santai dan Lambat */
+                  @keyframes capungWingBackSleep {
+                    0%, 100% { transform: rotate(-18deg); }
+                    50% { transform: rotate(-11deg); }
+                  }
+                  @keyframes capungWingFrontSleep {
+                    0%, 100% { transform: rotate(-12deg); }
+                    50% { transform: rotate(-4deg); }
+                  }
+                  @keyframes capungHeadNod {
+                    0%, 100% { transform: translateY(0px) rotate(0deg); }
+                    50% { transform: translateY(1.5px) rotate(3deg); }
+                  }
 
-                </defs>
-  
-                {/* Ranting Tempat Bertengger */}
-                <path
-                  d="M 20 66 Q 60 63, 120 67"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  className="text-sand/25"
-                />
-                {/* Kuncup daun kecil di ranting */}
-                <path
-                  d="M 100 66 Q 106 60, 114 62 Q 108 67, 100 66 Z"
-                  className="fill-sand/20"
-                />
-  
-                {/* Kaki-kaki yang mencengkeram ranting */}
+                  /* Keadaan Bangun: Loncat / Hover Kecil */
+                  @keyframes capungHopFlight {
+                    0% { transform: translateY(0) rotate(0deg); }
+                    30% { transform: translateY(-15px) rotate(-5deg); }
+                    70% { transform: translateY(-11px) rotate(-2deg); }
+                    100% { transform: translateY(-13px) rotate(-3deg); }
+                  }
+
+                  /* Keadaan Bangun: Kepakan Sayap Cepat (Fluttering) */
+                  @keyframes capungFlutterBack {
+                    0%, 100% { transform: rotate(-26deg); }
+                    50% { transform: rotate(6deg); }
+                  }
+                  @keyframes capungFlutterFront {
+                    0%, 100% { transform: rotate(-20deg); }
+                    50% { transform: rotate(12deg); }
+                  }
+
+                  /* Penerapan Kelas Tidur */
+                  .capung-sleeping .anim-wing-back {
+                    transform-origin: 48px 40px;
+                    animation: capungWingBackSleep 3.2s ease-in-out infinite;
+                  }
+                  .capung-sleeping .anim-wing-front {
+                    transform-origin: 48px 40px;
+                    animation: capungWingFrontSleep 2.8s ease-in-out infinite;
+                  }
+                  .capung-sleeping .anim-head-nod {
+                    transform-origin: 40px 42px;
+                    animation: capungHeadNod 4s ease-in-out infinite;
+                  }
+
+                  /* Penerapan Kelas Bangun */
+                  .capung-awake {
+                    animation: capungHopFlight 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+                  }
+                  .capung-awake .anim-wing-back {
+                    transform-origin: 48px 40px;
+                    animation: capungFlutterBack 0.12s ease-in-out infinite;
+                  }
+                  .capung-awake .anim-wing-front {
+                    transform-origin: 48px 40px;
+                    animation: capungFlutterFront 0.10s ease-in-out infinite;
+                  }
+                `}</style>
+              </defs>
+
+              {/* Ranting Tempat Bertengger (Posisi tetap) */}
+              <path
+                d="M 20 66 Q 60 63, 120 67"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                className="text-sand/25"
+              />
+              <path
+                d="M 100 66 Q 106 60, 114 62 Q 108 67, 100 66 Z"
+                className="fill-sand/20"
+              />
+
+              {/* Grup Tubuh Capung (Loncat naik saat bangun) */}
+              <g className={isAwake ? "capung-awake" : "capung-sleeping"}>
+                {/* Kaki-kaki */}
                 <path
                   d="M 44 49 L 41 58 L 38 65
                      M 50 49 L 50 58 L 48 65
@@ -368,8 +368,8 @@ useEffect(() => {
                   strokeLinejoin="round"
                   className="text-sand/60"
                 />
-  
-                {/* Ekor / Abdomen Beruas Khas Capung (Melengkung Rileks ke Bawah) */}
+
+                {/* Ekor / Abdomen */}
                 <path
                   d="M 52 45 C 68 45, 88 48, 112 58"
                   stroke="currentColor"
@@ -377,7 +377,6 @@ useEffect(() => {
                   strokeLinecap="round"
                   className="text-terra"
                 />
-                {/* Cincin ruas pada ekor */}
                 <path
                   d="M 68 43 L 68 48 M 80 44 L 80 50 M 92 47 L 92 53 M 104 52 L 103 57"
                   stroke="currentColor"
@@ -385,11 +384,11 @@ useEffect(() => {
                   strokeLinecap="round"
                   className="text-ink/30"
                 />
-  
-                {/* Toraks / Punggung Capung */}
+
+                {/* Toraks / Punggung */}
                 <ellipse cx="48" cy="44" rx="7" ry="6" className="fill-terra" />
-  
-                {/* SAYAP BELAKANG */}
+
+                {/* Sayap Belakang */}
                 <g className="anim-wing-back">
                   <path
                     d="M 48 40 C 58 32, 85 24, 108 30 C 114 32, 114 36, 106 38 C 84 41, 62 43, 48 40 Z"
@@ -403,8 +402,8 @@ useEffect(() => {
                     className="text-sand/30"
                   />
                 </g>
-  
-                {/* SAYAP DEPAN / UTAMA */}
+
+                {/* Sayap Depan */}
                 <g className="anim-wing-front">
                   <path
                     d="M 48 40 C 60 28, 90 18, 114 24 C 120 26, 120 30, 112 33 C 88 38, 64 42, 48 40 Z"
@@ -424,32 +423,13 @@ useEffect(() => {
                     className="text-terra/30"
                   />
                 </g>
-  
-                {/* KEPALA & MATA */}
+
+                {/* Kepala & Mata Interaktif */}
                 <g className="anim-head-nod">
                   <circle cx="37" cy="42" r="8" className="fill-terra" />
-                  <path
-                    d="M 32 42 Q 35 46, 38 42"
-                    stroke="#FFFFFF"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                  <path
-                    d="M 33 36 Q 28 32, 24 35"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeLinecap="round"
-                    className="text-sand/60"
-                  />
-                </g>
-  
-                {/* KEPALA & MATA */}
-                <g className="anim-head-nod">
-                  <circle cx="37" cy="42" r="8" className="fill-terra" />
-                  
-                  {/* Jika belum bangun: mata terpejam (garis tidur) */}
+
                   {!isAwake ? (
+                    /* Mata Terpejam (Tidur) */
                     <path
                       d="M 32 42 Q 35 46, 38 42"
                       stroke="#FFFFFF"
@@ -458,23 +438,24 @@ useEffect(() => {
                       fill="none"
                     />
                   ) : (
-                    /* Jika sudah bangun: mata melek terbuka bulat */
-                    <g className="animate-in zoom-in-75 duration-200">
-                      <circle cx="35" cy="42" r="3.2" fill="#FFFFFF" />
-                      <circle cx="35.5" cy="41.5" r="1.8" fill="#2B211B" />
-                      <circle cx="34.8" cy="40.8" r="0.8" fill="#FFFFFF" />
+                    /* Mata Melek Bulat & Bersinar (Bangun) */
+                    <g className="animate-in zoom-in-50 duration-200">
+                      <circle cx="35" cy="42" r="3" fill="#FFFFFF" />
+                      <circle cx="36" cy="41.5" r="1.5" fill="#2B211B" />
                     </g>
                   )}
+
+                  {/* Antena */}
+                  <path
+                    d="M 33 36 Q 28 32, 24 35"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    className="text-sand/60"
+                  />
                 </g>
-              </svg>
-            </button>
-                        
-            {/* Petunjuk jika belum bangun */}
-            {!isAwake && (
-              <p className="text-[11px] text-surface/50 mt-1 animate-pulse">
-                Ketuk capung untuk membuka
-              </p>
-            )}
+              </g>
+            </svg>
           </div>
 
           <h2 className="text-xl font-semibold tracking-tight text-surface">
@@ -484,24 +465,28 @@ useEffect(() => {
             {userEmail ? userEmail : "Sesi diamankan demi privasi data keluarga"}
           </p>
 
-          {/* AREA TOMBOL / INPUT KATA SANDI DI POSISI YANG SAMA */}
+          {/* AREA TOMBOL / PETUNJUK / INPUT KATA SANDI */}
           <div className="w-full max-w-[220px] mt-6 min-h-[105px] flex flex-col items-center justify-center">
-            
             {!isAwake ? (
-              /* Kosong atau placeholder transparan agar tata letak tidak melompat */
-              <div className="h-10" />
+              // TAHAP 0: Petunjuk ketuk capung saat masih tidur
+              <p
+                onClick={handleWakeDragonfly}
+                className="text-[12px] text-surface/60 tracking-wide animate-pulse cursor-pointer hover:text-surface transition-colors py-2"
+              >
+                Ketuk capung untuk melanjutkan
+              </p>
             ) : !isEnteringPassword ? (
-              // TAHAP 1: Tombol Kembali ke Aplikasi
+              // TAHAP 1: Tombol Kembali ke Aplikasi (Muncul setelah capung bangun)
               <button
                 type="button"
                 onClick={() => setIsEnteringPassword(true)}
-                className="w-full h-10 rounded-full bg-terra hover:bg-terra/90 text-surface text-sm font-medium flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md animate-in fade-in zoom-in-95 duration-200"
+                className="w-full h-10 rounded-full bg-terra hover:bg-terra/90 text-surface text-sm font-medium flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md animate-in fade-in slide-in-from-bottom-2 duration-300"
               >
                 <Lock size={15} />
                 Kembali ke Aplikasi
               </button>
-            ) : (        
-              // TAHAP 2: Form Password di Posisi yang Sama
+            ) : (
+              // TAHAP 2: Form Password
               <form
                 onSubmit={handleUnlock}
                 className="w-full space-y-3 animate-in fade-in zoom-in-95 duration-200"
@@ -549,15 +534,14 @@ useEffect(() => {
               </form>
             )}
           </div>
-        </div>,
-        document.body
+        </div>
       )}
 
       {/* ============================================================== */}
-      {/* POP-UP COUNTDOWN 10 DETIK (ASLI TANPA UBAH)                   */}
+      {/* POP-UP COUNTDOWN 10 DETIK                                     */}
       {/* ============================================================== */}
       {isWarningOpen && !isAppClosed && (
-        <div className="fixed inset-0 top-0 left-0 w-screen h-screen min-h-[100dvh] z-[99999] bg-[#2B211B] text-surface flex flex-col items-center justify-center p-6 text-center select-none pt-[env(safe-area-inset-top,0px)]">
+        <div className="inactivity-screen inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] flex items-center justify-center p-5">
           <div className="w-full max-w-[320px] bg-sand rounded-[26px] p-6 text-center text-ink shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Animasi Lingkaran Menyusut */}
             <div className="relative w-20 h-20 mx-auto mb-3 flex items-center justify-center">
@@ -587,9 +571,7 @@ useEffect(() => {
               </span>
             </div>
 
-            <h3 className="font-semibold text-[16px] text-ink">
-              Masih Ada?
-            </h3>
+            <h3 className="font-semibold text-[16px] text-ink">Masih Ada?</h3>
             <p className="text-[12px] text-muted mt-1 leading-normal">
               Aplikasi akan dikunci otomatis untuk melindungi privasi data keluarga.
             </p>
