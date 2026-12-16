@@ -47,6 +47,29 @@ export function InactivityGuard() {
     };
   }, [isGuardActive, isAppClosed]);
 
+// Khusus Android: Kunci posisi layar HANYA saat aplikasi terkunci
+useEffect(() => {
+  if (!isAppClosed) return;
+
+  const viewportMeta = document.querySelector('meta[name="viewport"]');
+  const originalContent = viewportMeta?.getAttribute("content") || "";
+
+  // Tambahkan aturan overlay saat layar terkunci
+  if (viewportMeta && !originalContent.includes("interactive-widget")) {
+    viewportMeta.setAttribute(
+      "content",
+      `${originalContent}, interactive-widget=overlays-content`
+    );
+  }
+
+  // Kembalikan ke pengaturan normal saat layar dibuka kembali
+  return () => {
+    if (viewportMeta) {
+      viewportMeta.setAttribute("content", originalContent);
+    }
+  };
+}, [isAppClosed]);
+
   // State untuk form kata sandi
   const [userEmail, setUserEmail] = useState<string>("");
   const [password, setPassword] = useState("");
