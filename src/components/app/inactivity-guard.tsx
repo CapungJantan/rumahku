@@ -117,6 +117,8 @@ useEffect(() => {
     setIsAppClosed(true);
     setIsEnteringPassword(false);
     setPassword("");
+    setIsAwake(false);
+    setIsWakingUp(false);
     triggerHaptic([250]);
 
     // Pastikan email terbaru terisi
@@ -202,6 +204,8 @@ useEffect(() => {
       setIsAppClosed(false);
       setIsEnteringPassword(false);
       setPassword("");
+      setIsAwake(false);
+      setIsWakingUp(false);
       toast.success("Sesi dilanjutkan!");
       resetIdleTimer();
     } finally {
