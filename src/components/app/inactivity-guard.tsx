@@ -562,7 +562,7 @@ export function InactivityGuard() {
       {/* POP-UP COUNTDOWN 10 DETIK                                     */}
       {/* ============================================================== */}
       {isWarningOpen && !isAppClosed && (
-        <div className="inactivity-screen inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] flex items-center justify-center p-5">
+        <div className="inactivity-screen inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 animate-in fade-in duration-200">
           <div className="w-full max-w-[320px] bg-sand rounded-[26px] p-6 text-center text-ink shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Animasi Lingkaran Menyusut */}
             <div className="relative w-20 h-20 mx-auto mb-3 flex items-center justify-center">
