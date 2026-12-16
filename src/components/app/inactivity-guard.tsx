@@ -290,31 +290,57 @@ useEffect(() => {
                 {/* Definisi Animasi Ayunan Sayap Lembut & Mengangguk */}
                 <defs>
                   <style>{`
-                    @keyframes capungWingBack {
+                    /* Animasi Tidur (Santai & Lambat) */
+                    @keyframes capungWingBackSleep {
                       0%, 100% { transform: rotate(-18deg); }
                       50% { transform: rotate(-11deg); }
                     }
-                    @keyframes capungWingFront {
+                    @keyframes capungWingFrontSleep {
                       0%, 100% { transform: rotate(-12deg); }
                       50% { transform: rotate(-4deg); }
                     }
-                    @keyframes capungHeadNod {
-                      0%, 100% { transform: translateY(0px) rotate(0deg); }
-                      50% { transform: translateY(1.5px) rotate(3deg); }
+                  
+                    /* Animasi Bangun: Kepakan Sayap Cepat (Flutter) */
+                    @keyframes capungFlutterBack {
+                      0%, 100% { transform: rotate(-28deg); }
+                      50% { transform: rotate(8deg); }
                     }
-                    .anim-wing-back {
+                    @keyframes capungFlutterFront {
+                      0%, 100% { transform: rotate(-22deg); }
+                      50% { transform: rotate(14deg); }
+                    }
+                  
+                    /* Animasi Loncat / Terbang Kecil */
+                    @keyframes capungHopFlight {
+                      0% { transform: translateY(0) rotate(0deg); }
+                      30% { transform: translateY(-16px) rotate(-6deg); }
+                      70% { transform: translateY(-12px) rotate(-3deg); }
+                      100% { transform: translateY(-14px) rotate(-4deg); }
+                    }
+                  
+                    /* Kelas Aktif Berdasarkan State */
+                    .capung-sleeping .anim-wing-back {
                       transform-origin: 48px 40px;
-                      animation: capungWingBack 3.2s ease-in-out infinite;
+                      animation: capungWingBackSleep 3.2s ease-in-out infinite;
                     }
-                    .anim-wing-front {
+                    .capung-sleeping .anim-wing-front {
                       transform-origin: 48px 40px;
-                      animation: capungWingFront 2.8s ease-in-out infinite;
+                      animation: capungWingFrontSleep 2.8s ease-in-out infinite;
                     }
-                    .anim-head-nod {
-                      transform-origin: 40px 42px;
-                      animation: capungHeadNod 4s ease-in-out infinite;
+                  
+                    .capung-awake {
+                      animation: capungHopFlight 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+                    }
+                    .capung-awake .anim-wing-back {
+                      transform-origin: 48px 40px;
+                      animation: capungFlutterBack 0.12s ease-in-out infinite;
+                    }
+                    .capung-awake .anim-wing-front {
+                      transform-origin: 48px 40px;
+                      animation: capungFlutterFront 0.10s ease-in-out infinite;
                     }
                   `}</style>
+
                 </defs>
   
                 {/* Ranting Tempat Bertengger */}
