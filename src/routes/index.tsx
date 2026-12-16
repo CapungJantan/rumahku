@@ -67,9 +67,13 @@ function Welcome() {
   }
 
   async function oauth(p: "google" | "apple") {
-    const r = await lovable.auth.signInWithOAuth(p, { redirect_uri: window.location.origin });
-    if (r.error) toast.error(p === "apple" ? "Masuk dengan Apple belum aktif." : "Gagal masuk. Coba lagi.");
-  }
+  const r = await lovable.auth.signInWithOAuth(p, {
+    redirect_uri: window.location.origin,
+    extraParams: p === "google" ? { prompt: "select_account" } : undefined,
+  });
+  if (r.error) toast.error(p === "apple" ? "Masuk dengan Apple belum aktif." : "Gagal masuk. Coba lagi.");
+}
+
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-5 py-6 gap-4">
