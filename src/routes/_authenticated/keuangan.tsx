@@ -1064,7 +1064,7 @@ function KeuanganPage() {
         </Sheet>
       )}
 
-            {/* Sheet Kelola & Tambah Dompet */}
+                  {/* Sheet Kelola & Tambah Dompet */}
       {sheetMode === "dompet" && (
         <Sheet
           open={true}
@@ -1075,8 +1075,9 @@ function KeuanganPage() {
           title="Kelola Dompet & Rekening"
           className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
+          {/* Ubah div pembungkus utama menjadi flex col penuh */}
+          <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 space-y-4">
+            <div className="flex items-center justify-between shrink-0">
               <span className="text-[12px] text-muted font-medium">Daftar Dompet Keluarga</span>
               <Btn
                 variant="secondary"
@@ -1088,7 +1089,7 @@ function KeuanganPage() {
             </div>
 
             {showAddWallet && (
-              <form onSubmit={handleAddWallet} className="p-4 bg-sand/30 rounded-2xl border border-line space-y-3">
+              <form onSubmit={handleAddWallet} className="p-4 bg-sand/30 rounded-2xl border border-line space-y-3 shrink-0 overflow-y-auto max-h-[40vh]">
                 <div className="text-[13px] font-semibold text-ink">Tambah Dompet Baru</div>
                 <Field label="Nama Dompet / Bank">
                   <TextInput
@@ -1157,7 +1158,8 @@ function KeuanganPage() {
               </form>
             )}
 
-            <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
+            {/* Ganti max-h-[50vh] menjadi flex-1 min-h-0 overflow-y-auto */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1 pb-4">
               {wallets.map((w) => {
                 const bal = walletBalances.find((b) => b.id === w.id)?.balance ?? 0;
                 return (
@@ -1258,7 +1260,7 @@ function KeuanganPage() {
         </Sheet>
       )}
 
-      {/* Sheet Kelola Anggaran & Batas Kategori */}
+            {/* Sheet Kelola Anggaran & Batas Kategori */}
       {sheetMode === "budget" && (
         <Sheet
           open={true}
@@ -1269,8 +1271,9 @@ function KeuanganPage() {
           title="Anggaran Kategori Bulanan"
           className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
-          <div className="space-y-4">
-            <div className="bg-sand/30 p-3.5 rounded-2xl border border-line flex items-center justify-between">
+          {/* Ubah div pembungkus utama menjadi flex col penuh */}
+          <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 space-y-4">
+            <div className="bg-sand/30 p-3.5 rounded-2xl border border-line flex items-center justify-between shrink-0">
               <div>
                 <span className="text-[11px] text-muted block">Total Anggaran Dialokasikan</span>
                 <span className="text-[15px] font-bold text-ink">{rp(totalBudgeted)}</span>
@@ -1282,7 +1285,7 @@ function KeuanganPage() {
             </div>
 
             {editCatId ? (
-              <form onSubmit={handleSaveBudget} className="p-4 bg-sand/40 rounded-2xl border border-line space-y-3">
+              <form onSubmit={handleSaveBudget} className="p-4 bg-sand/40 rounded-2xl border border-line space-y-3 shrink-0">
                 <div className="text-[13px] font-semibold text-ink">Ubah Batas Anggaran Kategori</div>
                 <Field label="Nama Kategori">
                   <TextInput
@@ -1315,13 +1318,14 @@ function KeuanganPage() {
                 </div>
               </form>
             ) : (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between shrink-0">
                 <span className="text-[12px] text-muted font-medium">Batas Anggaran per Kategori</span>
                 <span className="text-[11px] text-muted">Klik kategori untuk ubah limit</span>
               </div>
             )}
 
-            <div className="max-h-[48vh] overflow-y-auto space-y-2.5 pr-1">
+            {/* Ganti max-h-[48vh] menjadi flex-1 min-h-0 overflow-y-auto */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2.5 pr-1 pb-4">
               {categoryBudgets.map((cat) => (
                 <div
                   key={cat.id}
