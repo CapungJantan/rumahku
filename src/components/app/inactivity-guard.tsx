@@ -78,6 +78,19 @@ useEffect(() => {
     });
   }, []);
 
+  const [isAwake, setIsAwake] = useState(false);
+  const [isWakingUp, setIsWakingUp] = useState(false);
+  
+  const handleTapDragonfly = () => {
+    if (isAwake) return;
+    setIsWakingUp(true);
+    // Animasi bangun bergetar sebentar, lalu tombol muncul
+    setTimeout(() => {
+      setIsAwake(true);
+      setIsWakingUp(false);
+    }, 400);
+  };
+  
   // Fungsi getar ramah peramban
   const triggerHaptic = (pattern: number | number[]) => {
     try {
@@ -255,143 +268,183 @@ useEffect(() => {
               <span className="text-terra font-bold text-lg ml-5 animate-bounce" style={{ animationDelay: "800ms", animationDuration: "2.4s" }}>Z</span>
             </div>
 
-            <svg
-              viewBox="0 0 140 90"
-              className="w-36 h-28 overflow-visible drop-shadow-lg"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              {/* Definisi Animasi Ayunan Sayap Lembut & Mengangguk */}
-              <defs>
-                <style>{`
-                  @keyframes capungWingBack {
-                    0%, 100% { transform: rotate(-18deg); }
-                    50% { transform: rotate(-11deg); }
-                  }
-                  @keyframes capungWingFront {
-                    0%, 100% { transform: rotate(-12deg); }
-                    50% { transform: rotate(-4deg); }
-                  }
-                  @keyframes capungHeadNod {
-                    0%, 100% { transform: translateY(0px) rotate(0deg); }
-                    50% { transform: translateY(1.5px) rotate(3deg); }
-                  }
-                  .anim-wing-back {
-                    transform-origin: 48px 40px;
-                    animation: capungWingBack 3.2s ease-in-out infinite;
-                  }
-                  .anim-wing-front {
-                    transform-origin: 48px 40px;
-                    animation: capungWingFront 2.8s ease-in-out infinite;
-                  }
-                  .anim-head-nod {
-                    transform-origin: 40px 42px;
-                    animation: capungHeadNod 4s ease-in-out infinite;
-                  }
-                `}</style>
-              </defs>
-
-              {/* Ranting Tempat Bertengger */}
-              <path
-                d="M 20 66 Q 60 63, 120 67"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                className="text-sand/25"
-              />
-              {/* Kuncup daun kecil di ranting */}
-              <path
-                d="M 100 66 Q 106 60, 114 62 Q 108 67, 100 66 Z"
-                className="fill-sand/20"
-              />
-
-              {/* Kaki-kaki yang mencengkeram ranting */}
-              <path
-                d="M 44 49 L 41 58 L 38 65
-                   M 50 49 L 50 58 L 48 65
-                   M 56 48 L 60 57 L 62 65"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-sand/60"
-              />
-
-              {/* Ekor / Abdomen Beruas Khas Capung (Melengkung Rileks ke Bawah) */}
-              <path
-                d="M 52 45 C 68 45, 88 48, 112 58"
-                stroke="currentColor"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                className="text-terra"
-              />
-              {/* Cincin ruas pada ekor */}
-              <path
-                d="M 68 43 L 68 48 M 80 44 L 80 50 M 92 47 L 92 53 M 104 52 L 103 57"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                className="text-ink/30"
-              />
-
-              {/* Toraks / Punggung Capung */}
-              <ellipse cx="48" cy="44" rx="7" ry="6" className="fill-terra" />
-
-              {/* SAYAP BELAKANG */}
-              <g className="anim-wing-back">
+              <button
+                type="button"
+                onClick={handleTapDragonfly}
+                className={`cursor-pointer transition-transform active:scale-95 focus:outline-none select-none ${
+                  isWakingUp ? "anim-capung-waking" : ""
+                } ${isAwake ? "anim-capung-awake" : ""}`}
+                title={isAwake ? "Capung sudah bangun" : "Ketuk capung untuk membangunkan"}
+              >
+              
+              <svg
+                viewBox="0 0 140 90"
+                className="w-36 h-28 overflow-visible drop-shadow-lg"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                {/* Definisi Animasi Ayunan Sayap Lembut & Mengangguk */}
+                <defs>
+                  <style>{`
+                    @keyframes capungWingBack {
+                      0%, 100% { transform: rotate(-18deg); }
+                      50% { transform: rotate(-11deg); }
+                    }
+                    @keyframes capungWingFront {
+                      0%, 100% { transform: rotate(-12deg); }
+                      50% { transform: rotate(-4deg); }
+                    }
+                    @keyframes capungHeadNod {
+                      0%, 100% { transform: translateY(0px) rotate(0deg); }
+                      50% { transform: translateY(1.5px) rotate(3deg); }
+                    }
+                    .anim-wing-back {
+                      transform-origin: 48px 40px;
+                      animation: capungWingBack 3.2s ease-in-out infinite;
+                    }
+                    .anim-wing-front {
+                      transform-origin: 48px 40px;
+                      animation: capungWingFront 2.8s ease-in-out infinite;
+                    }
+                    .anim-head-nod {
+                      transform-origin: 40px 42px;
+                      animation: capungHeadNod 4s ease-in-out infinite;
+                    }
+                  `}</style>
+                </defs>
+  
+                {/* Ranting Tempat Bertengger */}
                 <path
-                  d="M 48 40 C 58 32, 85 24, 108 30 C 114 32, 114 36, 106 38 C 84 41, 62 43, 48 40 Z"
-                  className="fill-sand/20 stroke-sand/50"
-                  strokeWidth="1"
-                />
-                <path
-                  d="M 48 40 C 70 34, 95 31, 108 32"
+                  d="M 20 66 Q 60 63, 120 67"
                   stroke="currentColor"
-                  strokeWidth="0.8"
-                  className="text-sand/30"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  className="text-sand/25"
                 />
-              </g>
-
-              {/* SAYAP DEPAN / UTAMA */}
-              <g className="anim-wing-front">
+                {/* Kuncup daun kecil di ranting */}
                 <path
-                  d="M 48 40 C 60 28, 90 18, 114 24 C 120 26, 120 30, 112 33 C 88 38, 64 42, 48 40 Z"
-                  className="fill-terra/35 stroke-terra/70"
-                  strokeWidth="1.2"
+                  d="M 100 66 Q 106 60, 114 62 Q 108 67, 100 66 Z"
+                  className="fill-sand/20"
                 />
+  
+                {/* Kaki-kaki yang mencengkeram ranting */}
                 <path
-                  d="M 48 40 C 72 29, 100 25, 114 26"
+                  d="M 44 49 L 41 58 L 38 65
+                     M 50 49 L 50 58 L 48 65
+                     M 56 48 L 60 57 L 62 65"
                   stroke="currentColor"
-                  strokeWidth="1"
-                  className="text-terra/50"
-                />
-                <path
-                  d="M 72 32 L 76 37 M 88 29 L 92 34 M 102 27 L 104 31"
-                  stroke="currentColor"
-                  strokeWidth="0.8"
-                  className="text-terra/30"
-                />
-              </g>
-
-              {/* KEPALA & MATA */}
-              <g className="anim-head-nod">
-                <circle cx="37" cy="42" r="8" className="fill-terra" />
-                <path
-                  d="M 32 42 Q 35 46, 38 42"
-                  stroke="#FFFFFF"
                   strokeWidth="1.8"
                   strokeLinecap="round"
-                  fill="none"
+                  strokeLinejoin="round"
+                  className="text-sand/60"
                 />
+  
+                {/* Ekor / Abdomen Beruas Khas Capung (Melengkung Rileks ke Bawah) */}
                 <path
-                  d="M 33 36 Q 28 32, 24 35"
+                  d="M 52 45 C 68 45, 88 48, 112 58"
+                  stroke="currentColor"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  className="text-terra"
+                />
+                {/* Cincin ruas pada ekor */}
+                <path
+                  d="M 68 43 L 68 48 M 80 44 L 80 50 M 92 47 L 92 53 M 104 52 L 103 57"
                   stroke="currentColor"
                   strokeWidth="1.2"
                   strokeLinecap="round"
-                  className="text-sand/60"
+                  className="text-ink/30"
                 />
-              </g>
-            </svg>
+  
+                {/* Toraks / Punggung Capung */}
+                <ellipse cx="48" cy="44" rx="7" ry="6" className="fill-terra" />
+  
+                {/* SAYAP BELAKANG */}
+                <g className="anim-wing-back">
+                  <path
+                    d="M 48 40 C 58 32, 85 24, 108 30 C 114 32, 114 36, 106 38 C 84 41, 62 43, 48 40 Z"
+                    className="fill-sand/20 stroke-sand/50"
+                    strokeWidth="1"
+                  />
+                  <path
+                    d="M 48 40 C 70 34, 95 31, 108 32"
+                    stroke="currentColor"
+                    strokeWidth="0.8"
+                    className="text-sand/30"
+                  />
+                </g>
+  
+                {/* SAYAP DEPAN / UTAMA */}
+                <g className="anim-wing-front">
+                  <path
+                    d="M 48 40 C 60 28, 90 18, 114 24 C 120 26, 120 30, 112 33 C 88 38, 64 42, 48 40 Z"
+                    className="fill-terra/35 stroke-terra/70"
+                    strokeWidth="1.2"
+                  />
+                  <path
+                    d="M 48 40 C 72 29, 100 25, 114 26"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                    className="text-terra/50"
+                  />
+                  <path
+                    d="M 72 32 L 76 37 M 88 29 L 92 34 M 102 27 L 104 31"
+                    stroke="currentColor"
+                    strokeWidth="0.8"
+                    className="text-terra/30"
+                  />
+                </g>
+  
+                {/* KEPALA & MATA */}
+                <g className="anim-head-nod">
+                  <circle cx="37" cy="42" r="8" className="fill-terra" />
+                  <path
+                    d="M 32 42 Q 35 46, 38 42"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d="M 33 36 Q 28 32, 24 35"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    className="text-sand/60"
+                  />
+                </g>
+  
+                {/* KEPALA & MATA */}
+                <g className="anim-head-nod">
+                  <circle cx="37" cy="42" r="8" className="fill-terra" />
+                  
+                  {/* Jika belum bangun: mata terpejam (garis tidur) */}
+                  {!isAwake ? (
+                    <path
+                      d="M 32 42 Q 35 46, 38 42"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                  ) : (
+                    /* Jika sudah bangun: mata melek terbuka bulat */
+                    <g className="animate-in zoom-in-75 duration-200">
+                      <circle cx="35" cy="42" r="3.2" fill="#FFFFFF" />
+                      <circle cx="35.5" cy="41.5" r="1.8" fill="#2B211B" />
+                      <circle cx="34.8" cy="40.8" r="0.8" fill="#FFFFFF" />
+                    </g>
+                  )}
+                </g>
+              </svg>
+            </button>
+                        
+            {/* Petunjuk jika belum bangun */}
+            {!isAwake && (
+              <p className="text-[11px] text-surface/50 mt-1 animate-pulse">
+                Ketuk capung untuk membuka
+              </p>
+            )}
           </div>
 
           <h2 className="text-xl font-semibold tracking-tight text-surface">
@@ -403,7 +456,11 @@ useEffect(() => {
 
           {/* AREA TOMBOL / INPUT KATA SANDI DI POSISI YANG SAMA */}
           <div className="w-full max-w-[220px] mt-6 min-h-[105px] flex flex-col items-center justify-center">
-            {!isEnteringPassword ? (
+            
+            {!isAwake ? (
+              /* Kosong atau placeholder transparan agar tata letak tidak melompat */
+              <div className="h-10" />
+            ) : !isEnteringPassword ? (
               // TAHAP 1: Tombol Kembali ke Aplikasi
               <button
                 type="button"
@@ -413,7 +470,7 @@ useEffect(() => {
                 <Lock size={15} />
                 Kembali ke Aplikasi
               </button>
-            ) : (
+            ) : (        
               // TAHAP 2: Form Password di Posisi yang Sama
               <form
                 onSubmit={handleUnlock}
