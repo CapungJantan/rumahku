@@ -254,7 +254,7 @@ export function InactivityGuard() {
       {/* LAYAR CAPUNG: TAMPILAN TERKUNCI (SESI TETAP ADA)              */}
       {/* ============================================================== */}
       {isAppClosed && (
-        <div className="inactivity-screen fixed inset-0 min-h-[100dvh] z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none">
+        <div className="inactivity-screen fixed inset-0 h-[100lvh] w-full overflow-hidden overscroll-none z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none">
           {/* Ilustrasi Capung Interaktif */}
           <div
             onClick={handleWakeDragonfly}
@@ -502,7 +502,7 @@ export function InactivityGuard() {
                     placeholder="Masukkan kata sandi akun"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full h-11 px-4 pr-11 rounded-full bg-surface/10 border border-surface/20 text-surface placeholder:text-surface/40 text-[14px] focus:outline-none focus:border-terra transition-colors"
+                    className="w-full h-11 px-4 pr-11 rounded-full bg-surface/10 border border-surface/20 text-surface placeholder:text-surface/40 text-[16px] focus:outline-none focus:border-terra transition-colors"
                   />
                   <button
                     type="button"
