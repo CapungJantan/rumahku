@@ -485,7 +485,7 @@ export function InactivityGuard() {
             {!isAwake ? (
               // Petunjuk saat capung masih tidur
               <p
-                onClick={handleWakeDragonfly}
+                // onClick={handleWakeDragonfly}
                 className="text-[12px] text-surface/60 tracking-wide animate-pulse cursor-pointer hover:text-surface transition-colors py-2"
               >
                 Ketuk capung untuk melanjutkan
