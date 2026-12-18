@@ -8,6 +8,7 @@ import { rpShort, toISODate } from "@/lib/format";
 import type { Category, Tx, Wallet } from "@/lib/data";
 import { Btn, CustomSelect, Field, Select, Sheet, TextInput } from "@/components/app/ui";
 import { fmtAmountInput, parseAmount } from "@/lib/format";
+import { CustomKeyboard } from "./custom-keyboard";
 
 type NewTx = Omit<Tx, "id" | "created_at"> & Partial<Pick<Tx, "id" | "created_at">>;
 type Me = { id: string; family_id: string };
@@ -58,6 +59,11 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
   const [txWalletId, setTxWalletId] = useState(wallets[0]?.id ?? "");
   const [txCatId, setTxCatId] = useState(categories[0]?.id ?? "");
   const [txNote, setTxNote] = useState("");
+
+  const [activeKeyboard, setActiveKeyboard] = useState<{
+    open: boolean;
+    field: "amount" | "note";
+  }>({ open: false, field: "amount" });
 
   // State untuk tambah kategori baru
   const [catList, setCatList] = useState(categories);
@@ -184,12 +190,12 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
         </Field>
         <Field label="Nominal (Rp)">
           <TextInput
-            required
-            type="text"
-            inputMode="numeric"
+            readOnly
+            inputMode="none"
             placeholder="0"
             value={txAmount}
-            onChange={(e) => setTxAmount(fmtAmountInput(e.target.value))}
+            onClick={() => setActiveKeyboard({ open: true, field: "amount" })}
+            className="cursor-pointer"
           />
         </Field>
 
@@ -310,8 +316,34 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
         </div>
 
         <Field label="Catatan / Keperluan">
-          <TextInput placeholder="Contoh: Belanja mingguan" value={txNote} onChange={(e) => setTxNote(e.target.value)} />
+          <TextInput
+            readOnly
+            inputMode="none"
+            placeholder="Contoh: Belanja mingguan"
+            value={txNote}
+            onClick={() => setActiveKeyboard({ open: true, field: "note" })}
+            className="cursor-pointer"
+          />
         </Field>
+
+        <CustomKeyboard
+          open={activeKeyboard.open}
+          mode={activeKeyboard.field === "amount" ? "numeric" : "text"}
+          isCurrency={activeKeyboard.field === "amount"}
+          title={activeKeyboard.field === "amount" ? "Nominal Transaksi" : "Keterangan"}
+          value={activeKeyboard.field === "amount" ? txAmount : txNote}
+          onChange={(val) => {
+            if (activeKeyboard.field === "amount") setTxAmount(val);
+            else setTxNote(val);
+          }}
+          onClose={() => setActiveKeyboard((prev) => ({ ...prev, open: false }))}
+        />
+
+        <Btn type="submit" className="w-full">Simpan Transaksi</Btn>
+      </form>
+    </Sheet>
+
+        
         <Btn type="submit" className="w-full">Simpan Transaksi</Btn>
       </form>
     </Sheet>
