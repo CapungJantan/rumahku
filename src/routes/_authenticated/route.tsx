@@ -1,23 +1,31 @@
 import { createFileRoute, Outlet, redirect, Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, Btn, Mark, Sheet, TabBar } from "@/components/app/ui";
+import { Avatar, Mark, Sheet, TabBar } from "@/components/app/ui";
 import { persistSnapshots, restoreSnapshot } from "@/lib/snapshot";
 import { homeQuery } from "@/lib/home.functions";
 import { toast } from "sonner";
 import { 
-  Bell, 
-  ChevronRight, 
-  LogOut, 
   Settings, 
   Download, 
   Upload, 
   RefreshCw, 
-  UserCheck,
+  LogOut,
+  KeyRound,
+  Fingerprint,
   ChevronLeft,
-  X
+  Lock,
+  Check
 } from "lucide-react";
+import {
+  checkBiometricAvailability,
+  hasPinRegistered,
+  hasBiometricRegistered,
+  savePin,
+  registerBiometric,
+  removeBiometric,
+} from "@/lib/security-auth";
 
 // Urutan tab dari kiri ke kanan
 const MAIN_TABS = ["/beranda", "/keuangan", "/kalender", "/keluarga", "/goals"] as const;
@@ -39,7 +47,7 @@ function AuthenticatedLayout() {
   const currentPath = useRouterState({ select: (s) => s.location.pathname });
   const { data } = useQuery(homeQuery());
   
-  // State panel & tampilan
+  // State panel & tampilan profil
   const [profileOpen, setProfileOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"menu" | "settings">("menu");
   const [alertOpen, setAlertOpen] = useState(false);
@@ -48,6 +56,17 @@ function AuthenticatedLayout() {
   const [isRestoring, setIsRestoring] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // State Keamanan PIN & Biometrik
+  const [bioSupported, setBioSupported] = useState(false);
+  const [pinRegistered, setPinRegistered] = useState(false);
+  const [bioRegistered, setBioRegistered] = useState(false);
+
+  // Modal Input PIN 6 Digit
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [pinConfirm, setPinConfirm] = useState("");
+  const [pinStep, setPinStep] = useState<"input" | "confirm">("input");
+
   // Posisi sentuhan geser layar (swipe tab)
   const touchRef = useRef<{ startX: number; startY: number; ignore: boolean }>({
     startX: 0,
@@ -55,10 +74,20 @@ function AuthenticatedLayout() {
     ignore: false,
   });
 
+  const meId = data?.me?.id;
+  const meEmail = data?.me?.email || "";
   const meName = data?.me?.name || "Saya";
   const familyName = data?.family?.name || "Keluarga";
   const myRole = data?.me?.role === "parent" ? "Orang Tua" : "Anggota";
   const familyId = data?.family?.id;
+
+  // Cek ketersediaan sensor perangkat & data tersimpan saat menu dibuka
+  useEffect(() => {
+    if (!meId) return;
+    checkBiometricAvailability().then(setBioSupported);
+    setPinRegistered(hasPinRegistered(meId));
+    setBioRegistered(hasBiometricRegistered(meId));
+  }, [meId, profileOpen]);
 
   // Swipe navigation antar tab
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -95,6 +124,59 @@ function AuthenticatedLayout() {
       } else if (deltaX > 60 && currentIdx > 0) {
         const prevTab = MAIN_TABS[currentIdx - 1];
         if (prevTab) router.navigate({ to: prevTab });
+      }
+    }
+  };
+
+  // --- Aksi Keamanan PIN ---
+  const handleOpenPinModal = () => {
+    setPinInput("");
+    setPinConfirm("");
+    setPinStep("input");
+    setPinModalOpen(true);
+  };
+
+  const handleSavePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!meId) return;
+
+    if (pinStep === "input") {
+      if (!/^\d{6}$/.test(pinInput)) {
+        toast.error("PIN harus terdiri dari 6 digit angka.");
+        return;
+      }
+      setPinStep("confirm");
+      return;
+    }
+
+    if (pinInput !== pinConfirm) {
+      toast.error("Konfirmasi PIN tidak cocok. Silakan ulangi.");
+      setPinConfirm("");
+      return;
+    }
+
+    await savePin(pinInput, meId);
+    setPinRegistered(true);
+    setPinModalOpen(false);
+    toast.success("PIN 6 digit berhasil disimpan!");
+  };
+
+  // --- Aksi Keamanan Biometrik ---
+  const handleToggleBiometric = async () => {
+    if (!meId || !bioSupported) return;
+
+    if (bioRegistered) {
+      removeBiometric(meId);
+      setBioRegistered(false);
+      toast.success("Biometrik dinonaktifkan.");
+    } else {
+      toast.info("Menghubungkan sensor biometrik perangkat...");
+      const ok = await registerBiometric(meId, meEmail);
+      if (ok) {
+        setBioRegistered(true);
+        toast.success("Face ID / Sidik Jari berhasil didaftarkan!");
+      } else {
+        toast.error("Pendaftaran biometrik dibatalkan atau tidak didukung.");
       }
     }
   };
@@ -160,7 +242,6 @@ function AuthenticatedLayout() {
       const dateStr = new Date().toISOString().split("T")[0];
       const suggestedFileName = `rumahku-${safeFamily}-${dateStr}.json`;
 
-      // Jika browser mendukung pemilihan folder simpan secara langsung
       if ("showSaveFilePicker" in window) {
         try {
           const fileHandle = await (window as any).showSaveFilePicker({
@@ -178,7 +259,6 @@ function AuthenticatedLayout() {
           toast.success("File cadangan berhasil disimpan di lokasi pilihan Anda!");
           return;
         } catch (pickerErr: any) {
-          // Jika pengguna membatalkan dialog penyimpanan
           if (pickerErr.name === "AbortError") {
             toast.info("Penyimpanan dibatalkan.");
             return;
@@ -186,7 +266,7 @@ function AuthenticatedLayout() {
         }
       }
 
-      // Jalur fallback (perangkat mobile / browser tanpa file picker)
+      // Jalur fallback (mobile/browser biasa)
       const blob = new Blob([fileData], { type: "application/json" });
       const downloadUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -205,7 +285,7 @@ function AuthenticatedLayout() {
     }
   }
 
-  // --- 2. Pulihkan Data (Pengguna Memilih File dari Folder) ---
+  // --- 2. Pulihkan Data ---
   async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !familyId) return;
@@ -328,9 +408,9 @@ function AuthenticatedLayout() {
           <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Rumahku</span>
         </Link>
 
-                {/* Tombol Profil & Wadah Popover Melayang */}
+        {/* Tombol Profil & Wadah Popover Melayang */}
         <div className="relative">
-          {/* 1. Tombol Profil Asli di Header - Diberi z-[80] agar SELALU di atas kartu */}
+          {/* 1. Tombol Profil Asli di Header - z-[80] agar SELALU di atas kartu */}
           <button
             type="button"
             onClick={() => {
@@ -344,7 +424,7 @@ function AuthenticatedLayout() {
             <Avatar name={meName} size={36} ring />
           </button>
 
-          {/* 2. Kartu Popover Melayang Mengelilingi di Bawah & Kiri Tombol Avatar */}
+          {/* 2. Kartu Popover Melayang */}
           {profileOpen && (
             <>
               {/* Latar Belakang Transparan untuk Menutup Saat Diklik di Luar */}
@@ -353,20 +433,20 @@ function AuthenticatedLayout() {
                 onClick={() => { setProfileOpen(false); setConfirmOut(false); }} 
               />
 
-              {/* Kontainer Kartu dengan z-[70] (Tepat di bawah logo user z-[80]) */}
-              <div className="absolute top-0 right-0 z-[70] w-[210px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2 pt-0 animate-in fade-in zoom-in-95 duration-150">
+              {/* Kontainer Kartu dengan z-[70] */}
+              <div className="absolute top-0 right-0 z-[70] w-[220px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2 pt-0 animate-in fade-in zoom-in-95 duration-150">
                 
                 {/* Tampilan 1: Menu Utama Profil */}
                 {viewMode === "menu" ? (
                   <div>
-                    {/* Baris Atas: Cukup Nama Saja di Kiri, Ruang Kanan Kosong untuk Avatar Header */}
+                    {/* Baris Atas: Nama Saja di Kiri, Ruang Kanan Kosong untuk Avatar Header */}
                     <div className="h-11 flex items-center pr-11 pl-1 text-left">
                       <p className="font-semibold text-[13px] leading-tight truncate">{meName}</p>
                     </div>
 
                     <div className="h-px bg-line/60 -mx-2 mb-1" />
 
-                    {/* Daftar Menu Cepat (Tanpa Notifikasi) */}
+                    {/* Daftar Menu Cepat */}
                     <div className="space-y-0.5">
                       <button
                         type="button"
@@ -428,25 +508,32 @@ function AuthenticatedLayout() {
                     )}
                   </div>
                 ) : (
-                  /* Tampilan 2: Menu Pengaturan (Cadangkan & Pulihkan yang Lebih Rapi) */
+                  /* Tampilan 2: Menu Pengaturan (Cadangkan, Pulihkan & Keamanan PIN/Biometrik) */
                   <div>
-                    {/* Baris Atas: Cukup Nama Saja di Kiri, Ruang Kanan Kosong untuk Avatar Header */}
-                    <div className="h-11 flex items-center pr-11 pl-1 text-left">
-                      <p className="font-semibold text-[13px] leading-tight truncate">{meName}</p>
+                    {/* Baris Atas dengan Tombol Kembali ke Menu Profil */}
+                    <div className="h-11 flex items-center justify-between pr-11 pl-0 text-left">
+                      <button
+                        type="button"
+                        onClick={() => setViewMode("menu")}
+                        className="flex items-center gap-1 text-[12px] font-medium text-muted hover:text-ink transition-colors p-1"
+                      >
+                        <ChevronLeft size={16} />
+                        <span>Pengaturan</span>
+                      </button>
                     </div>
 
-                    <div className="h-px bg-line/60 -mx-2 mb-1" />
+                    <div className="h-px bg-line/60 -mx-2 mb-1.5" />
 
-                    {/* Tombol Cadangkan & Pulihkan Berderet Rapi */}
-                    <div className="space-y-0.5">
+                    {/* Cadangkan & Pulihkan */}
+                    <div className="space-y-1">
                       <button
                         type="button"
                         disabled={busy || isRestoring}
                         onClick={handleBackup}
-                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-sand/60 hover:bg-sand border border-line/60 text-[12px] font-medium text-ink active:scale-98 transition-all"
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-sand/60 hover:bg-sand border border-line/60 text-[11.5px] font-medium text-ink active:scale-98 transition-all"
                       >
                         <span className="flex items-center gap-2">
-                          <Download size={14} className="text-terra" />
+                          <Download size={13} className="text-terra" />
                           Cadangkan Data
                         </span>
                       </button>
@@ -455,22 +542,60 @@ function AuthenticatedLayout() {
                         type="button"
                         disabled={busy || isRestoring}
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-sand/60 hover:bg-sand border border-line/60 text-[12px] font-medium text-ink active:scale-98 transition-all"
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-sand/60 hover:bg-sand border border-line/60 text-[11.5px] font-medium text-ink active:scale-98 transition-all"
                       >
                         <span className="flex items-center gap-2">
-                          <Upload size={14} className="text-terra" />
+                          <Upload size={13} className="text-terra" />
                           {isRestoring ? "Memulihkan…" : "Pulihkan Data"}
                         </span>
                       </button>
                     </div>
 
-                    {/* Ringkasan Akun Kompak */}
-                    <div className="p-2 bg-sand/40 rounded-xl border border-line/50 text-[10.5px] space-y-0.5">
+                    {/* Seksi Keamanan Kunci: PIN & Biometrik */}
+                    <div className="pt-2 pb-1 space-y-1 border-t border-line/50 mt-1.5">
+                      <p className="text-[10px] font-semibold text-muted uppercase tracking-wider px-1">Kunci & Keamanan</p>
+
+                      {/* Tombol Pengaturan PIN 6 Digit */}
+                      <button
+                        type="button"
+                        onClick={handleOpenPinModal}
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-sand/40 hover:bg-sand border border-line/50 text-[11.5px] font-medium text-ink transition-all active:scale-98"
+                      >
+                        <span className="flex items-center gap-2">
+                          <KeyRound size={13} className="text-terra" />
+                          {pinRegistered ? "Ubah PIN (6 Digit)" : "Pasang PIN (Wajib)"}
+                        </span>
+                        <span className="text-[10px] text-muted">{pinRegistered ? "Aktif" : "Nihil"}</span>
+                      </button>
+
+                      {/* Tombol Biometrik: Otomatis Terkunci jika tidak didukung perangkat */}
+                      <button
+                        type="button"
+                        disabled={!bioSupported}
+                        onClick={handleToggleBiometric}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border text-[11.5px] font-medium transition-all active:scale-98 ${
+                          bioSupported
+                            ? "bg-sand/40 hover:bg-sand border-line/50 text-ink cursor-pointer"
+                            : "bg-surface/40 border-line/30 text-muted/50 cursor-not-allowed opacity-50"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Fingerprint size={13} className={bioSupported ? "text-terra" : "text-muted/40"} />
+                          {bioRegistered ? "Hapus Biometrik" : "Daftar Face ID / Jari"}
+                        </span>
+                        <span className="text-[10px]">
+                          {!bioSupported ? "Terkunci" : bioRegistered ? "Aktif" : "Mati"}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Ringkasan Akun */}
+                    <div className="p-2 bg-sand/40 rounded-xl border border-line/50 text-[10px] space-y-0.5 mt-1">
                       <div className="flex justify-between items-center">
                         <span className="text-muted">Peran</span>
                         <span className="font-medium text-ink">{myRole}</span>
                       </div>
-                      <div className="flex justify-between items-center border-t border-line/40 pt-1">
+                      <div className="flex justify-between items-center border-t border-line/40 pt-0.5">
                         <span className="text-muted">Keluarga</span>
                         <span className="font-medium text-ink truncate max-w-[100px]">{familyName}</span>
                       </div>
@@ -500,6 +625,66 @@ function AuthenticatedLayout() {
         <div className="py-6 text-center text-muted text-[13px]">
           Tidak ada notifikasi baru saat ini.
         </div>
+      </Sheet>
+
+      {/* Lembar Pengaturan PIN 6 Digit */}
+      <Sheet 
+        open={pinModalOpen} 
+        onClose={() => setPinModalOpen(false)} 
+        title={pinRegistered ? "Ubah PIN Keamanan" : "Pasang PIN Keamanan"}
+      >
+        <form onSubmit={handleSavePin} className="space-y-4 pt-1 pb-4">
+          <p className="text-[12px] text-muted text-center leading-normal">
+            {pinStep === "input"
+              ? "Masukkan 6 digit angka rahasia untuk membuka aplikasi saat terkunci."
+              : "Masukkan kembali 6 digit angka tadi untuk mengonfirmasi."}
+          </p>
+
+          <div className="flex justify-center py-2">
+            <input
+              type="password"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              autoFocus
+              required
+              placeholder="••••••"
+              value={pinStep === "input" ? pinInput : pinConfirm}
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, "").slice(0, 6);
+                if (pinStep === "input") setPinInput(val);
+                else setPinConfirm(val);
+              }}
+              className="w-48 h-12 text-center text-2xl font-mono tracking-[0.4em] rounded-2xl bg-sand/60 border border-line text-ink focus:outline-none focus:border-terra"
+            />
+          </div>
+
+          <div className="flex gap-2 pt-2">
+            {pinStep === "confirm" && (
+              <button
+                type="button"
+                onClick={() => setPinStep("input")}
+                className="flex-1 h-11 rounded-full bg-sand hover:bg-sand/80 text-ink text-[13px] font-medium"
+              >
+                Ulangi
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={(pinStep === "input" ? pinInput.length : pinConfirm.length) !== 6}
+              className="flex-1 h-11 rounded-full bg-terra text-surface text-[13px] font-medium hover:opacity-90 active:scale-98 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {pinStep === "input" ? (
+                <span>Lanjut Konfirmasi</span>
+              ) : (
+                <>
+                  <Check size={16} />
+                  <span>Simpan PIN</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       </Sheet>
     </>
   );
