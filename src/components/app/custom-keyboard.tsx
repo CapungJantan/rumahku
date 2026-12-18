@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Delete, Check, ArrowUp } from "lucide-react";
 
 export type KeyboardMode = "numeric" | "text";
@@ -27,6 +27,11 @@ export function CustomKeyboard({
   );
   const [isShift, setIsShift] = useState(false);
 
+useEffect(() => {
+    setCurrentLayout(initialMode === "numeric" ? "numeric" : "abc");
+    setIsShift(false);
+  }, [initialMode, open]);
+  
   if (!open) return null;
 
   // Penanganan ketukan karakter
