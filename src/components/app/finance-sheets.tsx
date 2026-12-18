@@ -338,11 +338,6 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           }}
           onClose={() => setActiveKeyboard((prev) => ({ ...prev, open: false }))}
         />
-
-        <Btn type="submit" className="w-full">Simpan Transaksi</Btn>
-      </form>
-    </Sheet>
-
         
         <Btn type="submit" className="w-full">Simpan Transaksi</Btn>
       </form>
