@@ -74,7 +74,7 @@ function AuthenticatedLayout() {
     ignore: false,
   });
 
-  const meId = data?.me?.id;
+  const meId = data?.me?.user_id || data?.me?.id;
   const meEmail = data?.me?.email || "";
   const meName = data?.me?.name || "Saya";
   const familyName = data?.family?.name || "Keluarga";
