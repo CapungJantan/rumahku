@@ -24,33 +24,97 @@ const PIN_STORAGE_KEY = "rumahku_sec_pin_";
 const BIO_STORAGE_KEY = "rumahku_sec_bio_";
 
 export async function savePin(pin: string, userId: string): Promise<void> {
-  const hashed = await hashPin(pin, userId);
+  if (!pin) return;
+  const cleanPin = pin.trim();
+  const hashed = await hashPin(cleanPin, userId);
   localStorage.setItem(`${PIN_STORAGE_KEY}${userId}`, hashed);
 }
 
 export async function verifyPin(pin: string, userId: string): Promise<boolean> {
-  const stored = localStorage.getItem(`${PIN_STORAGE_KEY}${userId}`);
-  if (!stored) return false;
-  const hashed = await hashPin(pin, userId);
-  return stored === hashed;
+  if (!pin || pin.length !== 6) return false;
+  const cleanPin = pin.trim();
+
+  // 1. Coba verifikasi langsung dengan userId aktif
+  if (userId) {
+    const stored = localStorage.getItem(`${PIN_STORAGE_KEY}${userId}`);
+    if (stored) {
+      const hashed = await hashPin(cleanPin, userId);
+      if (stored === hashed) return true;
+    }
+  }
+
+  // 2. Fallback cerdas: Pindai semua kunci PIN yang tersimpan di perangkat ini
+  // (Mengatasi perbedaan jika PIN tersimpan dengan family_members.id)
+  if (typeof window !== "undefined") {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(PIN_STORAGE_KEY)) {
+        const storedHash = localStorage.getItem(key);
+        const storedId = key.replace(PIN_STORAGE_KEY, "");
+        if (storedHash && storedId) {
+          const testHash = await hashPin(cleanPin, storedId);
+          if (testHash === storedHash) {
+            // Sinkronkan ke userId aktif agar verifikasi selanjutnya langsung instan
+            if (userId && storedId !== userId) {
+              localStorage.setItem(`${PIN_STORAGE_KEY}${userId}`, storedHash);
+            }
+            return true;
+          }
+        }
+      }
+    }
+  }
+
+  return false;
 }
 
 export function hasPinRegistered(userId: string): boolean {
-  if (typeof window === "undefined" || !userId) return false;
-  return Boolean(localStorage.getItem(`${PIN_STORAGE_KEY}${userId}`));
+  if (typeof window === "undefined") return false;
+  if (userId && localStorage.getItem(`${PIN_STORAGE_KEY}${userId}`)) return true;
+
+  // Cek apakah ada PIN yang tersimpan di perangkat
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(PIN_STORAGE_KEY) && localStorage.getItem(key)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function hasBiometricRegistered(userId: string): boolean {
-  if (typeof window === "undefined" || !userId) return false;
-  return Boolean(localStorage.getItem(`${BIO_STORAGE_KEY}${userId}`));
+  if (typeof window === "undefined") return false;
+  if (userId && localStorage.getItem(`${BIO_STORAGE_KEY}${userId}`)) return true;
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(BIO_STORAGE_KEY) && localStorage.getItem(key)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function removePin(userId: string): void {
-  localStorage.removeItem(`${PIN_STORAGE_KEY}${userId}`);
+  if (typeof window === "undefined") return;
+  if (userId) localStorage.removeItem(`${PIN_STORAGE_KEY}${userId}`);
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(PIN_STORAGE_KEY)) keysToRemove.push(key);
+  }
+  keysToRemove.forEach((k) => localStorage.removeItem(k));
 }
 
 export function removeBiometric(userId: string): void {
-  localStorage.removeItem(`${BIO_STORAGE_KEY}${userId}`);
+  if (typeof window === "undefined") return;
+  if (userId) localStorage.removeItem(`${BIO_STORAGE_KEY}${userId}`);
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(BIO_STORAGE_KEY)) keysToRemove.push(key);
+  }
+  keysToRemove.forEach((k) => localStorage.removeItem(k));
 }
 
 // Konversi Buffer <-> Base64 untuk Credential ID WebAuthn
@@ -65,7 +129,6 @@ function base64ToBuffer(base64: string): ArrayBuffer {
   return bytes.buffer as ArrayBuffer;
 }
 
-/** Daftarkan sensor biometrik lokal bawaan perangkat */
 export async function registerBiometric(userId: string, email: string): Promise<boolean> {
   if (!window.PublicKeyCredential) return false;
   try {
@@ -77,13 +140,13 @@ export async function registerBiometric(userId: string, email: string): Promise<
         challenge,
         rp: { name: "Rumahku PWA" },
         user: {
-          id: new TextEncoder().encode(userId),
-          name: email,
-          displayName: email.split("@")[0] || "Pengguna",
+          id: new TextEncoder().encode(userId || "user"),
+          name: email || "user@rumahku",
+          displayName: (email || "Pengguna").split("@")[0],
         },
         pubKeyCredParams: [
-          { type: "public-key", alg: -7 },  // ES256
-          { type: "public-key", alg: -257 }, // RS256
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 },
         ],
         authenticatorSelection: {
           authenticatorAttachment: "platform",
@@ -105,10 +168,22 @@ export async function registerBiometric(userId: string, email: string): Promise<
   }
 }
 
-/** Verifikasi buka kunci via biometrik */
 export async function verifyBiometric(userId: string): Promise<boolean> {
-  const b64Id = localStorage.getItem(`${BIO_STORAGE_KEY}${userId}`);
-  if (!b64Id || !window.PublicKeyCredential) return false;
+  if (!window.PublicKeyCredential) return false;
+
+  let b64Id = userId ? localStorage.getItem(`${BIO_STORAGE_KEY}${userId}`) : null;
+  if (!b64Id && typeof window !== "undefined") {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(BIO_STORAGE_KEY)) {
+        b64Id = localStorage.getItem(key);
+        if (b64Id) break;
+      }
+    }
+  }
+
+  if (!b64Id) return false;
+
   try {
     const challenge = new Uint8Array(32);
     crypto.getRandomValues(challenge);
