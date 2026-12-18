@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Eye, EyeOff, Lock } from "lucide-react";
+import { KeyRound, Fingerprint, Delete, ArrowLeft } from "lucide-react";
+import {
+  checkBiometricAvailability,
+  hasPinRegistered,
+  hasBiometricRegistered,
+  verifyPin,
+  verifyBiometric,
+} from "@/lib/security-auth";
 
 // Batas waktu tidak aktif (30 detik) & hitung mundur (10 detik)
 const INACTIVITY_TIMEOUT_MS = 30 * 1000;
@@ -24,9 +31,22 @@ export function InactivityGuard() {
   // Status interaksi capung terbangun
   const [isAwake, setIsAwake] = useState(false);
 
+  // Status Keamanan PIN & Biometrik
+  const [userId, setUserId] = useState<string>("");
+  const [userEmail, setUserEmail] = useState<string>("");
+  const [isPinActive, setIsPinActive] = useState(false);
+  const [isBioSupported, setIsBioSupported] = useState(false);
+  const [isBioActive, setIsBioActive] = useState(false);
+
+  // State tampilan Keypad PIN
+  const [showPinPad, setShowPinPad] = useState(false);
+  const [pinInput, setPinInput] = useState<string>("");
+  const [pinError, setPinError] = useState(false);
+  const [verifyingPin, setVerifyingPin] = useState(false);
+
   const isGuardActive = isWarningOpen || isAppClosed;
 
-  // Selaraskan warna area atas dengan lapisan redup atau layar terkunci.
+  // Selaraskan warna area atas dengan lapisan redup atau layar terkunci
   useEffect(() => {
     if (!isGuardActive) return;
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -47,34 +67,26 @@ export function InactivityGuard() {
     };
   }, [isGuardActive, isAppClosed]);
 
-// Khusus Android: Kunci posisi layar HANYA saat aplikasi terkunci
-useEffect(() => {
-  if (!isAppClosed) return;
+  // Khusus Android: Kunci posisi layar HANYA saat aplikasi terkunci
+  useEffect(() => {
+    if (!isAppClosed) return;
 
-  const viewportMeta = document.querySelector('meta[name="viewport"]');
-  const originalContent = viewportMeta?.getAttribute("content") || "";
+    const viewportMeta = document.querySelector('meta[name="viewport"]');
+    const originalContent = viewportMeta?.getAttribute("content") || "";
 
-  // Tambahkan aturan overlay saat layar terkunci
-  if (viewportMeta && !originalContent.includes("interactive-widget")) {
-    viewportMeta.setAttribute(
-      "content",
-      `${originalContent}, interactive-widget=overlays-content`
-    );
-  }
-
-  // Kembalikan ke pengaturan normal saat layar dibuka kembali
-  return () => {
-    if (viewportMeta) {
-      viewportMeta.setAttribute("content", originalContent);
+    if (viewportMeta && !originalContent.includes("interactive-widget")) {
+      viewportMeta.setAttribute(
+        "content",
+        `${originalContent}, interactive-widget=overlays-content`
+      );
     }
-  };
-}, [isAppClosed]);
 
-  // State untuk form kata sandi
-  const [userEmail, setUserEmail] = useState<string>("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [verifying, setVerifying] = useState(false);
+    return () => {
+      if (viewportMeta) {
+        viewportMeta.setAttribute("content", originalContent);
+      }
+    };
+  }, [isAppClosed]);
 
   // Ref penanda agar timer latar belakang selalu stabil
   const idleTimerRef = useRef<any>(null);
@@ -82,7 +94,6 @@ useEffect(() => {
   const isWarningOpenRef = useRef(false);
   const isAppClosedRef = useRef(false);
 
-  // Sinkronisasi ref dengan state
   useEffect(() => {
     isWarningOpenRef.current = isWarningOpen;
   }, [isWarningOpen]);
@@ -91,12 +102,22 @@ useEffect(() => {
     isAppClosedRef.current = isAppClosed;
   }, [isAppClosed]);
 
-  // Ambil email dari sesi aktif saat pertama kali dimuat
+  // Ambil profil pengguna & cek status PIN/Biometrik saat pertama kali dimuat
+  const refreshSecurityState = async () => {
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.id) {
+      setUserId(data.user.id);
+      setUserEmail(data.user.email || "");
+      setIsPinActive(hasPinRegistered(data.user.id));
+      setIsBioActive(hasBiometricRegistered(data.user.id));
+    }
+    const bioAvail = await checkBiometricAvailability();
+    setIsBioSupported(bioAvail);
+  };
+
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user?.email) setUserEmail(data.user.email);
-    });
-  }, []);
+    refreshSecurityState();
+  }, [currentPath]);
 
   // Fungsi getar ramah peramban
   const triggerHaptic = (pattern: number | number[]) => {
@@ -105,7 +126,7 @@ useEffect(() => {
         navigator.vibrate(pattern);
       }
     } catch {
-      // Mengabaikan pembatasan peramban
+      // Mengabaikan batasan peramban
     }
   };
 
@@ -123,12 +144,12 @@ useEffect(() => {
     setIsWarningOpen(false);
     setIsAppClosed(true);
     setIsAwake(false); // Capung mulai dalam keadaan tidur
-    setPassword("");
+    setShowPinPad(false);
+    setPinInput("");
+    setPinError(false);
     triggerHaptic([250]);
 
-    // Pastikan email terbaru terisi
-    const { data } = await supabase.auth.getUser();
-    if (data.user?.email) setUserEmail(data.user.email);
+    await refreshSecurityState();
   };
 
   // Memulai hitung mundur 10 detik
@@ -156,7 +177,7 @@ useEffect(() => {
     }, 1000);
   };
 
-  // Mengatur ulang hitungan diam saat ada sentuhan
+  // Mengatur ulang hitungan diam saat ada aktivitas
   const resetIdleTimer = () => {
     if (isWarningOpenRef.current || isAppClosedRef.current || isPublicPage) return;
 
@@ -166,7 +187,7 @@ useEffect(() => {
     }, INACTIVITY_TIMEOUT_MS);
   };
 
-  // Melanjutkan sesi saat pengguna menekan tombol pada popup peringatan
+  // Melanjutkan sesi dari pop-up countdown
   const handleContinueSession = () => {
     triggerHaptic(50);
     clearAllTimers();
@@ -186,63 +207,66 @@ useEffect(() => {
     }
   };
 
-  // Verifikasi kata sandi untuk membuka kembali layar
-  const handleUnlock = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!password) {
-      toast.error("Masukkan kata sandi akun Anda.");
-      return;
-    }
+  // Buka kunci langsung tanpa logout
+  const unlockSuccessfully = () => {
+    triggerHaptic([50]);
+    setIsAppClosed(false);
+    setIsAwake(false);
+    setShowPinPad(false);
+    setPinInput("");
+    setPinError(false);
+    toast.success("Sesi dilanjutkan!");
+    resetIdleTimer();
+  };
 
-    setVerifying(true);
-    try {
-      const emailToUse = userEmail || (await supabase.auth.getUser()).data.user?.email;
-      if (!emailToUse) {
-        toast.error("Sesi tidak ditemukan. Silakan login kembali.");
-        window.location.replace("/");
-        return;
+  // Verifikasi PIN 6 Digit
+  const handlePinDigit = async (digit: string) => {
+    if (verifyingPin || pinInput.length >= 6) return;
+    triggerHaptic(20);
+
+    const nextPin = pinInput + digit;
+    setPinInput(nextPin);
+    setPinError(false);
+
+    if (nextPin.length === 6) {
+      setVerifyingPin(true);
+      const valid = await verifyPin(nextPin, userId);
+      setVerifyingPin(false);
+
+      if (valid) {
+        unlockSuccessfully();
+      } else {
+        triggerHaptic([80, 60, 80]);
+        setPinError(true);
+        toast.error("PIN salah, coba lagi.");
+        setTimeout(() => {
+          setPinInput("");
+          setPinError(false);
+        }, 600);
       }
-
-      const { error } = await supabase.auth.signInWithPassword({
-        email: emailToUse,
-        password,
-      });
-
-      if (error) {
-        toast.error("Kata sandi salah. Silakan coba lagi.");
-        return;
-      }
-
-      // Berhasil buka kunci: kembalikan tampilan ke halaman aktif
-      setIsAppClosed(false);
-      setIsAwake(false);
-      setPassword("");
-      toast.success("Sesi dilanjutkan!");
-      resetIdleTimer();
-    } finally {
-      setVerifying(false);
     }
   };
 
-  // Login ulang cepat lewat Google/Gmail
-  const handleGoogleSignIn = async () => {
-  try {
-    triggerHaptic(50);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin,
-        // login_hint memastikan Google langsung memakai email akun ini tanpa bertanya
-        queryParams: userEmail ? { login_hint: userEmail } : undefined,
-      },
-    });
-    if (error) throw error;
-  } catch (err: any) {
-    toast.error(err.message || "Gagal masuk dengan Google");
-  }
-};
+  const handlePinDelete = () => {
+    if (verifyingPin) return;
+    triggerHaptic(20);
+    setPinInput((prev) => prev.slice(0, -1));
+    setPinError(false);
+  };
 
-  // Mengatur listener sentuhan & aktivitas
+  // Verifikasi Biometrik (Face ID / Sidik Jari)
+  const handleBiometricUnlock = async () => {
+    if (!userId || !isBioActive) return;
+    triggerHaptic(40);
+    const success = await verifyBiometric(userId);
+    if (success) {
+      unlockSuccessfully();
+    } else {
+      toast.error("Verifikasi biometrik tidak cocok atau dibatalkan.");
+    }
+  };
+
+  // Listener sentuhan & aktivitas
   useEffect(() => {
     if (isPublicPage || isAppClosed) {
       clearAllTimers();
@@ -278,7 +302,7 @@ useEffect(() => {
       {/* ============================================================== */}
       {isAppClosed && (
         <div className="inactivity-screen fixed inset-0 h-[100lvh] w-full overflow-hidden overscroll-none z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none">
-          {/* Ilustrasi Capung Interaktif */}
+          {/* Ilustrasi Capung Interaktif (100% Persis Tanpa Diubah) */}
           <div
             onClick={handleWakeDragonfly}
             className={`relative mb-5 flex items-center justify-center w-40 h-32 select-none cursor-pointer transition-transform duration-200 ${
@@ -503,80 +527,126 @@ useEffect(() => {
             {userEmail ? userEmail : "Sesi diamankan demi privasi data keluarga"}
           </p>
 
-          {/* AREA FORM: LANGSUNG MUNCUL SAAT CAPUNG DIKETUK */}
-          <div className="w-full max-w-[240px] mt-6 min-h-[105px] flex flex-col items-center justify-center">
+          {/* AREA INTERAKSI: BUKA KUNCI DENGAN PIN / BIOMETRIK */}
+          <div className="w-full max-w-[260px] mt-6 min-h-[120px] flex flex-col items-center justify-center">
             {!isAwake ? (
               // Petunjuk saat capung masih tidur
-              <p
-                // onClick={handleWakeDragonfly}
-                className="text-[12px] text-surface/60 tracking-wide animate-pulse cursor-pointer hover:text-surface transition-colors py-2"
-              >
+              <p className="text-[12px] text-surface/60 tracking-wide animate-pulse cursor-pointer hover:text-surface transition-colors py-2">
                 Ketuk capung untuk melanjutkan
               </p>
+            ) : !showPinPad ? (
+              // MENU 2 TOMBOL: INPUT PIN & BIOMETRIK
+              <div className="w-full space-y-2.5 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                <div className="grid grid-cols-2 gap-2.5">
+                  {/* Tombol Masukkan PIN */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(40);
+                      setShowPinPad(true);
+                    }}
+                    className="h-14 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/20 text-surface flex flex-col items-center justify-center gap-1 active:scale-95 transition-all"
+                  >
+                    <KeyRound size={20} className="text-terra" />
+                    <span className="text-[12px] font-medium">Buka via PIN</span>
+                  </button>
+
+                  {/* Tombol Biometrik: Otomatis Terkunci jika tidak didukung/belum daftar */}
+                  <button
+                    type="button"
+                    disabled={!isBioSupported || !isBioActive}
+                    onClick={handleBiometricUnlock}
+                    className={`h-14 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-all ${
+                      isBioSupported && isBioActive
+                        ? "bg-surface/10 hover:bg-surface/20 border-surface/20 text-surface active:scale-95 cursor-pointer"
+                        : "bg-surface/5 border-surface/10 text-surface/30 cursor-not-allowed opacity-40"
+                    }`}
+                  >
+                    <Fingerprint
+                      size={20}
+                      className={isBioSupported && isBioActive ? "text-terra" : "text-surface/20"}
+                    />
+                    <span className="text-[12px] font-medium">
+                      {!isBioSupported
+                        ? "Sensor Nihil"
+                        : isBioActive
+                        ? "Face ID / Jari"
+                        : "Terkunci"}
+                    </span>
+                  </button>
+                </div>
+
+                {!isPinActive && (
+                  <p className="text-[10px] text-sand/60">
+                    Atur PIN Anda di Pengaturan profil untuk perlindungan optimal.
+                  </p>
+                )}
+              </div>
             ) : (
-              // Form Password & Tombol Gmail (Langsung tampil tanpa tombol perantara)
-              <form
-                onSubmit={handleUnlock}
-                className="w-full space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300"
-              >
-                <div className="relative">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Masukkan kata sandi akun"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full h-11 px-4 pr-11 rounded-full bg-surface/10 border border-surface/20 text-surface placeholder:text-surface/40 text-[16px] focus:outline-none focus:border-terra transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-surface/50 hover:text-surface transition-colors p-1"
-                    aria-label="Tampilkan sandi"
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+              // TAMPILAN KEYPAD ANGKA 6 DIGIT MINIMALIS
+              <div className="w-full space-y-4 animate-in fade-in zoom-in-95 duration-200">
+                {/* 6 Titik Indikator PIN */}
+                <div className="flex justify-center items-center gap-3 py-1">
+                  {[0, 1, 2, 3, 4, 5].map((idx) => (
+                    <div
+                      key={idx}
+                      className={`w-3.5 h-3.5 rounded-full border transition-all duration-150 ${
+                        pinError
+                          ? "bg-rose-500 border-rose-500 animate-shake"
+                          : pinInput.length > idx
+                          ? "bg-terra border-terra scale-110 shadow-xs"
+                          : "border-surface/40 bg-transparent"
+                      }`}
+                    />
+                  ))}
                 </div>
 
-                <div className="flex gap-2 items-center">
-                  {/* Tombol Gmail Resmi menggantikan tombol Batal */}
+                {/* Papan Tombol Angka (3x4) */}
+                <div className="grid grid-cols-3 gap-2 w-full max-w-[220px] mx-auto">
+                  {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => handlePinDigit(num)}
+                      className="h-11 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:scale-90 transition-transform"
+                    >
+                      {num}
+                    </button>
+                  ))}
+
+                  {/* Tombol Kembali ke Pilihan */}
                   <button
                     type="button"
-                    onClick={handleGoogleSignIn}
-                    title="Masuk via Google/Gmail"
-                    aria-label="Masuk via Google/Gmail"
-                    className="h-11 w-12 shrink-0 rounded-full bg-surface text-ink hover:bg-surface/90 flex items-center justify-center active:scale-95 transition-all shadow-md"
+                    onClick={() => {
+                      triggerHaptic(20);
+                      setShowPinPad(false);
+                      setPinInput("");
+                      setPinError(false);
+                    }}
+                    className="h-11 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:scale-90 transition-transform"
                   >
-                    <svg className="w-5 h-5" viewBox="0 0 24 24">
-                      <path
-                        fill="#4285F4"
-                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                      />
-                    </svg>
+                    <ArrowLeft size={18} />
                   </button>
 
-                  {/* Tombol Buka Kunci */}
+                  {/* Digit 0 */}
                   <button
-                    type="submit"
-                    disabled={verifying}
-                    className="flex-1 h-11 rounded-full bg-terra hover:bg-terra/90 text-surface font-medium text-[14px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-50 shadow-md"
+                    type="button"
+                    onClick={() => handlePinDigit("0")}
+                    className="h-11 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:scale-90 transition-transform"
                   >
-                    <Lock size={15} />
-                    {verifying ? "Memeriksa…" : "Buka Kunci"}
+                    0
+                  </button>
+
+                  {/* Tombol Hapus */}
+                  <button
+                    type="button"
+                    onClick={handlePinDelete}
+                    className="h-11 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:scale-90 transition-transform"
+                  >
+                    <Delete size={18} />
                   </button>
                 </div>
-              </form>
+              </div>
             )}
           </div>
         </div>
