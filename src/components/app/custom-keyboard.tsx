@@ -82,17 +82,18 @@ useEffect(() => {
       <div className="fixed inset-0 z-[88] bg-black/10" onClick={onClose} />
 
       {/* Panel Keyboard Melayang di Bawah */}
-      <div className="fixed inset-x-0 bottom-0 z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#D1D5DB]/95 p-1.5 pb-[calc(env(safe-area-inset-bottom)+8px)] backdrop-blur-md shadow-[0_-8px_25px_rgba(0,0,0,0.12)]">
+      <div className="fixed inset-x-0 bottom-0 z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 pb-1 backdrop-blur-md shadow-[0_-8px_25px_rgba(0,0,0,0.3)] border-t border-white/10">
+
         {/* Bilah Aksesori Atas */}
-        <div className="flex items-center justify-between border-b border-black/5 px-3 py-1.5 text-[12px]">
+        <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[12px]">
           <button
             type="button"
             onClick={() => onChange("")}
-            className="font-medium text-muted active:opacity-60"
+            className="font-medium text-white/60 hover:text-white active:opacity-60"
           >
             Bersihkan
           </button>
-          <span className="font-semibold text-ink/70">{title || "Input"}</span>
+          <span className="font-semibold text-white/80">{title || "Input"}</span>
           <button
             type="button"
             onClick={onClose}
@@ -104,13 +105,13 @@ useEffect(() => {
 
         {/* --- TAMPILAN 1: NUMERIC KEYPAD (Nominal Keuangan) --- */}
         {currentLayout === "numeric" ? (
-          <div className="grid grid-cols-3 gap-1.5 pt-2 text-[22px] font-medium text-ink">
+          <div className="grid grid-cols-3 gap-1.5 pt-1.5 text-[22px] font-medium text-white">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
               <button
                 key={num}
                 type="button"
                 onClick={() => handleChar(num)}
-                className="flex h-[48px] items-center justify-center rounded-[10px] bg-white shadow-sm active:bg-[#ECEFF1]"
+                className="flex h-[46px] items-center justify-center rounded-[10px] bg-[#27272A] shadow-sm active:bg-[#3F3F46]"
               >
                 {num}
               </button>
@@ -118,26 +119,27 @@ useEffect(() => {
             <button
               type="button"
               onClick={() => handleChar("000")}
-              className="flex h-[48px] items-center justify-center rounded-[10px] bg-[#E5E7EB] text-[15px] font-semibold text-muted active:bg-white"
+              className="flex h-[46px] items-center justify-center rounded-[10px] bg-[#202023] text-[15px] font-semibold text-white/70 active:bg-[#3F3F46]"
             >
               +000
             </button>
             <button
               type="button"
               onClick={() => handleChar("0")}
-              className="flex h-[48px] items-center justify-center rounded-[10px] bg-white shadow-sm active:bg-[#ECEFF1]"
+              className="flex h-[46px] items-center justify-center rounded-[10px] bg-[#27272A] shadow-sm active:bg-[#3F3F46]"
             >
               0
             </button>
             <button
               type="button"
               onClick={handleDelete}
-              className="flex h-[48px] items-center justify-center rounded-[10px] bg-[#E5E7EB] text-muted active:bg-white"
+              className="flex h-[46px] items-center justify-center rounded-[10px] bg-[#202023] text-white/80 active:bg-[#3F3F46]"
             >
               <Delete size={20} />
             </button>
           </div>
         ) : (
+
           /* --- TAMPILAN 2: QWERTY TEXT KEYBOARD (Huruf & Simbol) --- */
           <div className="space-y-1.5 pt-1.5 text-[18px] text-ink">
             {/* Baris 1 */}
