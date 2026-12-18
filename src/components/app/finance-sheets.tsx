@@ -1,14 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery } from "@/lib/finance.functions";
 import { applyOptimisticTx } from "@/lib/finance-optimistic";
-import { rpShort, toISODate } from "@/lib/format";
+import { rpShort, toISODate, parseAmount } from "@/lib/format";
 import type { Category, Tx, Wallet } from "@/lib/data";
 import { Btn, CustomSelect, Field, Select, Sheet, TextInput } from "@/components/app/ui";
-import { fmtAmountInput, parseAmount } from "@/lib/format";
-import { CustomKeyboard } from "./custom-keyboard";
+import { CustomKeyboard, type KeyboardMode } from "./custom-keyboard";
 
 type NewTx = Omit<Tx, "id" | "created_at"> & Partial<Pick<Tx, "id" | "created_at">>;
 type Me = { id: string; family_id: string };
@@ -16,7 +15,6 @@ type WalletBalance = { id: string; balance: number };
 
 const dateClass = "block appearance-none text-left leading-[3rem] min-w-0 [&::-webkit-date-and-time-value]:text-left";
 
-/** Saves a transaction while the screen shows it instantly; rolls back if saving fails. */
 function useOptimisticTx(successMsg: string, failMsg: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -60,29 +58,62 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
   const [txCatId, setTxCatId] = useState(categories[0]?.id ?? "");
   const [txNote, setTxNote] = useState("");
 
-  const [activeKeyboard, setActiveKeyboard] = useState<{
-    open: boolean;
-    field: "amount" | "note";
-  }>({ open: false, field: "amount" });
-
-  // State untuk tambah kategori baru
+  // Kategori Baru / Edit Kategori
   const [catList, setCatList] = useState(categories);
   const [isAddingCat, setIsAddingCat] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [creatingCat, setCreatingCat] = useState(false);
-  // State untuk edit kategori yang sedang dipilih
   const [isEditingCat, setIsEditingCat] = useState(false);
   const [editCatName, setEditCatName] = useState("");
   const [updatingCat, setUpdatingCat] = useState(false);
 
-  // Kategori default bila database belum memiliki kategori pemasukan
+  // Keyboard & Spotlight State
+  const [activeField, setActiveField] = useState<string | null>(null);
+  const [keyboardConfig, setKeyboardConfig] = useState<{
+    open: boolean;
+    mode: KeyboardMode;
+    title: string;
+    isCurrency: boolean;
+    value: string;
+    onChange: (val: string) => void;
+  }>({
+    open: false,
+    mode: "numeric",
+    title: "",
+    isCurrency: false,
+    value: "",
+    onChange: () => {},
+  });
+
+  const openInputKeyboard = (
+    fieldId: string,
+    mode: KeyboardMode,
+    title: string,
+    isCurrency: boolean,
+    val: string,
+    onChange: (v: string) => void,
+    targetEl?: HTMLElement | null
+  ) => {
+    setActiveField(fieldId);
+    setKeyboardConfig({ open: true, mode, title, isCurrency, value: val, onChange });
+    if (targetEl) {
+      setTimeout(() => {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
+    }
+  };
+
+  const closeKeyboard = () => {
+    setActiveField(null);
+    setKeyboardConfig((prev) => ({ ...prev, open: false }));
+  };
+
   const DEFAULT_INCOME_CATS = [
     { id: "inc-gaji", name: "Gaji", kind: "income", budget: 0, family_id: me.family_id },
     { id: "inc-bonus", name: "Bonus", kind: "income", budget: 0, family_id: me.family_id },
     { id: "inc-transfer", name: "Transfer", kind: "income", budget: 0, family_id: me.family_id },
   ];
 
-  // Gabungkan kategori dari server dengan kategori default jika belum ada
   useEffect(() => {
     const hasIncomeCats = categories.some((c) => c.kind === "income");
     if (!hasIncomeCats) {
@@ -92,7 +123,6 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
     }
   }, [categories]);
 
-  // Saat txType berubah (Pengeluaran / Pemasukan), pilih kategori pertama yang cocok
   useEffect(() => {
     const available = catList.filter((c) => !c.kind || c.kind === txType);
     if (available.length > 0) {
@@ -103,7 +133,6 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
     setIsAddingCat(false);
     setIsEditingCat(false);
   }, [txType, catList]);
-
 
   async function handleAddCategory(e: React.MouseEvent) {
     e.preventDefault();
@@ -126,6 +155,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
       setTxCatId(data.id);
       setNewCatName("");
       setIsAddingCat(false);
+      closeKeyboard();
       void qc.invalidateQueries({ queryKey: ["keuangan"] });
       void qc.invalidateQueries({ queryKey: ["beranda"] });
     } catch (err: any) {
@@ -134,6 +164,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
       setCreatingCat(false);
     }
   }
+
   async function handleUpdateCategory(e: React.MouseEvent) {
     e.preventDefault();
     if (!txCatId || !editCatName.trim()) return;
@@ -149,6 +180,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
         prev.map((c) => (c.id === txCatId ? { ...c, name: editCatName.trim() } : c))
       );
       setIsEditingCat(false);
+      closeKeyboard();
       void qc.invalidateQueries({ queryKey: ["keuangan"] });
       void qc.invalidateQueries({ queryKey: ["beranda"] });
     } catch (err: any) {
@@ -158,68 +190,106 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
     }
   }
 
-
   const save = useOptimisticTx("Transaksi berhasil dicatat!", "Gagal mencatat transaksi.");
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!txAmount || !txWalletId) return;
+    closeKeyboard();
     save.mutate({
-      family_id: me.family_id, member_id: me.id, wallet_id: txWalletId, to_wallet_id: null,
-      category_id: txCatId || null, type: txType,
-      amount: parseAmount(txAmount), fee: 0, date: txDate || toISODate(new Date()), note: txNote.trim(),
+      family_id: me.family_id,
+      member_id: me.id,
+      wallet_id: txWalletId,
+      to_wallet_id: null,
+      category_id: txCatId || null,
+      type: txType,
+      amount: parseAmount(txAmount),
+      fee: 0,
+      date: txDate || toISODate(new Date()),
+      note: txNote.trim(),
     } as NewTx);
     onClose();
   }
 
   return (
-    <Sheet open={true} onClose={onClose} title="Catat Transaksi" className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px] !pb-3 overscroll-contain">
-      <form onSubmit={submit} className="space-y-4">
+    <Sheet
+      open={true}
+      onClose={onClose}
+      title="Catat Transaksi"
+      className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px] !pb-10 overscroll-contain"
+    >
+      <form onSubmit={submit} className="space-y-4 pb-20">
         <div className="flex rounded-full bg-sand/60 p-1">
-          <button type="button" onClick={() => setTxType("expense")}
-            className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${txType === "expense" ? "bg-terra text-white shadow-sm" : "text-muted"}`}>
+          <button
+            type="button"
+            onClick={() => setTxType("expense")}
+            className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
+              txType === "expense" ? "bg-terra text-white shadow-sm" : "text-muted"
+            }`}
+          >
             Pengeluaran
           </button>
-          <button type="button" onClick={() => setTxType("income")}
-            className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${txType === "income" ? "bg-sage text-white shadow-sm" : "text-muted"}`}>
+          <button
+            type="button"
+            onClick={() => setTxType("income")}
+            className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
+              txType === "income" ? "bg-sage text-white shadow-sm" : "text-muted"
+            }`}
+          >
             Pemasukan
           </button>
         </div>
+
         <Field label="Tanggal Transaksi">
-          <TextInput required type="date" className={dateClass} value={txDate} onChange={(e) => setTxDate(e.target.value)} />
+          <TextInput
+            required
+            type="date"
+            className={dateClass}
+            value={txDate}
+            onChange={(e) => setTxDate(e.target.value)}
+          />
         </Field>
+
+        {/* 1. NOMINAL: Keyboard Numeric + Spotlight */}
         <Field label="Nominal (Rp)">
           <TextInput
             readOnly
             inputMode="none"
             placeholder="0"
             value={txAmount}
-            onClick={() => setActiveKeyboard({ open: true, field: "amount" })}
-            className="cursor-pointer"
+            onClick={(e) =>
+              openInputKeyboard(
+                "catat_amount",
+                "numeric",
+                "Nominal Transaksi",
+                true,
+                txAmount,
+                setTxAmount,
+                e.currentTarget
+              )
+            }
+            className={`cursor-pointer transition-all duration-200 ${
+              activeField === "catat_amount"
+                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
+                : ""
+            }`}
           />
         </Field>
 
         <div className="space-y-2">
-          <label className="block text-[14px] text-muted">
-            Pilih Dompet / Akun
-          </label>
-        
+          <label className="block text-[14px] text-muted">Pilih Dompet / Akun</label>
           <CustomSelect
             value={txWalletId}
-            onChange={(val) => {
-              setTxWalletId(val);
-            }}
+            onChange={setTxWalletId}
             options={wallets.map((w) => ({
               value: String(w.id),
               label: w.name,
-              sublabel: rpShort(
-                walletBalances.find((i) => i.id === w.id)?.balance ?? 0
-              ),
+              sublabel: rpShort(walletBalances.find((i) => i.id === w.id)?.balance ?? 0),
               color: w.color,
             }))}
           />
         </div>
-        
+
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="text-[13px] font-semibold text-muted">
@@ -257,14 +327,30 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
               </button>
             </div>
           </div>
-        
+
           {isAddingCat ? (
             <div className="flex gap-2">
               <TextInput
-                autoFocus
-                placeholder={txType === "income" ? "Nama kategori pemasukan baru..." : "Nama kategori baru..."}
+                readOnly
+                inputMode="none"
+                placeholder={txType === "income" ? "Nama kategori baru..." : "Nama kategori baru..."}
                 value={newCatName}
-                onChange={(e) => setNewCatName(e.target.value)}
+                onClick={(e) =>
+                  openInputKeyboard(
+                    "catat_new_cat",
+                    "text",
+                    "Nama Kategori",
+                    false,
+                    newCatName,
+                    setNewCatName,
+                    e.currentTarget
+                  )
+                }
+                className={`cursor-pointer transition-all ${
+                  activeField === "catat_new_cat"
+                    ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
+                    : ""
+                }`}
               />
               <Btn
                 type="button"
@@ -278,10 +364,26 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           ) : isEditingCat ? (
             <div className="flex gap-2">
               <TextInput
-                autoFocus
+                readOnly
+                inputMode="none"
                 placeholder="Ubah nama kategori..."
                 value={editCatName}
-                onChange={(e) => setEditCatName(e.target.value)}
+                onClick={(e) =>
+                  openInputKeyboard(
+                    "catat_edit_cat",
+                    "text",
+                    "Ubah Nama Kategori",
+                    false,
+                    editCatName,
+                    setEditCatName,
+                    e.currentTarget
+                  )
+                }
+                className={`cursor-pointer transition-all ${
+                  activeField === "catat_edit_cat"
+                    ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
+                    : ""
+                }`}
               />
               <Btn
                 type="button"
@@ -315,32 +417,59 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           )}
         </div>
 
+        {/* 2. CATATAN: Keyboard QWERTY + Spotlight */}
         <Field label="Catatan / Keperluan">
           <TextInput
             readOnly
             inputMode="none"
             placeholder="Contoh: Belanja mingguan"
             value={txNote}
-            onClick={() => setActiveKeyboard({ open: true, field: "note" })}
-            className="cursor-pointer"
+            onClick={(e) =>
+              openInputKeyboard(
+                "catat_note",
+                "text",
+                "Catatan Transaksi",
+                false,
+                txNote,
+                setTxNote,
+                e.currentTarget
+              )
+            }
+            className={`cursor-pointer transition-all duration-200 ${
+              activeField === "catat_note"
+                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
+                : ""
+            }`}
           />
         </Field>
 
-        <CustomKeyboard
-          open={activeKeyboard.open}
-          mode={activeKeyboard.field === "amount" ? "numeric" : "text"}
-          isCurrency={activeKeyboard.field === "amount"}
-          title={activeKeyboard.field === "amount" ? "Nominal Transaksi" : "Keterangan"}
-          value={activeKeyboard.field === "amount" ? txAmount : txNote}
-          onChange={(val) => {
-            if (activeKeyboard.field === "amount") setTxAmount(val);
-            else setTxNote(val);
-          }}
-          onClose={() => setActiveKeyboard((prev) => ({ ...prev, open: false }))}
-        />
-        
         <Btn type="submit" className="w-full">Simpan Transaksi</Btn>
       </form>
+
+      <CustomKeyboard
+        open={keyboardConfig.open}
+        mode={keyboardConfig.mode}
+        isCurrency={keyboardConfig.isCurrency}
+        title={keyboardConfig.title}
+        value={
+          activeField === "catat_amount"
+            ? txAmount
+            : activeField === "catat_note"
+            ? txNote
+            : activeField === "catat_new_cat"
+            ? newCatName
+            : activeField === "catat_edit_cat"
+            ? editCatName
+            : keyboardConfig.value
+        }
+        onChange={(val) => {
+          if (activeField === "catat_amount") setTxAmount(val);
+          else if (activeField === "catat_note") setTxNote(val);
+          else if (activeField === "catat_new_cat") setNewCatName(val);
+          else if (activeField === "catat_edit_cat") setEditCatName(val);
+        }}
+        onClose={closeKeyboard}
+      />
     </Sheet>
   );
 }
@@ -354,63 +483,198 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
   const [trAmount, setTrAmount] = useState("");
   const [trFee, setTrFee] = useState("0");
   const [trNote, setTrNote] = useState("");
+
+  const [activeField, setActiveField] = useState<string | null>(null);
+  const [keyboardConfig, setKeyboardConfig] = useState<{
+    open: boolean;
+    mode: KeyboardMode;
+    title: string;
+    isCurrency: boolean;
+  }>({
+    open: false,
+    mode: "numeric",
+    title: "",
+    isCurrency: true,
+  });
+
+  const openInputKeyboard = (
+    fieldId: string,
+    mode: KeyboardMode,
+    title: string,
+    isCurrency: boolean,
+    targetEl?: HTMLElement | null
+  ) => {
+    setActiveField(fieldId);
+    setKeyboardConfig({ open: true, mode, title, isCurrency });
+    if (targetEl) {
+      setTimeout(() => {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
+    }
+  };
+
+  const closeKeyboard = () => {
+    setActiveField(null);
+    setKeyboardConfig((prev) => ({ ...prev, open: false }));
+  };
+
   const save = useOptimisticTx("Transfer berhasil dicatat!", "Gagal memproses transfer.");
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!trFromId || !trToId || !trAmount) return;
-    if (trFromId === trToId) { toast.error("Dompet asal dan tujuan harus berbeda."); return; }
+    if (trFromId === trToId) {
+      toast.error("Dompet asal dan tujuan harus berbeda.");
+      return;
+    }
+    closeKeyboard();
     save.mutate({
-      family_id: me.family_id, member_id: me.id, wallet_id: trFromId, to_wallet_id: trToId,
-      category_id: null, type: "transfer", amount: amountOf(trAmount), fee: amountOf(trFee),
-      date: trDate || toISODate(new Date()), note: trNote.trim() || "Transfer antar dompet",
+      family_id: me.family_id,
+      member_id: me.id,
+      wallet_id: trFromId,
+      to_wallet_id: trToId,
+      category_id: null,
+      type: "transfer",
+      amount: amountOf(trAmount),
+      fee: amountOf(trFee),
+      date: trDate || toISODate(new Date()),
+      note: trNote.trim() || "Transfer antar dompet",
     } as NewTx);
     onClose();
   }
 
   return (
-    <Sheet open={true} onClose={onClose} title="Transfer Antar Dompet" className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px] !pb-3 overscroll-contain">
-      <form onSubmit={submit} className="space-y-4">
+    <Sheet
+      open={true}
+      onClose={onClose}
+      title="Transfer Antar Dompet"
+      className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px] !pb-10 overscroll-contain"
+    >
+      <form onSubmit={submit} className="space-y-4 pb-20">
         <Field label="Tanggal Transfer">
-          <TextInput required type="date" className={dateClass} value={trDate} onChange={(e) => setTrDate(e.target.value)} />
-        </Field>
-        <Field label="Dari Dompet">
-          <Select value={trFromId} onChange={(e) => setTrFromId(e.target.value)}>
-            {wallets.map((w) => (
-              <option key={w.id} value={w.id}>{w.name} ({rpShort(walletBalances.find((i) => i.id === w.id)?.balance ?? 0)})</option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Ke Dompet">
-          <Select value={trToId} onChange={(e) => setTrToId(e.target.value)}>
-            {wallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-          </Select>
-        </Field>
-        <Field label="Nominal Transfer (Rp)">
           <TextInput
             required
-            type="text"
-            inputMode="numeric"
-            placeholder="0"
-            value={trAmount}
-            onChange={(e) => setTrAmount(fmtAmountInput(e.target.value))}
-          />
-        </Field>
-        <Field label="Biaya Admin (opsional)">
-          <TextInput
-            type="text"
-            inputMode="numeric"
-            placeholder="0"
-            value={trFee}
-            onChange={(e) => setTrFee(fmtAmountInput(e.target.value))}
+            type="date"
+            className={dateClass}
+            value={trDate}
+            onChange={(e) => setTrDate(e.target.value)}
           />
         </Field>
 
-        <Field label="Catatan">
-          <TextInput placeholder="Contoh: Isi saldo dompet harian" value={trNote} onChange={(e) => setTrNote(e.target.value)} />
+        <Field label="Dari Dompet">
+          <Select value={trFromId} onChange={(e) => setTrFromId(e.target.value)}>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name} ({rpShort(walletBalances.find((i) => i.id === w.id)?.balance ?? 0)})
+              </option>
+            ))}
+          </Select>
         </Field>
+
+        <Field label="Ke Dompet">
+          <Select value={trToId} onChange={(e) => setTrToId(e.target.value)}>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>{w.name}</option>
+            ))}
+          </Select>
+        </Field>
+
+        {/* NOMINAL TRANSFER: Numeric + Spotlight */}
+        <Field label="Nominal Transfer (Rp)">
+          <TextInput
+            readOnly
+            inputMode="none"
+            placeholder="0"
+            value={trAmount}
+            onClick={(e) =>
+              openInputKeyboard(
+                "tr_amount",
+                "numeric",
+                "Nominal Transfer",
+                true,
+                e.currentTarget
+              )
+            }
+            className={`cursor-pointer transition-all duration-200 ${
+              activeField === "tr_amount"
+                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
+                : ""
+            }`}
+          />
+        </Field>
+
+        {/* BIAYA ADMIN: Numeric + Spotlight */}
+        <Field label="Biaya Admin (opsional)">
+          <TextInput
+            readOnly
+            inputMode="none"
+            placeholder="0"
+            value={trFee}
+            onClick={(e) =>
+              openInputKeyboard(
+                "tr_fee",
+                "numeric",
+                "Biaya Admin",
+                true,
+                e.currentTarget
+              )
+            }
+            className={`cursor-pointer transition-all duration-200 ${
+              activeField === "tr_fee"
+                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
+                : ""
+            }`}
+          />
+        </Field>
+
+        {/* CATATAN: QWERTY + Spotlight */}
+        <Field label="Catatan">
+          <TextInput
+            readOnly
+            inputMode="none"
+            placeholder="Contoh: Isi saldo dompet harian"
+            value={trNote}
+            onClick={(e) =>
+              openInputKeyboard(
+                "tr_note",
+                "text",
+                "Catatan Transfer",
+                false,
+                e.currentTarget
+              )
+            }
+            className={`cursor-pointer transition-all duration-200 ${
+              activeField === "tr_note"
+                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
+                : ""
+            }`}
+          />
+        </Field>
+
         <Btn type="submit" className="w-full">Kirim Transfer</Btn>
       </form>
+
+      <CustomKeyboard
+        open={keyboardConfig.open}
+        mode={keyboardConfig.mode}
+        isCurrency={keyboardConfig.isCurrency}
+        title={keyboardConfig.title}
+        value={
+          activeField === "tr_amount"
+            ? trAmount
+            : activeField === "tr_fee"
+            ? trFee
+            : activeField === "tr_note"
+            ? trNote
+            : ""
+        }
+        onChange={(val) => {
+          if (activeField === "tr_amount") setTrAmount(val);
+          else if (activeField === "tr_fee") setTrFee(val);
+          else if (activeField === "tr_note") setTrNote(val);
+        }}
+        onClose={closeKeyboard}
+      />
     </Sheet>
   );
 }
