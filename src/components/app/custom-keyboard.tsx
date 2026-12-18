@@ -5,12 +5,12 @@ export type KeyboardMode = "numeric" | "text";
 
 interface CustomKeyboardProps {
   open: boolean;
-  mode: KeyboardMode; // "numeric" untuk nominal, "text" untuk huruf/keterangan
+  mode: KeyboardMode;
   value: string;
   onChange: (newValue: string) => void;
   onClose: () => void;
   title?: string;
-  isCurrency?: boolean; // format ribuan otomatis jika true
+  isCurrency?: boolean;
 }
 
 export function CustomKeyboard({
@@ -27,11 +27,12 @@ export function CustomKeyboard({
   );
   const [isShift, setIsShift] = useState(false);
 
-useEffect(() => {
+  // Sinkronkan layout saat mode berubah atau saat keyboard dibuka
+  useEffect(() => {
     setCurrentLayout(initialMode === "numeric" ? "numeric" : "abc");
     setIsShift(false);
   }, [initialMode, open]);
-  
+
   if (!open) return null;
 
   // Penanganan ketukan karakter
@@ -50,7 +51,7 @@ useEffect(() => {
     } else {
       const toInsert = isShift ? char.toUpperCase() : char.toLowerCase();
       onChange(value + toInsert);
-      if (isShift) setIsShift(false); // reset shift setelah satu karakter
+      if (isShift) setIsShift(false);
     }
   };
 
@@ -66,12 +67,12 @@ useEffect(() => {
     }
   };
 
-  // Baris keyboard QWERTY
+  // Baris karakter QWERTY
   const row1 = ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"];
   const row2 = ["a", "s", "d", "f", "g", "h", "j", "k", "l"];
   const row3 = ["z", "x", "c", "v", "b", "n", "m"];
 
-  // Baris keyboard Angka & Simbol Teks
+  // Baris karakter Angka & Simbol Teks
   const numRow1 = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
   const numRow2 = ["-", "/", ":", ";", "(", ")", "Rp", "&", "@", '"'];
   const numRow3 = [".", ",", "?", "!", "'", "%", "+"];
@@ -79,17 +80,16 @@ useEffect(() => {
   return (
     <>
       {/* Backdrop transparan agar klik di luar menutup keyboard */}
-      <div className="fixed inset-0 z-[88] bg-black/10" onClick={onClose} />
+      <div className="fixed inset-0 z-[88] bg-black/20" onClick={onClose} />
 
-      {/* Panel Keyboard Melayang di Bawah */}
-      <div className="fixed inset-x-0 bottom-0 z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 pb-1 backdrop-blur-md shadow-[0_-8px_25px_rgba(0,0,0,0.3)] border-t border-white/10">
-
+      {/* Panel Keyboard Hitam Penuh ke Bawah */}
+      <div className="fixed inset-x-0 bottom-0 z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 pb-[max(env(safe-area-inset-bottom),6px)] shadow-[0_-8px_25px_rgba(0,0,0,0.4)] border-t border-white/10">
         {/* Bilah Aksesori Atas */}
         <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[12px]">
           <button
             type="button"
             onClick={() => onChange("")}
-            className="font-medium text-white/60 hover:text-white active:opacity-60"
+            className="font-medium text-white/50 hover:text-white active:opacity-60"
           >
             Bersihkan
           </button>
@@ -103,7 +103,7 @@ useEffect(() => {
           </button>
         </div>
 
-        {/* --- TAMPILAN 1: NUMERIC KEYPAD (Nominal Keuangan) --- */}
+        {/* --- 1. TAMPILAN KEYPAD NUMERIK (Hitam) --- */}
         {currentLayout === "numeric" ? (
           <div className="grid grid-cols-3 gap-1.5 pt-1.5 text-[22px] font-medium text-white">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
@@ -139,9 +139,8 @@ useEffect(() => {
             </button>
           </div>
         ) : (
-
-          /* --- TAMPILAN 2: QWERTY TEXT KEYBOARD (Huruf & Simbol) --- */
-          <div className="space-y-1.5 pt-1.5 text-[18px] text-ink">
+          /* --- 2. TAMPILAN KEYBOARD QWERTY (Hitam) --- */
+          <div className="space-y-1.5 pt-1.5 text-[18px] text-white">
             {/* Baris 1 */}
             <div className="flex justify-center gap-1">
               {(currentLayout === "abc" ? row1 : numRow1).map((k) => (
@@ -149,7 +148,7 @@ useEffect(() => {
                   key={k}
                   type="button"
                   onClick={() => handleChar(k)}
-                  className="flex h-[42px] flex-1 items-center justify-center rounded-[7px] bg-white font-normal shadow-sm active:bg-[#ECEFF1]"
+                  className="flex h-[42px] flex-1 items-center justify-center rounded-[7px] bg-[#27272A] font-normal shadow-sm active:bg-[#3F3F46]"
                 >
                   {isShift ? k.toUpperCase() : k}
                 </button>
@@ -157,13 +156,13 @@ useEffect(() => {
             </div>
 
             {/* Baris 2 */}
-            <div className="flex justify-center gap-1 px-2">
+            <div className="flex justify-center gap-1 px-1.5">
               {(currentLayout === "abc" ? row2 : numRow2).map((k) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => handleChar(k)}
-                  className="flex h-[42px] flex-1 items-center justify-center rounded-[7px] bg-white font-normal shadow-sm active:bg-[#ECEFF1]"
+                  className="flex h-[42px] flex-1 items-center justify-center rounded-[7px] bg-[#27272A] font-normal shadow-sm active:bg-[#3F3F46]"
                 >
                   {isShift ? k.toUpperCase() : k}
                 </button>
@@ -177,8 +176,8 @@ useEffect(() => {
                   type="button"
                   onClick={() => setIsShift((s) => !s)}
                   className={`flex h-[42px] w-[42px] items-center justify-center rounded-[7px] ${
-                    isShift ? "bg-terra text-white" : "bg-[#B0B7C3] text-ink"
-                  } active:bg-white`}
+                    isShift ? "bg-terra text-white" : "bg-[#202023] text-white/80"
+                  } active:bg-[#3F3F46]`}
                 >
                   <ArrowUp size={18} />
                 </button>
@@ -191,7 +190,7 @@ useEffect(() => {
                   key={k}
                   type="button"
                   onClick={() => handleChar(k)}
-                  className="flex h-[42px] flex-1 items-center justify-center rounded-[7px] bg-white font-normal shadow-sm active:bg-[#ECEFF1]"
+                  className="flex h-[42px] flex-1 items-center justify-center rounded-[7px] bg-[#27272A] font-normal shadow-sm active:bg-[#3F3F46]"
                 >
                   {isShift ? k.toUpperCase() : k}
                 </button>
@@ -200,20 +199,20 @@ useEffect(() => {
               <button
                 type="button"
                 onClick={handleDelete}
-                className="flex h-[42px] w-[42px] items-center justify-center rounded-[7px] bg-[#B0B7C3] text-ink active:bg-white"
+                className="flex h-[42px] w-[42px] items-center justify-center rounded-[7px] bg-[#202023] text-white/80 active:bg-[#3F3F46]"
               >
                 <Delete size={18} />
               </button>
             </div>
 
-            {/* Baris 4: Toggle 123 / ABC + Spasi + Tombol Selesai */}
+            {/* Baris 4: 123/ABC + Spasi + Selesai */}
             <div className="flex items-center justify-center gap-1 pt-0.5">
               <button
                 type="button"
                 onClick={() =>
                   setCurrentLayout((l) => (l === "abc" ? "123" : "abc"))
                 }
-                className="flex h-[42px] w-[56px] items-center justify-center rounded-[7px] bg-[#B0B7C3] text-[13px] font-semibold text-ink active:bg-white"
+                className="flex h-[42px] w-[56px] items-center justify-center rounded-[7px] bg-[#202023] text-[13px] font-semibold text-white/80 active:bg-[#3F3F46]"
               >
                 {currentLayout === "abc" ? "123" : "ABC"}
               </button>
@@ -221,7 +220,7 @@ useEffect(() => {
               <button
                 type="button"
                 onClick={() => handleChar(" ")}
-                className="flex h-[42px] flex-1 items-center justify-center rounded-[7px] bg-white text-[13px] text-muted shadow-sm active:bg-[#ECEFF1]"
+                className="flex h-[42px] flex-1 items-center justify-center rounded-[7px] bg-[#27272A] text-[13px] text-white/50 shadow-sm active:bg-[#3F3F46]"
               >
                 spasi
               </button>
