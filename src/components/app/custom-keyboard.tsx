@@ -83,7 +83,15 @@ export function CustomKeyboard({
       <div className="fixed inset-0 z-[88] bg-black/20" onClick={onClose} />
 
       {/* Panel Keyboard Hitam Penuh ke Bawah */}
-      <div className="fixed inset-x-0 bottom-0 z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 pb-[max(env(safe-area-inset-bottom),6px)] shadow-[0_-8px_25px_rgba(0,0,0,0.4)] border-t border-white/10">
+      <div
+        className="fixed inset-x-0 -bottom-[1px] z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 shadow-[0_-8px_25px_rgba(0,0,0,0.4)] border-t border-white/10"
+        style={{
+          paddingBottom: "max(env(safe-area-inset-bottom, 0px), 10px)",
+        }}
+      >
+        {/* Ekstensi hitam ke bawah untuk menutup celah putih (overscroll/subpixel bleed) */}
+        <div className="absolute -bottom-24 inset-x-0 h-24 bg-[#18181B] pointer-events-none" />
+
         {/* Bilah Aksesori Atas */}
         <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[12px]">
           <button
@@ -184,7 +192,6 @@ export function CustomKeyboard({
               ) : (
                 <div className="w-[30px]" />
               )}
-
               {(currentLayout === "abc" ? row3 : numRow3).map((k) => (
                 <button
                   key={k}
@@ -195,7 +202,6 @@ export function CustomKeyboard({
                   {isShift ? k.toUpperCase() : k}
                 </button>
               ))}
-
               <button
                 type="button"
                 onClick={handleDelete}
@@ -216,7 +222,6 @@ export function CustomKeyboard({
               >
                 {currentLayout === "abc" ? "123" : "ABC"}
               </button>
-
               <button
                 type="button"
                 onClick={() => handleChar(" ")}
@@ -224,7 +229,6 @@ export function CustomKeyboard({
               >
                 spasi
               </button>
-
               <button
                 type="button"
                 onClick={onClose}
