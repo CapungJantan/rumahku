@@ -27,7 +27,6 @@ export function CustomKeyboard({
   );
   const [isShift, setIsShift] = useState(false);
 
-  // Sinkronkan layout saat mode berubah atau saat keyboard dibuka
   useEffect(() => {
     setCurrentLayout(initialMode === "numeric" ? "numeric" : "abc");
     setIsShift(false);
@@ -35,7 +34,6 @@ export function CustomKeyboard({
 
   if (!open) return null;
 
-  // Penanganan ketukan karakter
   const handleChar = (char: string) => {
     if (isCurrency && currentLayout === "numeric") {
       const raw = value.replace(/\D/g, "");
@@ -55,7 +53,6 @@ export function CustomKeyboard({
     }
   };
 
-  // Penanganan hapus (backspace)
   const handleDelete = () => {
     if (isCurrency && currentLayout === "numeric") {
       const raw = value.replace(/\D/g, "");
@@ -67,31 +64,26 @@ export function CustomKeyboard({
     }
   };
 
-  // Baris karakter QWERTY
   const row1 = ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"];
   const row2 = ["a", "s", "d", "f", "g", "h", "j", "k", "l"];
   const row3 = ["z", "x", "c", "v", "b", "n", "m"];
 
-  // Baris karakter Angka & Simbol Teks
   const numRow1 = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
   const numRow2 = ["-", "/", ":", ";", "(", ")", "Rp", "&", "@", '"'];
   const numRow3 = [".", ",", "?", "!", "'", "%", "+"];
 
   return (
     <>
-      {/* Backdrop transparan agar klik di luar menutup keyboard */}
-      <div className="fixed inset-0 z-[88] bg-black/20" onClick={onClose} />
+      {/* Backdrop gelap untuk efek spotlight pada input yang sedang aktif */}
+      <div className="fixed inset-0 z-[88] bg-black/40 backdrop-blur-[1px]" onClick={onClose} />
 
-      {/* Panel Keyboard Hitam Penuh ke Bawah */}
+      {/* Kontainer Keyboard Hitam dengan Tirai Bawah Bebas Celah */}
       <div
-        className="fixed inset-x-0 -bottom-[1px] z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 shadow-[0_-8px_25px_rgba(0,0,0,0.4)] border-t border-white/10"
+        className="fixed inset-x-0 -bottom-[1px] z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 shadow-[0_250px_0_250px_#18181B] after:content-[''] after:absolute after:top-full after:inset-x-0 after:h-[250px] after:bg-[#18181B] border-t border-white/10"
         style={{
-          paddingBottom: "max(env(safe-area-inset-bottom, 0px), 10px)",
+          paddingBottom: "max(env(safe-area-inset-bottom, 0px), 12px)",
         }}
       >
-        {/* Ekstensi hitam ke bawah untuk menutup celah putih (overscroll/subpixel bleed) */}
-        <div className="absolute -bottom-24 inset-x-0 h-24 bg-[#18181B] pointer-events-none" />
-
         {/* Bilah Aksesori Atas */}
         <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[12px]">
           <button
@@ -111,7 +103,7 @@ export function CustomKeyboard({
           </button>
         </div>
 
-        {/* --- 1. TAMPILAN KEYPAD NUMERIK (Hitam) --- */}
+        {/* --- 1. TAMPILAN NUMERIC KEYPAD --- */}
         {currentLayout === "numeric" ? (
           <div className="grid grid-cols-3 gap-1.5 pt-1.5 text-[22px] font-medium text-white">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
@@ -147,7 +139,7 @@ export function CustomKeyboard({
             </button>
           </div>
         ) : (
-          /* --- 2. TAMPILAN KEYBOARD QWERTY (Hitam) --- */
+          /* --- 2. TAMPILAN QWERTY KEYBOARD --- */
           <div className="space-y-1.5 pt-1.5 text-[18px] text-white">
             {/* Baris 1 */}
             <div className="flex justify-center gap-1">
@@ -177,7 +169,7 @@ export function CustomKeyboard({
               ))}
             </div>
 
-            {/* Baris 3: Shift / Backspace */}
+            {/* Baris 3 */}
             <div className="flex justify-center gap-1">
               {currentLayout === "abc" ? (
                 <button
@@ -211,7 +203,7 @@ export function CustomKeyboard({
               </button>
             </div>
 
-            {/* Baris 4: 123/ABC + Spasi + Selesai */}
+            {/* Baris 4 */}
             <div className="flex items-center justify-center gap-1 pt-0.5">
               <button
                 type="button"
