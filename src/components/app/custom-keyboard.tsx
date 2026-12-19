@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Delete, Check, ArrowUp } from "lucide-react";
+import { KEYBOARD_ATTR } from "@/lib/keyboard-scroll";
 
 export type KeyboardMode = "numeric" | "text";
 
@@ -86,6 +87,7 @@ export function CustomKeyboard({
 
       {/* Kontainer Keyboard Hitam: Terkunci kokoh di dasar layar */}
       <div
+        {...{ [KEYBOARD_ATTR]: "" }}
         className="fixed inset-x-0 bottom-0 z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 shadow-[0_250px_0_250px_#18181B] border-t border-white/10"
         style={{
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 12px)",
