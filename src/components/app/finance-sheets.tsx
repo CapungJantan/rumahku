@@ -8,6 +8,7 @@ import { rpShort, toISODate, parseAmount } from "@/lib/format";
 import type { Category, Tx, Wallet } from "@/lib/data";
 import { Btn, CustomSelect, Field, Select, Sheet, TextInput } from "@/components/app/ui";
 import { CustomKeyboard, type KeyboardMode } from "./custom-keyboard";
+import { KEYBOARD_FORM_PADDING, scrollFieldAboveKeyboard } from "@/lib/keyboard-scroll";
 
 type NewTx = Omit<Tx, "id" | "created_at"> & Partial<Pick<Tx, "id" | "created_at">>;
 type Me = { id: string; family_id: string };
@@ -54,25 +55,6 @@ const getSpotlightClass = (isActive: boolean) =>
       ? "relative z-[89] ring-2 ring-terra bg-surface shadow-[0_0_30px_rgba(184,80,66,0.4)] scale-[1.02]"
       : "bg-surface"
   }`;
-
-/** Helper untuk menggulir kolom ke posisi aman di atas custom keyboard */
-function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefined) {
-  if (!targetEl) return;
-  setTimeout(() => {
-    const KEYBOARD_HEIGHT = 290;
-    const rect = targetEl.getBoundingClientRect();
-    const availableHeight = window.innerHeight - KEYBOARD_HEIGHT;
-    // Posisikan elemen sekitar 35-40% dari atas area bebas pandang
-    const targetY = Math.max(70, availableHeight * 0.38);
-    const scrollDiff = rect.top - targetY;
-
-    const scrollContainer = targetEl.closest<HTMLElement>(".overflow-y-auto") || window;
-    scrollContainer.scrollBy({
-      top: scrollDiff,
-      behavior: "smooth",
-    });
-  }, 160);
-}
 
 export function CatatSheet({ onClose, me, wallets, categories, walletBalances }: {
   onClose: () => void; me: Me; wallets: Wallet[]; categories: Category[]; walletBalances: WalletBalance[];
@@ -243,9 +225,9 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
     >
       <form
         onSubmit={submit}
-        className="space-y-4 transition-[padding] duration-300"
+        className={`space-y-4 ${keyboardConfig.open ? "" : "transition-[padding] duration-300"}`}
         style={{
-          paddingBottom: keyboardConfig.open ? "320px" : "80px",
+          paddingBottom: keyboardConfig.open ? KEYBOARD_FORM_PADDING : "80px",
         }}
       >
         <div className="flex rounded-full bg-sand/60 p-1">
@@ -562,9 +544,9 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
     >
       <form
         onSubmit={submit}
-        className="space-y-4 transition-[padding] duration-300"
+        className={`space-y-4 ${keyboardConfig.open ? "" : "transition-[padding] duration-300"}`}
         style={{
-          paddingBottom: keyboardConfig.open ? "320px" : "80px",
+          paddingBottom: keyboardConfig.open ? KEYBOARD_FORM_PADDING : "80px",
         }}
       >
         <Field label="Tanggal Transfer">
