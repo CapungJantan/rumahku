@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, memo } from "react";
 import { createPortal } from "react-dom";
 import { Delete, Check, ArrowUp } from "lucide-react";
 import { KEYBOARD_ATTR } from "@/lib/keyboard-scroll";
@@ -25,7 +25,20 @@ const NUM_ROW_3 = [".", ",", "?", "!", "'", "%", "+"];
 
 const idrFormatter = new Intl.NumberFormat("id-ID");
 
-export function CustomKeyboard({
+// Cek dukungan getar sekali di awal agar tidak mengecek berulang-ulang setiap ketikan
+const canVibrate =
+  typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+
+const triggerHaptic = (duration = 10) => {
+  if (!canVibrate) return;
+  try {
+    navigator.vibrate(duration);
+  } catch {
+    // Abaikan jika diblokir mode penghemat daya
+  }
+};
+
+export const CustomKeyboard = memo(function CustomKeyboard({
   open,
   mode: initialMode,
   value,
@@ -39,8 +52,22 @@ export function CustomKeyboard({
   );
   const [isShift, setIsShift] = useState(false);
 
-  const latestRef = useRef({ value, onChange, onClose, isShift, currentLayout, isCurrency });
-  latestRef.current = { value, onChange, onClose, isShift, currentLayout, isCurrency };
+  const latestRef = useRef({
+    value,
+    onChange,
+    onClose,
+    isShift,
+    currentLayout,
+    isCurrency,
+  });
+  latestRef.current = {
+    value,
+    onChange,
+    onClose,
+    isShift,
+    currentLayout,
+    isCurrency,
+  };
 
   const openedAtRef = useRef<number>(0);
 
@@ -53,7 +80,8 @@ export function CustomKeyboard({
   }, [initialMode, open]);
 
   const handleChar = useCallback((char: string) => {
-    const { value, onChange, isShift, currentLayout, isCurrency } = latestRef.current;
+    const { value, onChange, isShift, currentLayout, isCurrency } =
+      latestRef.current;
 
     if (isCurrency && currentLayout === "numeric") {
       const raw = value.replace(/\D/g, "");
@@ -95,10 +123,11 @@ export function CustomKeyboard({
     latestRef.current.onClose();
   }, []);
 
-  const bindKeyPress = (action: () => void) => ({
+  const bindKeyPress = (action: () => void, hapticMs = 10) => ({
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      triggerHaptic(hapticMs);
       action();
     },
     onClick: (e: React.MouseEvent) => {
@@ -109,8 +138,6 @@ export function CustomKeyboard({
 
   if (!open || typeof document === "undefined") return null;
 
-  // Wrapper luar menangkap sentuhan hingga ke pinggir/celah (zero dead-zone),
-  // sedangkan visual tombol ada di <span> bagian dalam.
   const qwertyHitbox =
     "group flex-1 h-[48px] p-[2px] flex items-stretch justify-stretch touch-manipulation select-none focus:outline-none";
   const qwertyCap =
@@ -149,7 +176,7 @@ export function CustomKeyboard({
         <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[12px]">
           <button
             type="button"
-            {...bindKeyPress(() => latestRef.current.onChange(""))}
+            {...bindKeyPress(() => latestRef.current.onChange(""), 15)}
             className="py-1 px-2 -ml-2 font-medium text-white/50 hover:text-white active:opacity-60 touch-manipulation"
           >
             Bersihkan
@@ -159,21 +186,21 @@ export function CustomKeyboard({
           </span>
           <button
             type="button"
-            {...bindKeyPress(() => latestRef.current.onClose())}
+            {...bindKeyPress(() => latestRef.current.onClose(), 15)}
             className="py-1 px-2 -mr-2 flex items-center gap-1 font-semibold text-terra active:opacity-60 touch-manipulation"
           >
             <Check size={14} /> Selesai
           </button>
         </div>
 
-        {/* --- 1. TAMPILAN NUMERIC KEYPAD (Tanpa celah mati) --- */}
+        {/* --- 1. TAMPILAN NUMERIC KEYPAD --- */}
         {currentLayout === "numeric" ? (
           <div className="grid grid-cols-3 pt-1 text-[22px] font-medium text-white">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
               <button
                 key={num}
                 type="button"
-                {...bindKeyPress(() => handleChar(num))}
+                {...bindKeyPress(() => handleChar(num), 10)}
                 className={numHitbox}
               >
                 <span className={numCap}>{num}</span>
@@ -181,7 +208,7 @@ export function CustomKeyboard({
             ))}
             <button
               type="button"
-              {...bindKeyPress(() => handleChar("000"))}
+              {...bindKeyPress(() => handleChar("000"), 12)}
               className={numHitbox}
             >
               <span className="flex w-full h-full items-center justify-center rounded-[10px] bg-[#202023] text-[15px] font-semibold text-white/70 group-active:bg-[#3F3F46]">
@@ -190,14 +217,14 @@ export function CustomKeyboard({
             </button>
             <button
               type="button"
-              {...bindKeyPress(() => handleChar("0"))}
+              {...bindKeyPress(() => handleChar("0"), 10)}
               className={numHitbox}
             >
               <span className={numCap}>0</span>
             </button>
             <button
               type="button"
-              {...bindKeyPress(handleDelete)}
+              {...bindKeyPress(handleDelete, 15)}
               className={numHitbox}
             >
               <span className="flex w-full h-full items-center justify-center rounded-[10px] bg-[#202023] text-white/80 group-active:bg-[#3F3F46]">
@@ -206,7 +233,7 @@ export function CustomKeyboard({
             </button>
           </div>
         ) : (
-          /* --- 2. TAMPILAN QWERTY KEYBOARD (Tanpa celah mati) --- */
+          /* --- 2. TAMPILAN QWERTY KEYBOARD --- */
           <div className="pt-1 text-[18px] text-white">
             {/* Baris 1 */}
             <div className="flex justify-center">
@@ -214,7 +241,7 @@ export function CustomKeyboard({
                 <button
                   key={k}
                   type="button"
-                  {...bindKeyPress(() => handleChar(k))}
+                  {...bindKeyPress(() => handleChar(k), 10)}
                   className={qwertyHitbox}
                 >
                   <span className={qwertyCap}>
@@ -230,7 +257,7 @@ export function CustomKeyboard({
                 <button
                   key={k}
                   type="button"
-                  {...bindKeyPress(() => handleChar(k))}
+                  {...bindKeyPress(() => handleChar(k), 10)}
                   className={qwertyHitbox}
                 >
                   <span className={qwertyCap}>
@@ -245,7 +272,7 @@ export function CustomKeyboard({
               {currentLayout === "abc" ? (
                 <button
                   type="button"
-                  {...bindKeyPress(() => setIsShift((s) => !s))}
+                  {...bindKeyPress(() => setIsShift((s) => !s), 12)}
                   className="group h-[48px] w-[44px] p-[2px] flex items-stretch justify-stretch touch-manipulation select-none"
                 >
                   <span
@@ -266,7 +293,7 @@ export function CustomKeyboard({
                 <button
                   key={k}
                   type="button"
-                  {...bindKeyPress(() => handleChar(k))}
+                  {...bindKeyPress(() => handleChar(k), 10)}
                   className={qwertyHitbox}
                 >
                   <span className={qwertyCap}>
@@ -277,7 +304,7 @@ export function CustomKeyboard({
 
               <button
                 type="button"
-                {...bindKeyPress(handleDelete)}
+                {...bindKeyPress(handleDelete, 15)}
                 className="group h-[48px] w-[44px] p-[2px] flex items-stretch justify-stretch touch-manipulation select-none"
               >
                 <span className={actionCap}>
@@ -290,8 +317,9 @@ export function CustomKeyboard({
             <div className="flex items-center justify-center">
               <button
                 type="button"
-                {...bindKeyPress(() =>
-                  setCurrentLayout((l) => (l === "abc" ? "123" : "abc"))
+                {...bindKeyPress(
+                  () => setCurrentLayout((l) => (l === "abc" ? "123" : "abc")),
+                  12
                 )}
                 className="group h-[48px] w-[58px] p-[2px] flex items-stretch justify-stretch text-[13px] font-semibold touch-manipulation select-none"
               >
@@ -301,14 +329,14 @@ export function CustomKeyboard({
               </button>
               <button
                 type="button"
-                {...bindKeyPress(() => handleChar(" "))}
+                {...bindKeyPress(() => handleChar(" "), 10)}
                 className="group h-[48px] flex-1 p-[2px] flex items-stretch justify-stretch text-[13px] text-white/50 touch-manipulation select-none"
               >
                 <span className={qwertyCap}>spasi</span>
               </button>
               <button
                 type="button"
-                {...bindKeyPress(() => latestRef.current.onClose())}
+                {...bindKeyPress(() => latestRef.current.onClose(), 15)}
                 className="group h-[48px] w-[72px] p-[2px] flex items-stretch justify-stretch text-[13px] font-semibold text-white touch-manipulation select-none"
               >
                 <span className="flex w-full h-full items-center justify-center rounded-[7px] bg-terra group-active:opacity-80">
@@ -322,4 +350,4 @@ export function CustomKeyboard({
     </>,
     document.body
   );
-}
+});
