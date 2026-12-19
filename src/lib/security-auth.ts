@@ -42,6 +42,20 @@ export async function savePin(pin: string, userId: string): Promise<void> {
   }
 }
 
+export async function syncPinFromCloud(userId: string): Promise<boolean> {
+  if (typeof window === "undefined" || !userId) return false;
+  try {
+    const { data } = await supabase.auth.getUser();
+    const cloudHash = data.user?.user_metadata?.["pin_hash"];
+    if (cloudHash) {
+      localStorage.setItem(`${PIN_STORAGE_KEY}${userId}`, cloudHash);
+      return true;
+    }
+  } catch (err) {
+    console.warn("Gagal menyinkronkan PIN dari akun cloud:", err);
+  }
+  return false;
+}
 
 export async function verifyPin(pin: string, userId: string): Promise<boolean> {
   if (!pin || pin.length !== 6) return false;
@@ -77,6 +91,7 @@ export async function verifyPin(pin: string, userId: string): Promise<boolean> {
         if (storedHash && storedId) {
           const testHash = await hashPin(cleanPin, storedId);
           if (testHash === storedHash) {
+            localStorage.setItem(`${PIN_STORAGE_KEY}${data.user.id}`, cloudHash);
             return true;
           }
         }
