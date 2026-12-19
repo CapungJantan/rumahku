@@ -47,33 +47,46 @@ export async function verifyPin(pin: string, userId: string): Promise<boolean> {
   if (!pin || pin.length !== 6) return false;
   const cleanPin = pin.trim();
 
-  // 1. Cek dari penyimpanan lokal perangkat saat ini
+  // 1. Coba verifikasi dengan userId aktif
   let stored = userId ? localStorage.getItem(`${PIN_STORAGE_KEY}${userId}`) : null;
-
-  // 2. Jika di perangkat baru belum ada, ambil otomatis dari akun cloud
-  if (!stored) {
-    try {
-      const { data } = await supabase.auth.getUser();
-      const cloudHash = data.user?.user_metadata?.pin_hash;
-      if (cloudHash) {
-        stored = cloudHash;
-        if (userId) {
-          localStorage.setItem(`${PIN_STORAGE_KEY}${userId}`, cloudHash);
-        }
-      }
-    } catch {
-      // Abaikan jika sedang offline
-    }
-  }
-
-  // 3. Verifikasi kecocokan PIN
   if (stored && userId) {
     const hashed = await hashPin(cleanPin, userId);
     if (stored === hashed) return true;
   }
 
+  // 2. Coba sinkronisasi dari metadata akun cloud
+  try {
+    const { data } = await supabase.auth.getUser();
+    const cloudHash = data.user?.user_metadata?.pin_hash;
+    if (cloudHash) {
+      // Cek apakah cocok dengan akun login
+      if (data.user?.id) {
+        const hashedCloud = await hashPin(cleanPin, data.user.id);
+        if (cloudHash === hashedCloud) return true;
+      }
+    }
+  } catch {}
+
+  // 3. Fallback: Pindai semua kunci PIN lokal (mengatasi perbedaan ID anggota vs ID akun)
+  if (typeof window !== "undefined") {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(PIN_STORAGE_KEY)) {
+        const storedHash = localStorage.getItem(key);
+        const storedId = key.replace(PIN_STORAGE_KEY, "");
+        if (storedHash && storedId) {
+          const testHash = await hashPin(cleanPin, storedId);
+          if (testHash === storedHash) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+
   return false;
 }
+
 
 export function hasPinRegistered(userId: string, cloudHash?: string | null): boolean {
   if (cloudHash) return true;
