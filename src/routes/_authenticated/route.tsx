@@ -76,7 +76,7 @@ function AuthenticatedLayout() {
   });
 
   const meId = data?.me?.user_id || data?.me?.id;
-  const meEmail = data?.me?.email || "";
+  const meEmail = "";
   const meName = data?.me?.name || "Saya";
   const familyName = data?.family?.name || "Keluarga";
   const myRole = data?.me?.role === "parent" ? "Orang Tua" : "Anggota";
@@ -86,18 +86,16 @@ function AuthenticatedLayout() {
   useEffect(() => {
     if (!meId) return;
     checkBiometricAvailability().then(setBioSupported);
-  
-    // Cek lokal terlebih dahulu
-    if (hasPinRegistered(meId)) {
-      setPinRegistered(true);
-    } else {
-      // Jika di lokal belum ada, sinkronkan otomatis dari cloud
-      syncPinFromCloud(meId).then((hasCloudPin) => {
-        if (hasCloudPin) setPinRegistered(true);
-      });
-    }
-  
+    const hasLocalPin = hasPinRegistered(meId);
+    setPinRegistered(hasLocalPin);
     setBioRegistered(hasBiometricRegistered(meId));
+    if (hasLocalPin) return;
+    // Belum ada di perangkat ini: baca langsung dari akun
+    let active = true;
+    void syncPinFromCloud(meId).then((hasCloudPin) => {
+      if (active && hasCloudPin) setPinRegistered(true);
+    });
+    return () => { active = false; };
   }, [meId, profileOpen]);
 
   // Swipe navigation antar tab
