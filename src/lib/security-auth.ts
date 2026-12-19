@@ -1,4 +1,5 @@
 // src/lib/security-auth.ts
+import { supabase } from "@/integrations/supabase/client";
 
 /** Cek ketersediaan sensor biometrik (Face ID / Touch ID / Sidik Jari Android) */
 export async function checkBiometricAvailability(): Promise<boolean> {
@@ -27,52 +28,58 @@ export async function savePin(pin: string, userId: string): Promise<void> {
   if (!pin) return;
   const cleanPin = pin.trim();
   const hashed = await hashPin(cleanPin, userId);
+
+  // 1. Simpan di perangkat lokal
   localStorage.setItem(`${PIN_STORAGE_KEY}${userId}`, hashed);
+
+  // 2. Simpan ke akun pengguna (agar terbawa saat ganti HP/laptop)
+  try {
+    await supabase.auth.updateUser({
+      data: { pin_hash: hashed },
+    });
+  } catch (err) {
+    console.warn("Gagal menyinkronkan PIN ke akun cloud:", err);
+  }
 }
+
 
 export async function verifyPin(pin: string, userId: string): Promise<boolean> {
   if (!pin || pin.length !== 6) return false;
   const cleanPin = pin.trim();
 
-  // 1. Coba verifikasi langsung dengan userId aktif
-  if (userId) {
-    const stored = localStorage.getItem(`${PIN_STORAGE_KEY}${userId}`);
-    if (stored) {
-      const hashed = await hashPin(cleanPin, userId);
-      if (stored === hashed) return true;
+  // 1. Cek dari penyimpanan lokal perangkat saat ini
+  let stored = userId ? localStorage.getItem(`${PIN_STORAGE_KEY}${userId}`) : null;
+
+  // 2. Jika di perangkat baru belum ada, ambil otomatis dari akun cloud
+  if (!stored) {
+    try {
+      const { data } = await supabase.auth.getUser();
+      const cloudHash = data.user?.user_metadata?.pin_hash;
+      if (cloudHash) {
+        stored = cloudHash;
+        if (userId) {
+          localStorage.setItem(`${PIN_STORAGE_KEY}${userId}`, cloudHash);
+        }
+      }
+    } catch {
+      // Abaikan jika sedang offline
     }
   }
 
-  // 2. Fallback cerdas: Pindai semua kunci PIN yang tersimpan di perangkat ini
-  // (Mengatasi perbedaan jika PIN tersimpan dengan family_members.id)
-  if (typeof window !== "undefined") {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith(PIN_STORAGE_KEY)) {
-        const storedHash = localStorage.getItem(key);
-        const storedId = key.replace(PIN_STORAGE_KEY, "");
-        if (storedHash && storedId) {
-          const testHash = await hashPin(cleanPin, storedId);
-          if (testHash === storedHash) {
-            // Sinkronkan ke userId aktif agar verifikasi selanjutnya langsung instan
-            if (userId && storedId !== userId) {
-              localStorage.setItem(`${PIN_STORAGE_KEY}${userId}`, storedHash);
-            }
-            return true;
-          }
-        }
-      }
-    }
+  // 3. Verifikasi kecocokan PIN
+  if (stored && userId) {
+    const hashed = await hashPin(cleanPin, userId);
+    if (stored === hashed) return true;
   }
 
   return false;
 }
 
-export function hasPinRegistered(userId: string): boolean {
+export function hasPinRegistered(userId: string, cloudHash?: string | null): boolean {
+  if (cloudHash) return true;
   if (typeof window === "undefined") return false;
   if (userId && localStorage.getItem(`${PIN_STORAGE_KEY}${userId}`)) return true;
 
-  // Cek apakah ada PIN yang tersimpan di perangkat
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
     if (key && key.startsWith(PIN_STORAGE_KEY) && localStorage.getItem(key)) {
@@ -95,7 +102,7 @@ export function hasBiometricRegistered(userId: string): boolean {
   return false;
 }
 
-export function removePin(userId: string): void {
+export async function removePin(userId: string): Promise<void> {
   if (typeof window === "undefined") return;
   if (userId) localStorage.removeItem(`${PIN_STORAGE_KEY}${userId}`);
   const keysToRemove: string[] = [];
@@ -104,6 +111,15 @@ export function removePin(userId: string): void {
     if (key && key.startsWith(PIN_STORAGE_KEY)) keysToRemove.push(key);
   }
   keysToRemove.forEach((k) => localStorage.removeItem(k));
+
+  // Hapus juga dari metadata akun cloud
+  try {
+    await supabase.auth.updateUser({
+      data: { pin_hash: null },
+    });
+  } catch (err) {
+    console.warn("Gagal menghapus PIN dari akun cloud:", err);
+  }
 }
 
 export function removeBiometric(userId: string): void {
