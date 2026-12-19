@@ -25,6 +25,7 @@ import {
   savePin,
   registerBiometric,
   removeBiometric,
+  syncPinFromCloud,
 } from "@/lib/security-auth";
 
 // Urutan tab dari kiri ke kanan
