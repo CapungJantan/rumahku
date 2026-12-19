@@ -33,7 +33,7 @@ export function InactivityGuard() {
 
   // Status Keamanan PIN & Biometrik
   const [userId, setUserId] = useState<string>("");
-  const [userEmail, setUserEmail] = useState<string>("");
+  const [userName, setUserName] = useState<string>("");
   const [isPinActive, setIsPinActive] = useState(false);
   const [isBioSupported, setIsBioSupported] = useState(false);
   const [isBioActive, setIsBioActive] = useState(false);
@@ -103,17 +103,33 @@ export function InactivityGuard() {
   }, [isAppClosed]);
 
   // Ambil profil pengguna & cek status PIN/Biometrik saat pertama kali dimuat
-  const refreshSecurityState = async () => {
+    const refreshSecurityState = async () => {
     const { data } = await supabase.auth.getUser();
     if (data.user?.id) {
       setUserId(data.user.id);
-      setUserEmail(data.user.email || "");
+
+      // Cari nama pengguna dari tabel anggota keluarga
+      const { data: member } = await supabase
+        .from("family_members")
+        .select("name")
+        .eq("user_id", data.user.id)
+        .maybeSingle();
+
+      const displayName =
+        member?.name ||
+        data.user.user_metadata?.full_name ||
+        data.user.user_metadata?.name ||
+        data.user.email?.split("@")[0] ||
+        "Pengguna";
+
+      setUserName(displayName);
       setIsPinActive(hasPinRegistered(data.user.id));
       setIsBioActive(hasBiometricRegistered(data.user.id));
     }
     const bioAvail = await checkBiometricAvailability();
     setIsBioSupported(bioAvail);
   };
+
 
   useEffect(() => {
     refreshSecurityState();
@@ -523,9 +539,8 @@ export function InactivityGuard() {
           <h2 className="text-xl font-semibold tracking-tight text-surface">
             Aplikasi Terkunci
           </h2>
-          <p className="text-[12px] text-surface/70 mt-1.5 max-w-[280px] truncate">
-            {data.me.name}
-            
+          <p className="text-[13px] font-medium text-surface/80 mt-1.5 max-w-[280px] truncate">
+            {userName || "Sesi diamankan demi privasi data keluarga"}
           </p>
 
           {/* AREA INTERAKSI: BUKA KUNCI DENGAN PIN / BIOMETRIK */}
