@@ -85,7 +85,17 @@ function AuthenticatedLayout() {
   useEffect(() => {
     if (!meId) return;
     checkBiometricAvailability().then(setBioSupported);
-    setPinRegistered(hasPinRegistered(meId));
+  
+    // Cek lokal terlebih dahulu
+    if (hasPinRegistered(meId)) {
+      setPinRegistered(true);
+    } else {
+      // Jika di lokal belum ada, sinkronkan otomatis dari cloud
+      syncPinFromCloud(meId).then((hasCloudPin) => {
+        if (hasCloudPin) setPinRegistered(true);
+      });
+    }
+  
     setBioRegistered(hasBiometricRegistered(meId));
   }, [meId, profileOpen]);
 
