@@ -510,7 +510,7 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
     isCurrency: true,
   });
 
-  const openInputKeyboard = (
+    const openInputKeyboard = (
     fieldId: string,
     mode: KeyboardMode,
     title: string,
@@ -521,6 +521,7 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
     setKeyboardConfig({ open: true, mode, title, isCurrency });
     scrollFieldAboveKeyboard(targetEl);
   };
+
 
   const closeKeyboard = () => {
     setActiveField(null);
