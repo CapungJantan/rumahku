@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
 import { CatatSheet, TransferSheet } from "@/components/app/finance-sheets";
+import { CustomKeyboard } from "@/components/app/custom-keyboard";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
 import { deleteWallet } from "@/lib/wallet-actions";
 import { TransactionSpotlight } from "@/components/app/transaction-spotlight";
@@ -33,35 +34,32 @@ const WALLET_PALETTE = [
   { id: "ink", bg: "bg-[#222222]", hex: "#222222", label: "Hitam Arang" },
   { id: "terra", bg: "bg-[#C65A33]", hex: "#C65A33", label: "Terakota" },
   { id: "yellow", bg: "bg-[#E5A93C]", hex: "#E5A93C", label: "Kuning Mustard" },
-  { id: "orange", bg: "bg-[#E67E22]", hex: "#E67E22", label: "Orange Segar" },
-  { id: "pink", bg: "bg-[#D85A8A]", hex: "#D85A8A", label: "Merah Muda (Pink)" },
-  { id: "navy", bg: "bg-[#244B7A]", hex: "#244B7A", label: "Biru Navy" },
-  { id: "sky", bg: "bg-[#2980B9]", hex: "#2980B9", label: "Biru Langit" },
-  { id: "teal", bg: "bg-[#16A085]", hex: "#16A085", label: "Biru Toska" },
-  { id: "green", bg: "bg-[#2D8A4E]", hex: "#2D8A4E", label: "Hijau Daun" },
-  { id: "sage", bg: "bg-[#6F8F72]", hex: "#6F8F72", label: "Hijau Sage" },
-  { id: "purple", bg: "bg-[#7D3C98]", hex: "#7D3C98", label: "Ungu Violet" },
-  { id: "rose", bg: "bg-[#C0392B]", hex: "#C0392B", label: "Merah Marun" },
-  { id: "brown", bg: "bg-[#5D4037]", hex: "#5D4037", label: "Cokelat Kopi" },
-  { id: "steel", bg: "bg-[#4A5568]", hex: "#4A5568", label: "Abu Baja" },
+  { id: "sage", bg: "bg-[#6A8D73]", hex: "#6A8D73", label: "Hijau Sage" },
+  { id: "blue", bg: "bg-[#3D5A80]", hex: "#3D5A80", label: "Biru Laut" },
+  { id: "rose", bg: "bg-[#9B4A5A]", hex: "#9B4A5A", label: "Merah Mawar" },
+  { id: "purple", bg: "bg-[#6D597A]", hex: "#6D597A", label: "Ungu Terong" },
+  { id: "orange", bg: "bg-[#D97736]", hex: "#D97736", label: "Oranye Bata" },
 ];
 
-function groupTransactionsByDate<T extends { date: string }>(rows: T[]): [string, T[]][] {
-  const groups = new Map<string, T[]>();
-  for (const row of rows) groups.set(row.date, [...(groups.get(row.date) ?? []), row]);
-  return [...groups.entries()];
-}
-function dayLabel(day: string) {
-  return new Date(`${day}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+function groupTransactionsByDate(transactions: Tx[]) {
+  const groups: { [key: string]: Tx[] } = {};
+  transactions.forEach((tx) => {
+    const d = tx.date || toISODate(new Date(tx.created_at));
+    if (!groups[d]) groups[d] = [];
+    groups[d].push(tx);
+  });
+  return Object.keys(groups)
+    .sort((a, b) => b.localeCompare(a))
+    .map((date) => ({ date, items: groups[date] ?? [] }));
 }
 
 export const Route = createFileRoute("/_authenticated/keuangan")({
   head: () => ({
     meta: [
-      { title: "Keuangan · Rumahku" },
-      { name: "description", content: "Ringkasan kekayaan, dompet, dan arus kas keluarga." },
-      { property: "og:title", content: "Keuangan · Rumahku" },
-      { property: "og:description", content: "Ringkasan kekayaan, dompet, dan arus kas keluarga." },
+      { title: "Keuangan — Rumahku" },
+      { name: "description", content: "Kelola dompet bersama, anggaran bulanan, dan riwayat transaksi keluarga." },
+      { property: "og:title", content: "Keuangan — Rumahku" },
+      { property: "og:description", content: "Kelola dompet bersama, anggaran bulanan, dan riwayat transaksi keluarga." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -74,6 +72,23 @@ function KeuanganPage() {
   const qc = useQueryClient();
   const { data, isFetching, refetch } = useSuspenseQuery(financeQuery());
   const [sheetMode, setSheetMode] = useState<"none" | "catat" | "transfer" | "transaksi" | "dompet" | "budget">("none");
+
+  // State keyboard kustom & spotlight input
+  const [activeKbField, setActiveKbField] = useState<string | null>(null);
+
+  useEffect(() => {
+    setActiveKbField(null);
+  }, [sheetMode]);
+
+  useEffect(() => {
+    if (!activeKbField) return;
+    const el = document.querySelector(`[data-kb-field="${activeKbField}"]`);
+    if (el) {
+      setTimeout(() => {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
+    }
+  }, [activeKbField]);
 
   const [busy, setBusy] = useState(false);
   const [walletToDelete, setWalletToDelete] = useState<Wallet | null>(null);
@@ -93,217 +108,186 @@ function KeuanganPage() {
 
   const [historyPage, setHistoryPage] = useState(0);
   const [historySearch, setHistorySearch] = useState("");
+  const { data: historyData, isFetching: isFetchingHistory } = useQuery({
+    ...transactionHistoryQuery({
+      period,
+      startDate,
+      endDate,
+      type: filterTxType,
+      categoryId: filterCategory,
+      walletId: filterWalletId,
+      search: historySearch,
+      page: historyPage,
+    }),
+    enabled: sheetMode === "transaksi" && !invalidRange,
+    placeholderData: (prev) => prev,
+  });
+
   useEffect(() => {
-    const timer = setTimeout(() => { setHistorySearch(searchTx); setHistoryPage(0); }, 350);
+    const timer = setTimeout(() => {
+      setHistorySearch(searchTx);
+      setHistoryPage(0);
+    }, 250);
     return () => clearTimeout(timer);
   }, [searchTx]);
 
-  const historyFilters = { page: historyPage, type: filterTxType, ...range, categoryId: filterCategory, walletId: filterWalletId, search: historySearch };
-  const history = useQuery({
-    ...transactionHistoryQuery(historyFilters),
-    enabled: sheetMode === "transaksi" && !invalidRange,
-  });
-  const filteredTransactions = invalidRange ? [] : history.data?.rows ?? [];
+  useEffect(() => {
+    setHistoryPage(0);
+  }, [period, startDate, endDate, filterTxType, filterCategory, filterWalletId]);
 
-  // States untuk lembar Tambah Dompet
+  // States untuk Tambah Dompet
   const [showAddWallet, setShowAddWallet] = useState(false);
   const [wName, setWName] = useState("");
   const [wKind, setWKind] = useState<"bank" | "ewallet" | "cash">("bank");
-  const [wLast4, setWLast4] = useState("");
-  const [wColor, setWColor] = useState("terra");
+  const [wColor, setWColor] = useState("ink");
   const [wOwner, setWOwner] = useState("");
+  const [wLast4, setWLast4] = useState("");
 
-  // States untuk Ubah Budget Kategori
+  // States untuk Edit Batas Anggaran Kategori
   const [editCatId, setEditCatId] = useState<string | null>(null);
   const [editCatName, setEditCatName] = useState("");
   const [editBudgetAmount, setEditBudgetAmount] = useState("");
 
-  // State Edit dan Hapus Transaksi
+  // States untuk Edit Transaksi yang dipilih dari daftar
   const [editingTx, setEditingTx] = useState<Tx | null>(null);
-  const [deletingTx, setDeletingTx] = useState<Tx | null>(null);
-  
-  const [editTxType, setEditTxType] = useState<"income" | "expense" | "transfer">("expense");
-  const [editTxToWalletId, setEditTxToWalletId] = useState("");
-  const [editTxFee, setEditTxFee] = useState("0");
-
+  const [editTxType, setEditTxType] = useState<"expense" | "income" | "transfer">("expense");
   const [editTxAmount, setEditTxAmount] = useState("");
+  const [editTxFee, setEditTxFee] = useState("");
   const [editTxDate, setEditTxDate] = useState("");
   const [editTxWalletId, setEditTxWalletId] = useState("");
+  const [editTxToWalletId, setEditTxToWalletId] = useState("");
   const [editTxCategoryId, setEditTxCategoryId] = useState("");
   const [editTxNote, setEditTxNote] = useState("");
-  
   const [savingTx, setSavingTx] = useState(false);
-  const [deletingTxBusy, setDeletingTxBusy] = useState(false);
-  
-  const { data: debtList = [] } = useQuery(debtsQuery());
-  const debtSum = useMemo(() => debtTotals(debtList), [debtList]);
-  if (!data) return null;
-  const { wallets, categories, bills, transactions, me, members, walletBalances, incomeMonth, expenseMonth, categoryBudgets, monthlyChart } = data;
+  const [deletingTx, setDeletingTx] = useState(false);
 
-  // 1. Perhitungan Saldo per Dompet & Kas Bebas
-  const totalKas = useMemo(() => {
-    return walletBalances.reduce((sum, w) => sum + w.balance, 0);
+  const { me, family, wallets, categories, transactions, members, budgetMonth, isParent } = data;
+  const debtsResult = useSuspenseQuery(debtsQuery());
+  const debts = debtsResult.data.debts;
+
+  const debtSummary = useMemo(() => debtTotals(debts), [debts]);
+
+  const sortedCategories = useMemo(() => {
+    return [...categories].sort((a, b) => a.name.localeCompare(b.name));
+  }, [categories]);
+
+  const walletBalances = useMemo(() => {
+    const balances = wallets.map((w) => ({ id: w.id, balance: 0 }));
+    transactions.forEach((tx) => {
+      const amt = Number(tx.amount || 0);
+      const fee = Number(tx.fee || 0);
+      if (tx.type === "income") {
+        const wb = balances.find((b) => b.id === tx.wallet_id);
+        if (wb) wb.balance += amt;
+      } else if (tx.type === "expense") {
+        const wb = balances.find((b) => b.id === tx.wallet_id);
+        if (wb) wb.balance -= amt;
+      } else if (tx.type === "transfer") {
+        const fromWb = balances.find((b) => b.id === tx.wallet_id);
+        if (fromWb) fromWb.balance -= amt + fee;
+        if (tx.to_wallet_id) {
+          const toWb = balances.find((b) => b.id === tx.to_wallet_id);
+          if (toWb) toWb.balance += amt;
+        }
+      }
+    });
+    return balances;
+  }, [wallets, transactions]);
+
+  const totalAssets = useMemo(() => {
+    return walletBalances.reduce((acc, wb) => acc + wb.balance, 0);
   }, [walletBalances]);
 
-  // 2. Utang & Cicilan Keluarga
-  const unpaidBills = useMemo(() => bills.filter((b) => !b.paid), [bills]);
-  const sisaUtang = useMemo(() => {
-    return unpaidBills
-      .filter((b) => b.kind === "utang" || b.kind === "cicilan")
-      .reduce((sum, b) => sum + Number(b.amount), 0);
-  }, [unpaidBills]);
+  const now = new Date();
+  const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
-  const activeCicilan = useMemo(() => unpaidBills.filter((b) => b.kind === "cicilan"), [unpaidBills]);
-  const upcomingBills = useMemo(() => {
-    const today = toISODate(new Date());
-    return unpaidBills.filter((b) => b.due_date && b.due_date >= today);
-  }, [unpaidBills]);
+  const currentMonthTransactions = useMemo(() => {
+    return transactions.filter((tx) => {
+      const d = tx.date || toISODate(new Date(tx.created_at));
+      return d.startsWith(currentMonthPrefix);
+    });
+  }, [transactions, currentMonthPrefix]);
 
-  const kekayaanBersih = totalKas - sisaUtang;
+  const monthlyTotals = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    currentMonthTransactions.forEach((tx) => {
+      const amt = Number(tx.amount || 0);
+      const fee = Number(tx.fee || 0);
+      if (tx.type === "income") income += amt;
+      else if (tx.type === "expense") expense += amt;
+      else if (tx.type === "transfer") expense += fee;
+    });
+    return { income, expense };
+  }, [currentMonthTransactions]);
 
-  const overBudgetCategories = useMemo(() => {
-    return categoryBudgets.filter((c) => c.budget > 0 && c.status.over);
-  }, [categoryBudgets]);
+  const categorySpending = useMemo(() => {
+    const map: { [catId: string]: number } = {};
+    currentMonthTransactions.forEach((tx) => {
+      if (tx.type === "expense" && tx.category_id) {
+        map[tx.category_id] = (map[tx.category_id] || 0) + Number(tx.amount || 0);
+      }
+    });
+    return map;
+  }, [currentMonthTransactions]);
 
-  const totalBudgeted = useMemo(() => {
-    return categoryBudgets.reduce((sum, c) => sum + c.budget, 0);
-  }, [categoryBudgets]);
+  const totalBudget = useMemo(() => {
+    return categories.reduce((acc, c) => acc + (Number(c.budget_monthly) || 0), 0);
+  }, [categories]);
 
-  const totalSpentInBudget = useMemo(() => {
-    return categoryBudgets.reduce((sum, c) => sum + c.spent, 0);
-  }, [categoryBudgets]);
+  const openEditTx = (tx: Tx) => {
+    setEditingTx(tx);
+    setEditTxType(tx.type as any);
+    setEditTxAmount(fmtAmountInput(String(tx.amount)));
+    setEditTxFee(fmtAmountInput(String(tx.fee || 0)));
+    setEditTxDate(tx.date || toISODate(new Date(tx.created_at)));
+    setEditTxWalletId(tx.wallet_id || "");
+    setEditTxToWalletId(tx.to_wallet_id || "");
+    setEditTxCategoryId(tx.category_id || "");
+    setEditTxNote(tx.note || "");
+  };
 
-  // Tambah Dompet Baru
-  async function handleAddWallet(e: React.FormEvent) {
-    e.preventDefault();
-    if (!wName.trim()) return;
-    setBusy(true);
+  const handleDeleteTx = async (txId: string) => {
+    if (!confirm("Hapus transaksi ini? Saldo dompet terkait akan disesuaikan kembali.")) return;
+    setDeletingTx(true);
     try {
-      const { error } = await supabase.from("wallets").insert({
-        family_id: me.family_id,
-        name: wName.trim(),
-        kind: wKind,
-        color: wColor,
-        owner_member_id: wOwner || null,
-        label: wOwner ? `Dompet ${members.find((m) => m.id === wOwner)?.name ?? "anak"}` : "Rekening keluarga",
-        last4: wLast4.trim() || "",
-        sort: wallets.length,
-      });
+      const { error } = await supabase.from("transactions").delete().eq("id", txId).eq("family_id", me.family_id);
       if (error) throw error;
-      toast.success("Dompet baru berhasil ditambahkan!");
-      setWName("");
-      setWLast4("");
-      setWOwner("");
-      setShowAddWallet(false);
-      qc.invalidateQueries({ queryKey: ["keuangan"] });
-      qc.invalidateQueries({ queryKey: ["beranda"] });
-    } catch (err: any) {
-      toast.error(err.message || "Gagal menambahkan dompet.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDeleteWallet() {
-    if (!walletToDelete || deletingWallet) return;
-    setDeletingWallet(true);
-    try {
-      await deleteWallet(walletToDelete.id, me.family_id);
+      toast.success("Transaksi berhasil dihapus");
+      setEditingTx(null);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["keuangan"] }),
         qc.invalidateQueries({ queryKey: ["beranda"] }),
       ]);
-      setWalletToDelete(null);
-      toast.success("Dompet berhasil dihapus.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Gagal menghapus dompet. Coba lagi.");
-    } finally {
-      setDeletingWallet(false);
-    }
-  }
-
-  async function handleUpdateWalletColor(walletId: string, newColor: string) {
-    try {
-      const { error } = await supabase
-        .from("wallets")
-        .update({ color: newColor })
-        .eq("id", walletId);
-      if (error) throw error;
-      toast.success("Warna dompet berhasil diubah!");
-      setEditingWalletColorId(null);
-      void qc.invalidateQueries({ queryKey: ["keuangan"] });
-      void qc.invalidateQueries({ queryKey: ["beranda"] });
     } catch (err: any) {
-      toast.error(err.message || "Gagal mengubah warna dompet.");
-    }
-  }
-
-  // Simpan Perubahan Kategori & Budget
-  async function handleSaveBudget(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editCatId || !editCatName.trim()) return;
-    setBusy(true);
-    try {
-      const val = parseAmount(editBudgetAmount);
-      const { error } = await supabase
-        .from("categories")
-        .update({ 
-          name: editCatName.trim(),
-          budget: val 
-        })
-        .eq("id", editCatId);
-      if (error) throw error;
-      toast.success("Kategori berhasil diperbarui!");
-      setEditCatId(null);
-      setEditCatName("");
-      setEditBudgetAmount("");
-      qc.invalidateQueries({ queryKey: ["keuangan"] });
-      qc.invalidateQueries({ queryKey: ["beranda"] });
-    } catch (err: any) {
-      toast.error(err.message || "Gagal memperbarui kategori.");
+      toast.error(err.message || "Gagal menghapus transaksi");
     } finally {
-      setBusy(false);
+      setDeletingTx(false);
     }
-  }
+  };
 
-  // Membuka formulir edit transaksi
-  function openEditTransaction(t: Tx) {
-    setEditingTx(t);
-    setEditTxType(t.type as "income" | "expense" | "transfer");
-    setEditTxAmount(fmtAmountInput(String(t.amount)));
-    setEditTxDate(t.date.slice(0, 10));
-    setEditTxWalletId(t.wallet_id);
-    setEditTxToWalletId(t.to_wallet_id ?? "");
-    setEditTxFee(fmtAmountInput(String(t.fee || 0)));
-    setEditTxCategoryId(t.category_id ?? "");
-    setEditTxNote(t.note ?? "");
-  }
-
-  // Menyimpan perubahan transaksi
-  async function handleSaveTransaction(e: React.FormEvent) {
+  const handleSaveTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!editingTx || savingTx) return;
+    if (!editingTx) return;
 
     const amount = parseAmount(editTxAmount);
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-      toast.error("Nominal transaksi harus lebih dari 0.");
-      return;
-    }
-
-    if (!editTxDate || !editTxWalletId) {
-      toast.error("Tanggal dan dompet wajib diisi.");
+    if (!amount || amount <= 0) {
+      toast.error("Nominal transaksi harus lebih dari 0");
       return;
     }
 
     if (editTxType === "transfer") {
-      if (!editTxToWalletId) {
-        toast.error("Dompet tujuan wajib dipilih.");
+      if (!editTxWalletId || !editTxToWalletId) {
+        toast.error("Pilih dompet asal dan dompet tujuan");
         return;
       }
       if (editTxWalletId === editTxToWalletId) {
-        toast.error("Dompet asal dan tujuan harus berbeda.");
+        toast.error("Dompet asal dan tujuan tidak boleh sama");
+        return;
+      }
+    } else {
+      if (!editTxWalletId) {
+        toast.error("Pilih dompet untuk transaksi ini");
         return;
       }
     }
@@ -345,363 +329,452 @@ function KeuanganPage() {
         qc.invalidateQueries({ queryKey: ["beranda"] }),
       ]);
 
+      toast.success("Transaksi berhasil diperbarui");
       setEditingTx(null);
-      toast.success("Transaksi berhasil diperbarui!");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal memperbarui transaksi.");
+    } catch (err: any) {
+      toast.error(err.message || "Gagal memperbarui transaksi");
     } finally {
       setSavingTx(false);
     }
-  }
+  };
 
-  // Menghapus transaksi
-  async function handleDeleteTransaction() {
-    if (!deletingTx || deletingTxBusy) return;
+  const handleAddWallet = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!wName.trim()) return;
 
-    setDeletingTxBusy(true);
-
+    setBusy(true);
     try {
-      const { data: deleted, error } = await supabase
-        .from("transactions")
-        .delete()
-        .eq("id", deletingTx.id)
-        .eq("family_id", me.family_id)
-        .select("id")
-        .maybeSingle();
+      const { error } = await supabase.from("wallets").insert({
+        family_id: me.family_id,
+        name: wName.trim(),
+        kind: wKind,
+        color: wColor,
+        owner_member_id: wOwner || me.id,
+        last4: wLast4.trim() || null,
+        is_active: true,
+      });
 
       if (error) throw error;
-      if (!deleted) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk dihapus.");
 
+      toast.success("Dompet baru berhasil ditambahkan!");
+      setWName("");
+      setWLast4("");
+      setShowAddWallet(false);
+      await qc.invalidateQueries({ queryKey: ["keuangan"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal menambahkan dompet");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUpdateWalletColor = async (walletId: string, nextColor: string) => {
+    try {
+      const { error } = await supabase
+        .from("wallets")
+        .update({ color: nextColor })
+        .eq("id", walletId)
+        .eq("family_id", me.family_id);
+
+      if (error) throw error;
+      toast.success("Warna dompet berhasil diubah");
+      setEditingWalletColorId(null);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["keuangan"] }),
         qc.invalidateQueries({ queryKey: ["beranda"] }),
       ]);
-
-      setDeletingTx(null);
-      toast.success("Transaksi berhasil dihapus!");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menghapus transaksi.");
-    } finally {
-      setDeletingTxBusy(false);
+    } catch (err: any) {
+      toast.error(err.message || "Gagal mengubah warna dompet");
     }
-  }
+  };
+
+  const handleSaveBudget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editCatId) return;
+
+    const amount = parseAmount(editBudgetAmount);
+    setBusy(true);
+    try {
+      const { error } = await supabase
+        .from("categories")
+        .update({
+          name: editCatName.trim(),
+          budget_monthly: amount,
+        })
+        .eq("id", editCatId)
+        .eq("family_id", me.family_id);
+
+      if (error) throw error;
+
+      toast.success("Anggaran kategori berhasil disimpan");
+      setEditCatId(null);
+      await qc.invalidateQueries({ queryKey: ["keuangan"] });
+    } catch (err: any) {
+      toast.error(err.message || "Gagal menyimpan anggaran");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmDeleteWallet = async () => {
+    if (!walletToDelete) return;
+    setDeletingWallet(true);
+    try {
+      const result = await deleteWallet({ walletId: walletToDelete.id, familyId: me.family_id });
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      toast.success(result.message);
+      setWalletToDelete(null);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["keuangan"] }),
+        qc.invalidateQueries({ queryKey: ["beranda"] }),
+      ]);
+    } catch (err: any) {
+      toast.error(err?.message || "Gagal menghapus dompet");
+    } finally {
+      setDeletingWallet(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen mx-auto max-w-[440px]">
-      <Screen className="space-y-6 pt-2">
-        {/* Kartu Utama: Kekayaan Keluarga */}
-        <Card className="bg-surface border border-line shadow-float p-5 space-y-4">
-          <div>
-            <Eyebrow>KEKAYAAN KELUARGA</Eyebrow>
-            <div className="text-[32px] font-display font-semibold text-ink tracking-tight mt-0.5">
-              {rp(totalKas)}
+    <div className="space-y-4">
+      <Screen
+        title="Keuangan Keluarga"
+        subtitle={`Keluarga ${family.name}`}
+        action={
+          <div className="flex items-center gap-1.5">
+            <Btn
+              variant="secondary"
+              className="!h-9 !px-3 !text-xs !rounded-full"
+              onClick={() => setSheetMode("transfer")}
+            >
+              Transfer
+            </Btn>
+            <Btn
+              className="!h-9 !px-3 !text-xs !rounded-full !bg-terra !text-white shadow-xs"
+              onClick={() => setSheetMode("catat")}
+            >
+              + Catat
+            </Btn>
+          </div>
+        }
+      >
+        {/* Ringkasan Saldo & Arus Kas Bulan Ini */}
+        <Card className="p-4 bg-gradient-to-br from-surface to-sand/40 border-line shadow-xs">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="text-[11px] font-semibold text-muted uppercase tracking-wider">Total Saldo Terkumpul</div>
+              <div className="text-[26px] font-bold text-ink tracking-tight mt-0.5">{rp(totalAssets)}</div>
             </div>
-            <div className="flex items-center gap-1.5 text-[12px] text-sage font-medium mt-1">
-              <span>▲ {rp(incomeMonth - expenseMonth)}</span>
-              <span className="text-muted">bulan ini</span>
+            <div className="text-right">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-sand/80 text-muted">
+                Bulan Ini
+              </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-3 border-t border-line/70">
-            <div>
-              <div className="text-[10px] text-muted font-medium tracking-wide">UANG BEBAS</div>
-              <div className="text-[13px] font-semibold text-ink mt-0.5">{rpShort(totalKas)}</div>
+          <div className="grid grid-cols-2 gap-2.5 mt-4 pt-3.5 border-t border-line/60">
+            <div className="p-2.5 bg-sage/10 rounded-xl border border-sage/20">
+              <div className="text-[10px] font-medium text-sage">Pemasukan</div>
+              <div className="text-[15px] font-bold text-sage mt-0.5">+{rpShort(monthlyTotals.income)}</div>
             </div>
-            <div>
-              <div className="text-[10px] text-muted font-medium tracking-wide">HUTANG</div>
-              <div className="text-[13px] font-semibold text-terra mt-0.5">
-                {sisaUtang > 0 ? `−${rpShort(sisaUtang)}` : "Rp0"}
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] text-muted font-medium tracking-wide">BERSIH</div>
-              <div className="text-[13px] font-semibold text-ink mt-0.5">{rpShort(kekayaanBersih)}</div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-line/70">
-            <div className="bg-sand/30 rounded-2xl p-2.5">
-              <span className="text-[11px] text-muted block">Pemasukan bulan ini</span>
-              <span className="text-[14px] font-semibold text-sage">+{rpShort(incomeMonth)}</span>
-            </div>
-            <div className="bg-sand/30 rounded-2xl p-2.5">
-              <span className="text-[11px] text-muted block">Pengeluaran bulan ini</span>
-              <span className="text-[14px] font-semibold text-ink">−{rpShort(expenseMonth)}</span>
+            <div className="p-2.5 bg-terra/10 rounded-xl border border-terra/20">
+              <div className="text-[10px] font-medium text-terra">Pengeluaran</div>
+              <div className="text-[15px] font-bold text-terra mt-0.5">-{rpShort(monthlyTotals.expense)}</div>
             </div>
           </div>
         </Card>
 
-        {/* Menu Keuangan (5 Grid Akses Cepat Lengkap) */}
-        <div>
-          <SectionTitle>Menu Keuangan</SectionTitle>
-          <div className="grid grid-cols-5 gap-2">
-            <button
-              onClick={() => {
-                setSheetMode("catat");
-              }}
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
-            >
-              <span className="w-8 h-8 rounded-full bg-terra/10 text-terra flex items-center justify-center">
-                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              </span>
-              <span className="text-[11px] font-medium text-ink">Catat</span>
-            </button>
+        {/* Ringkasan Utang / Piutang Keluarga */}
+        {(debtSummary.totalOwedToUs > 0 || debtSummary.totalWeOwe > 0) && (
+          <Link to="/utang" className="block active:scale-[0.99] transition-transform">
+            <Card className="p-3.5 bg-surface border-line hover:border-terra/40 transition-colors flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-sand flex items-center justify-center text-[13px]">
+                  🤝
+                </div>
+                <div>
+                  <div className="text-[12px] font-semibold text-ink">Utang & Piutang Keluarga</div>
+                  <div className="text-[11px] text-muted flex items-center gap-2 mt-0.5">
+                    {debtSummary.totalWeOwe > 0 && (
+                      <span className="text-terra font-medium">Harus dibayar: {rpShort(debtSummary.totalWeOwe)}</span>
+                    )}
+                    {debtSummary.totalWeOwe > 0 && debtSummary.totalOwedToUs > 0 && <span>•</span>}
+                    {debtSummary.totalOwedToUs > 0 && (
+                      <span className="text-sage font-medium">Akan diterima: {rpShort(debtSummary.totalOwedToUs)}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <span className="text-[12px] text-muted font-medium">Lihat ›</span>
+            </Card>
+          </Link>
+        )}
 
-            <button
-              onClick={() => {
-                setSheetMode("transfer");
-              }}
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
-            >
-              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
-                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <path d="M7 10h14l-4-4M17 14H3l4 4" />
-                </svg>
-              </span>
-              <span className="text-[11px] font-medium text-ink">Transfer</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setPeriod("all");
-                setHistoryPage(0);
-                setSheetMode("transaksi");
-              }}
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
-            >
-              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
-                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <rect x="4" y="4" width="16" height="16" rx="2.5" />
-                  <path d="M8 9h8M8 13h6M8 17h4" />
-                </svg>
-              </span>
-              <span className="text-[11px] font-medium text-ink">Transaksi</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setWalletToDelete(null);
-                setShowAddWallet(false);
-                setSheetMode("dompet");
-              }}
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
-            >
-              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
-                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z" />
-                  <path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2Z" />
-                  <circle cx="16" cy="14" r="1.5" />
-                </svg>
-              </span>
-              <span className="text-[11px] font-medium text-ink">Dompet</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setEditCatId(null);
-                setSheetMode("budget");
-              }}
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
-            >
-              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
-                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                </svg>
-              </span>
-              <span className="text-[11px] font-medium text-ink">Anggaran</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Carousel Dompet Real-time */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
+        {/* Daftar Dompet & Rekening (Carousel Horizontal) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-0.5">
             <SectionTitle>Dompet & Rekening</SectionTitle>
             <button
-              onClick={() => {
-                setWalletToDelete(null);
-                setShowAddWallet(false);
-                setSheetMode("dompet");
-              }}
+              type="button"
+              onClick={() => setSheetMode("dompet")}
               className="text-[12px] font-medium text-terra hover:underline"
             >
               Kelola
             </button>
           </div>
+
           <WalletCarousel
-            wallets={walletBalances}
+            wallets={wallets}
+            walletBalances={walletBalances}
+            members={members}
+            onManage={() => setSheetMode("dompet")}
           />
         </div>
 
-        {/* Peringatan Kategori Melebihi Anggaran */}
-        {overBudgetCategories.length > 0 && (
-          <div className="space-y-2">
-            <SectionTitle>Peringatan Anggaran</SectionTitle>
-            <div className="space-y-2">
-              {overBudgetCategories.map((cat) => (
-                <div
-                  key={cat.id}
-                  className="p-3 bg-terra/10 border border-terra/20 rounded-2xl flex items-center justify-between"
-                >
-                  <div className="space-y-0.5">
-                    <span className="text-[13px] font-semibold text-ink flex items-center gap-1.5">
-                      <span>⚠️</span> {cat.name}
-                    </span>
-                    <span className="text-[11px] text-terra block">
-                      Lewat {rp(cat.spent - cat.budget)} dari limit {rp(cat.budget)}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setEditCatId(cat.id);
-                      setEditCatName(cat.name);
-                      setEditBudgetAmount(fmtAmountInput(String(cat.budget)));
-                      setSheetMode("budget");
-                    }}
-                    className="px-2.5 py-1 bg-surface border border-terra/30 text-terra text-[11px] font-medium rounded-xl active:scale-95 transition-transform"
-                  >
-                    Sesuaikan
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Tagihan & Pengingat Cicilan Mendatang */}
+        {/* Progress Anggaran Bulan Ini */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between mb-1">
-            <SectionTitle>Tagihan & Utang Berjalan</SectionTitle>
-            <Link to="/utang" className="text-[12px] font-medium text-terra hover:underline">
-              Buka Manajemen Utang →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Card className="p-3 bg-surface border border-line">
-              <span className="text-[11px] text-muted block">Total Utang & Cicilan</span>
-              <span className="text-[14px] font-semibold text-terra mt-0.5 block">{rp(sisaUtang)}</span>
-              <span className="text-[10px] text-muted mt-1 block">
-                {activeCicilan.length} cicilan aktif
-              </span>
-            </Card>
-
-            <Card className="p-3 bg-surface border border-line">
-              <span className="text-[11px] text-muted block">Jatuh Tempo Terdekat</span>
-              <span className="text-[14px] font-semibold text-ink mt-0.5 block">
-                {upcomingBills[0] ? rp(Number(upcomingBills[0].amount)) : "Tidak ada"}
-              </span>
-              <span className="text-[10px] text-muted mt-1 block">
-                {upcomingBills[0]?.due_date ? shortDate(parseDate(upcomingBills[0].due_date)) : "Semua tagihan aman"}
-              </span>
-            </Card>
-          </div>
-        </div>
-
-        {/* Riwayat Transaksi Terakhir dengan Efek Spotlight */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <SectionTitle>Transaksi Terakhir</SectionTitle>
+          <div className="flex items-center justify-between px-0.5">
+            <SectionTitle>Batas Anggaran Bulan Ini</SectionTitle>
             <button
-              onClick={() => {
-                setPeriod("all");
-                setHistoryPage(0);
-                setSheetMode("transaksi");
-              }}
+              type="button"
+              onClick={() => setSheetMode("budget")}
               className="text-[12px] font-medium text-terra hover:underline"
             >
-              Lihat Semua
+              Ubah Limit
             </button>
           </div>
 
-          <Card className="p-0 overflow-hidden bg-surface border border-line">
-            {transactions.slice(0, 5).map((t, idx) => {
-              const w = wallets.find((item) => item.id === t.wallet_id);
-              const cat = categories.find((c) => c.id === t.category_id);
-              const isIncome = t.type === "income";
-              const isTransfer = t.type === "transfer";
-              return (
-                <div
-                  key={t.id}
-                  className={`px-3.5 py-2.5 flex items-center justify-between ${
-                    isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"
-                  } ${idx !== 0 ? "border-t border-line/60" : ""}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[14px] ${
-                        isIncome
-                          ? "bg-sage/15 text-sage"
-                          : isTransfer
-                          ? "bg-sand/70 text-ink"
-                          : "bg-terra/15 text-terra"
-                      }`}
-                    >
-                      {isIncome ? "↓" : isTransfer ? "⇄" : "↑"}
-                    </span>
-                    <div>
-                      <div className="text-[13px] font-semibold text-ink line-clamp-1">
-                        {t.note || cat?.name || (isTransfer ? "Transfer Saldo" : "Transaksi")}
-                      </div>
-                      <div className="text-[11px] text-muted flex items-center gap-1.5">
-                        <span>{shortDate(parseDate(t.date))}</span>
-                        <span>•</span>
-                        <span>{w?.name || "Dompet"}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <span
-                    className={`text-[13px] font-semibold ${
-                      isIncome ? "text-sage" : isTransfer ? "text-ink" : "text-ink"
-                    }`}
-                  >
-                    {isIncome ? `+${rp(t.amount)}` : `−${rp(t.amount)}`}
-                  </span>
+          <Card className="p-4 space-y-3 bg-surface border-line">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-[12px] text-muted font-medium">Terpakai dari Total Batas</span>
+                <div className="text-[16px] font-bold text-ink mt-0.5">
+                  {rp(monthlyTotals.expense)} <span className="text-[12px] font-normal text-muted">/ {rp(totalBudget)}</span>
                 </div>
-              );
-            })}
-            {transactions.length === 0 && (
-              <div className="p-5 text-center text-muted text-[13px]">
-                Belum ada transaksi yang dicatat.
               </div>
-            )}
+              <div className="text-right">
+                <span className={`text-[12px] font-bold ${monthlyTotals.expense > totalBudget && totalBudget > 0 ? "text-destructive" : "text-ink"}`}>
+                  {totalBudget > 0 ? Math.round((monthlyTotals.expense / totalBudget) * 100) : 0}%
+                </span>
+              </div>
+            </div>
+
+            <ProgressBar
+              value={monthlyTotals.expense}
+              max={totalBudget || 1}
+              color={monthlyTotals.expense > totalBudget && totalBudget > 0 ? "terra" : "sage"}
+            />
+
+            <div className="pt-2 border-t border-line/60 grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <span className="text-muted">Sisa Kuota:</span>{" "}
+                <span className="font-semibold text-ink">
+                  {totalBudget > monthlyTotals.expense ? rp(totalBudget - monthlyTotals.expense) : "Habis"}
+                </span>
+              </div>
+              <div className="text-right">
+                <span className="text-muted">Kategori Terisi:</span>{" "}
+                <span className="font-semibold text-ink">
+                  {categories.filter((c) => Number(c.budget_monthly) > 0).length} dari {categories.length}
+                </span>
+              </div>
+            </div>
           </Card>
         </div>
 
-        {/* Analisis Arus Kas Bulanan */}
-        {monthlyChart.months.length > 0 && (
+        {/* Riwayat Transaksi Terakhir */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-0.5">
+            <SectionTitle>Riwayat Transaksi</SectionTitle>
+            <button
+              type="button"
+              onClick={() => setSheetMode("transaksi")}
+              className="text-[12px] font-medium text-terra hover:underline"
+            >
+              Lihat Semua ({transactions.length})
+            </button>
+          </div>
+
+          {transactions.length === 0 ? (
+            <Card className="p-8 text-center bg-surface border-dashed border-line">
+              <div className="w-10 h-10 rounded-full bg-sand mx-auto flex items-center justify-center text-[18px]">
+                📝
+              </div>
+              <p className="text-[13px] font-semibold text-ink mt-2">Belum Ada Transaksi</p>
+              <p className="text-[11px] text-muted mt-0.5 max-w-[220px] mx-auto">
+                Catat pengeluaran harian atau pemasukan keluarga agar arus kas tercatat rapi.
+              </p>
+              <Btn
+                className="mt-3.5 !h-8 !px-4 !text-xs !rounded-full !bg-terra !text-white shadow-xs"
+                onClick={() => setSheetMode("catat")}
+              >
+                + Catat Sekarang
+              </Btn>
+            </Card>
+          ) : (
+            <Card className="divide-y divide-line/60 bg-surface border-line overflow-hidden">
+              {transactions.slice(0, 5).map((tx) => {
+                const w = wallets.find((item) => item.id === tx.wallet_id);
+                const toW = tx.to_wallet_id ? wallets.find((item) => item.id === tx.to_wallet_id) : null;
+                const cat = categories.find((item) => item.id === tx.category_id);
+                const member = members.find((item) => item.id === tx.member_id);
+
+                const isExp = tx.type === "expense";
+                const isInc = tx.type === "income";
+                const isTrf = tx.type === "transfer";
+
+                return (
+                  <TransactionSpotlight
+                    key={tx.id}
+                    className="p-3 flex items-center justify-between transition-colors text-left"
+                    label={tx.note || cat?.name || (isTrf ? "Transfer" : "Transaksi")}
+                    onEdit={() => openEditTx(tx)}
+                    onDelete={() => handleDeleteTx(tx.id)}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-9 h-9 rounded-full flex items-center justify-center text-[14px] shrink-0 ${
+                          isExp ? "bg-terra/10 text-terra" : isInc ? "bg-sage/15 text-sage" : "bg-sand text-ink"
+                        }`}
+                      >
+                        {isExp ? "↗" : isInc ? "↙" : "⇄"}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-ink truncate">
+                          {isTrf ? (
+                            <span>Transfer: {w?.name} → {toW?.name || "Dompet Lain"}</span>
+                          ) : (
+                            tx.note || cat?.name || "Tanpa Keterangan"
+                          )}
+                        </div>
+                        <div className="text-[11px] text-muted flex items-center gap-1.5 mt-0.5 truncate">
+                          <span>{shortDate(tx.date || tx.created_at)}</span>
+                          <span>•</span>
+                          <span className="truncate">{w?.name}</span>
+                          {cat && !isTrf && (
+                            <>
+                              <span>•</span>
+                              <span className="truncate">{cat.name}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0 pl-2">
+                      <div
+                        className={`text-[13px] font-bold ${
+                          isExp ? "text-terra" : isInc ? "text-sage" : "text-ink"
+                        }`}
+                      >
+                        {isExp ? `-${rp(tx.amount)}` : isInc ? `+${rp(tx.amount)}` : rp(tx.amount)}
+                      </div>
+                      {member && (
+                        <div className="text-[10px] text-muted truncate max-w-[80px]">
+                          {member.name}
+                        </div>
+                      )}
+                    </div>
+                  </TransactionSpotlight>
+                );
+              })}
+
+              {transactions.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setSheetMode("transaksi")}
+                  className="w-full py-2.5 text-center text-[12px] font-medium text-muted hover:text-ink transition-colors block"
+                >
+                  Tampilkan Transaksi Lainnya ({transactions.length - 5}) ›
+                </button>
+              )}
+            </Card>
+          )}
+        </div>
+
+        {/* Pembagian Kategori Pengeluaran Bulan Ini */}
+        {Object.keys(categorySpending).length > 0 && (
           <div className="space-y-2">
-            <SectionTitle>Arus Kas Bulanan</SectionTitle>
-            <Card className="p-4 bg-surface border border-line space-y-4">
-              <div className="space-y-3">
-                {monthlyChart.months.slice(-4).map((m) => {
-                  const maxVal = Math.max(
-                    monthlyChart.maxVal,
-                    1
-                  );
-                  const incPct = Math.min(100, Math.round((m.inc / maxVal) * 100));
-                  const expPct = Math.min(100, Math.round((m.exp / maxVal) * 100));
+            <SectionTitle>Rincian Pengeluaran per Kategori</SectionTitle>
+            <Card className="p-4 bg-surface border-line space-y-3">
+              <div className="space-y-2.5">
+                {Object.entries(categorySpending)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([catId, spent]) => {
+                    const cat = categories.find((c) => c.id === catId);
+                    const bLimit = Number(cat?.budget_monthly) || 0;
+                    const pctOfLimit = bLimit > 0 ? Math.round((spent / bLimit) * 100) : null;
+
+                    return (
+                      <div key={catId} className="space-y-1">
+                        <div className="flex items-center justify-between text-[12px]">
+                          <span className="font-medium text-ink truncate pr-2">{cat?.name || "Lainnya"}</span>
+                          <span className="font-semibold text-ink shrink-0">
+                            {rp(spent)}{" "}
+                            {bLimit > 0 && (
+                              <span className="text-[10px] font-normal text-muted">/ {rpShort(bLimit)}</span>
+                            )}
+                          </span>
+                        </div>
+                        {bLimit > 0 && (
+                          <ProgressBar
+                            value={spent}
+                            max={bLimit}
+                            color={spent > bLimit ? "terra" : "sage"}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {/* Visualisasi Arus Kas 6 Bulan Terakhir */}
+        {transactions.length > 0 && (
+          <div className="space-y-2 pb-2">
+            <SectionTitle>Tren Arus Kas 6 Bulan</SectionTitle>
+            <Card className="p-4 bg-surface border-line space-y-3">
+              <div className="grid grid-cols-6 gap-2 items-end h-28 pt-2 px-1">
+                {Array.from({ length: 6 }).map((_, i) => {
+                  const d = new Date();
+                  d.setMonth(d.getMonth() - (5 - i));
+                  const mPrefix = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                  const label = d.toLocaleDateString("id-ID", { month: "short" });
+
+                  let mInc = 0;
+                  let mExp = 0;
+                  transactions.forEach((tx) => {
+                    const txDate = tx.date || toISODate(new Date(tx.created_at));
+                    if (txDate.startsWith(mPrefix)) {
+                      if (tx.type === "income") mInc += Number(tx.amount || 0);
+                      else if (tx.type === "expense") mExp += Number(tx.amount || 0);
+                    }
+                  });
+
+                  const maxVal = Math.max(mInc, mExp, 1);
+                  const incH = Math.min(100, Math.round((mInc / maxVal) * 80));
+                  const expH = Math.min(100, Math.round((mExp / maxVal) * 80));
 
                   return (
-                    <div key={m.key} className="space-y-1">
-                      <div className="flex justify-between text-[11px]">
-                        <span className="font-semibold text-ink">{m.label}</span>
-                        <span className="text-muted">
-                          Bersih:{" "}
-                          <strong className={(m.inc - m.exp) >= 0 ? "text-sage" : "text-terra"}>
-                            {(m.inc - m.exp) >= 0 ? `+${rpShort((m.inc - m.exp))}` : `−${rpShort(Math.abs((m.inc - m.exp)))}`}
-                          </strong>
-                        </span>
+                    <div key={mPrefix} className="flex flex-col items-center h-full justify-end gap-1">
+                      <div className="flex items-end gap-1 w-full justify-center h-20">
+                        <div
+                          className="w-2 bg-sage/80 rounded-t-sm transition-all"
+                          style={{ height: `${Math.max(incH, 4)}%` }}
+                          title={`Masuk: ${rp(mInc)}`}
+                        />
+                        <div
+                          className="w-2 bg-terra/80 rounded-t-sm transition-all"
+                          style={{ height: `${Math.max(expH, 4)}%` }}
+                          title={`Keluar: ${rp(mExp)}`}
+                        />
                       </div>
-                      <div className="grid grid-cols-2 gap-1.5 h-2">
-                        <div className="bg-sand/40 rounded-full overflow-hidden flex justify-end">
-                          <div className="bg-sage h-full rounded-full" style={{ width: `${incPct}%` }} />
-                        </div>
-                        <div className="bg-sand/40 rounded-full overflow-hidden">
-                          <div className="bg-terra h-full rounded-full" style={{ width: `${expPct}%` }} />
-                        </div>
-                      </div>
+                      <span className="text-[10px] text-muted font-medium">{label}</span>
                     </div>
                   );
                 })}
@@ -719,23 +792,26 @@ function KeuanganPage() {
           </div>
         )}
       </Screen>
-
       {/* Sheet Catat Transaksi */}
-      {sheetMode === "catat" && <CatatSheet
-        onClose={() => setSheetMode("none")}
-        wallets={wallets}
-        categories={categories}
-        me={me}
-        walletBalances={walletBalances}
-      />}
+      {sheetMode === "catat" && (
+        <CatatSheet
+          onClose={() => setSheetMode("none")}
+          wallets={wallets}
+          categories={categories}
+          me={me}
+          walletBalances={walletBalances}
+        />
+      )}
 
       {/* Sheet Transfer Antar Dompet */}
-      {sheetMode === "transfer" && <TransferSheet
-        onClose={() => setSheetMode("none")}
-        wallets={wallets}
-        me={me}
-        walletBalances={walletBalances}
-      />}
+      {sheetMode === "transfer" && (
+        <TransferSheet
+          onClose={() => setSheetMode("none")}
+          wallets={wallets}
+          me={me}
+          walletBalances={walletBalances}
+        />
+      )}
 
       {/* Sheet Riwayat Lengkap Transaksi */}
       {sheetMode === "transaksi" && (
@@ -745,37 +821,36 @@ function KeuanganPage() {
           title="Riwayat Transaksi"
           className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
-          {/* Cukup bungkus keduanya dengan div ini agar sejajar kiri-kanan */}
-
           <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-2 py-1">
-            <TransactionFilters
-              wallets={wallets}
-              walletId={filterWalletId}
-              setWalletId={(v) => { setFilterWalletId(v); setHistoryPage(0); }}
-              type={filterTxType}
-              setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
-              category={filterCategory}
-              setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }}
-              categories={categories}
-              start={startDate}
-              end={endDate}
-              setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
-              setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
-            />
-            
-            <TransactionExport
-              key={JSON.stringify(historyFilters)}
-              filters={historyFilters}
-              wallets={wallets}
-              categories={categories}
-              period={`${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}${range.startDate ? ` · ${range.startDate} – ${range.endDate}` : ""} · ${filterTxType === "all" ? "Semua Tipe" : filterTxType === "income" ? "Pemasukan" : filterTxType === "expense" ? "Pengeluaran" : "Transfer"} · ${categories.find((c) => c.id === filterCategory)?.name ?? "Semua Kategori"}${historySearch ? ` · Cari: ${historySearch}` : ""}`}
-              disabled={invalidRange || searchTx !== historySearch}
-            />
-          </div>
+            <div className="flex items-center justify-between gap-2 py-1 shrink-0">
+              <TransactionFilters
+                wallets={wallets}
+                walletId={filterWalletId}
+                setWalletId={(v) => { setFilterWalletId(v); setHistoryPage(0); }}
+                type={filterTxType}
+                setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
+                category={filterCategory}
+                setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }}
+                categories={categories}
+                start={startDate}
+                end={endDate}
+                setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
+                setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
+              />
+              
+              <TransactionExport
+                key={JSON.stringify(historyFilters)}
+                filters={historyFilters}
+                wallets={wallets}
+                categories={categories}
+                period={`${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}${range.startDate ? ` · ${range.startDate} – ${range.endDate}` : ""} · ${filterTxType === "all" ? "Semua Tipe" : filterTxType === "income" ? "Pemasukan" : filterTxType === "expense" ? "Pengeluaran" : "Transfer"} · ${categories.find((c) => c.id === filterCategory)?.name ?? "Semua Kategori"}${historySearch ? ` · Cari: ${historySearch}` : ""}`}
+                disabled={invalidRange || searchTx !== historySearch}
+              />
+            </div>
 
-            {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
+            {invalidRange && <p role="alert" className="text-xs text-terra py-1 shrink-0">Pilih tanggal awal dan akhir yang valid.</p>}
+            
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1 pb-4">
               {groupTransactionsByDate(filteredTransactions).map(([day, items]) => (
                 <div key={day} className="rounded-2xl border border-line bg-surface overflow-hidden">
                   <div className="px-3 py-2 text-[12px] font-semibold text-muted bg-sand/50 border-b border-line/60">
@@ -852,9 +927,9 @@ function KeuanganPage() {
                 </div>
               ))}
 
-              {history.isFetching && <p className="text-muted text-sm" role="status">Memuat transaksi…</p>}
+              {history.isFetching && <p className="text-muted text-sm py-2" role="status">Memuat transaksi…</p>}
               {history.isError && (
-                <div role="alert" className="text-terra text-sm">
+                <div role="alert" className="text-terra text-sm py-2">
                   Riwayat belum tersedia. <Btn variant="ghost" onClick={() => history.refetch()}>Coba lagi</Btn>
                 </div>
               )}
@@ -865,7 +940,7 @@ function KeuanganPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/60 shrink-0">
               <Btn variant="secondary" aria-label="Halaman transaksi sebelumnya" disabled={historyPage === 0 || history.isFetching} onClick={() => setHistoryPage((p) => p - 1)}>‹</Btn>
               <span className="text-muted text-[12px]">Halaman {historyPage + 1}</span>
               <Btn variant="secondary" aria-label="Halaman transaksi berikutnya" disabled={!history.data?.hasNext || history.isFetching} onClick={() => setHistoryPage((p) => p + 1)}>›</Btn>
@@ -878,33 +953,43 @@ function KeuanganPage() {
       {editingTx && (
         <Sheet
           open={true}
-          onClose={() => { if (!savingTx) setEditingTx(null); }}
+          onClose={() => { if (!savingTx) { setEditingTx(null); setActiveKbField(null); } }}
           title="Edit Transaksi"
           className="!pb-4 [&_h2]:!text-[20px]"
         >
           <form
             onSubmit={handleSaveTransaction}
-            className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 [&>label]:min-w-0 [&_label]:space-y-1 [&_label>span]:text-[12px] [&_input]:h-10 [&_input]:rounded-lg [&_input]:px-3 [&_input]:text-base [&_select]:h-10 [&_select]:rounded-lg [&_select]:pl-3 [&_select]:pr-8 [&_select]:text-base [&_select]:truncate"
+            className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 pb-24 [&>label]:min-w-0 [&_label]:space-y-1 [&_label>span]:text-[12px] [&_input]:h-10 [&_input]:rounded-lg [&_input]:px-3 [&_input]:text-base [&_select]:h-10 [&_select]:rounded-lg [&_select]:pl-3 [&_select]:pr-8 [&_select]:text-base [&_select]:truncate"
           >
             {editTxType === "transfer" ? (
               <>
                 <Field label="Nominal Transfer (Rp)">
                   <TextInput
                     required
-                    type="text"
-                    inputMode="numeric"
+                    readOnly
+                    inputMode="none"
+                    data-kb-field="edit_amount"
                     placeholder="0"
                     value={editTxAmount}
-                    onChange={(e) => setEditTxAmount(fmtAmountInput(e.target.value))}
+                    onClick={() => setActiveKbField("edit_amount")}
+                    onChange={() => {}}
+                    className={`cursor-pointer transition-all ${
+                      activeKbField === "edit_amount" ? "ring-2 ring-terra border-terra bg-sand/30 shadow-md" : ""
+                    }`}
                   />
                 </Field>
                 <Field label="Biaya Admin (Rp)">
                   <TextInput
-                    type="text"
-                    inputMode="numeric"
+                    readOnly
+                    inputMode="none"
+                    data-kb-field="edit_fee"
                     placeholder="0"
                     value={editTxFee}
-                    onChange={(e) => setEditTxFee(fmtAmountInput(e.target.value))}
+                    onClick={() => setActiveKbField("edit_fee")}
+                    onChange={() => {}}
+                    className={`cursor-pointer transition-all ${
+                      activeKbField === "edit_fee" ? "ring-2 ring-terra border-terra bg-sand/30 shadow-md" : ""
+                    }`}
                   />
                 </Field>
                 <Field label="Dari Dompet">
@@ -946,11 +1031,16 @@ function KeuanganPage() {
                 <Field label="Nominal (Rp)">
                   <TextInput
                     required
-                    type="text"
-                    inputMode="numeric"
+                    readOnly
+                    inputMode="none"
+                    data-kb-field="edit_amount"
                     placeholder="0"
                     value={editTxAmount}
-                    onChange={(e) => setEditTxAmount(fmtAmountInput(e.target.value))}
+                    onClick={() => setActiveKbField("edit_amount")}
+                    onChange={() => {}}
+                    className={`cursor-pointer transition-all ${
+                      activeKbField === "edit_amount" ? "ring-2 ring-terra border-terra bg-sand/30 shadow-md" : ""
+                    }`}
                   />
                 </Field>
                 <Field label="Tanggal">
@@ -998,9 +1088,16 @@ function KeuanganPage() {
             <div className="col-span-2 min-w-0">
               <Field label="Keterangan">
                 <TextInput
+                  readOnly
+                  inputMode="none"
+                  data-kb-field="edit_note"
                   placeholder="Keterangan transaksi..."
                   value={editTxNote}
-                  onChange={(e) => setEditTxNote(e.target.value)}
+                  onClick={() => setActiveKbField("edit_note")}
+                  onChange={() => {}}
+                  className={`cursor-pointer transition-all ${
+                    activeKbField === "edit_note" ? "ring-2 ring-terra border-terra bg-sand/30 shadow-md" : ""
+                  }`}
                 />
               </Field>
             </div>
@@ -1010,7 +1107,7 @@ function KeuanganPage() {
                 type="button"
                 variant="ghost"
                 className="h-10 flex-1 rounded-lg px-3 text-[14px]"
-                onClick={() => setEditingTx(null)}
+                onClick={() => { setEditingTx(null); setActiveKbField(null); }}
               >
                 Batal
               </Btn>
@@ -1064,18 +1161,18 @@ function KeuanganPage() {
         </Sheet>
       )}
 
-                  {/* Sheet Kelola & Tambah Dompet */}
+      {/* Sheet Kelola & Tambah Dompet */}
       {sheetMode === "dompet" && (
         <Sheet
           open={true}
           onClose={() => {
             setSheetMode("none");
             setShowAddWallet(false);
+            setActiveKbField(null);
           }}
           title="Kelola Dompet & Rekening"
           className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
-          {/* Ubah div pembungkus utama menjadi flex col penuh */}
           <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 space-y-4">
             <div className="flex items-center justify-between shrink-0">
               <span className="text-[12px] text-muted font-medium">Daftar Dompet Keluarga</span>
@@ -1089,14 +1186,21 @@ function KeuanganPage() {
             </div>
 
             {showAddWallet && (
-              <form onSubmit={handleAddWallet} className="p-4 bg-sand/30 rounded-2xl border border-line space-y-3 shrink-0 overflow-y-auto max-h-[40vh]">
+              <form onSubmit={handleAddWallet} className="p-4 bg-sand/30 rounded-2xl border border-line space-y-3 shrink-0">
                 <div className="text-[13px] font-semibold text-ink">Tambah Dompet Baru</div>
                 <Field label="Nama Dompet / Bank">
                   <TextInput
+                    readOnly
+                    inputMode="none"
+                    data-kb-field="w_name"
                     placeholder="Contoh: BCA Utama, Gopay, Kas Tunai"
                     value={wName}
-                    onChange={(e) => setWName(e.target.value)}
+                    onClick={() => setActiveKbField("w_name")}
+                    onChange={() => {}}
                     required
+                    className={`cursor-pointer transition-all ${
+                      activeKbField === "w_name" ? "ring-2 ring-terra border-terra bg-sand/30 shadow-md" : ""
+                    }`}
                   />
                 </Field>
                 <div className="grid grid-cols-2 gap-2">
@@ -1112,10 +1216,17 @@ function KeuanganPage() {
                   </Field>
                   <Field label="4 Digit Terakhir (Opsional)">
                     <TextInput
+                      readOnly
+                      inputMode="none"
+                      data-kb-field="w_last4"
                       placeholder="Contoh: 8892"
                       value={wLast4}
-                      onChange={(e) => setWLast4(e.target.value)}
+                      onClick={() => setActiveKbField("w_last4")}
+                      onChange={() => {}}
                       maxLength={4}
+                      className={`cursor-pointer transition-all ${
+                        activeKbField === "w_last4" ? "ring-2 ring-terra border-terra bg-sand/30 shadow-md" : ""
+                      }`}
                     />
                   </Field>
                 </div>
@@ -1158,7 +1269,6 @@ function KeuanganPage() {
               </form>
             )}
 
-            {/* Ganti max-h-[50vh] menjadi flex-1 min-h-0 overflow-y-auto */}
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1 pb-4">
               {wallets.map((w) => {
                 const bal = walletBalances.find((b) => b.id === w.id)?.balance ?? 0;
@@ -1260,18 +1370,18 @@ function KeuanganPage() {
         </Sheet>
       )}
 
-            {/* Sheet Kelola Anggaran & Batas Kategori */}
+      {/* Sheet Kelola Anggaran & Batas Kategori */}
       {sheetMode === "budget" && (
         <Sheet
           open={true}
           onClose={() => {
             setSheetMode("none");
             setEditCatId(null);
+            setActiveKbField(null);
           }}
           title="Anggaran Kategori Bulanan"
           className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
-          {/* Ubah div pembungkus utama menjadi flex col penuh */}
           <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 space-y-4">
             <div className="bg-sand/30 p-3.5 rounded-2xl border border-line flex items-center justify-between shrink-0">
               <div>
@@ -1289,25 +1399,37 @@ function KeuanganPage() {
                 <div className="text-[13px] font-semibold text-ink">Ubah Batas Anggaran Kategori</div>
                 <Field label="Nama Kategori">
                   <TextInput
+                    readOnly
+                    inputMode="none"
+                    data-kb-field="b_name"
                     value={editCatName}
-                    onChange={(e) => setEditCatName(e.target.value)}
+                    onClick={() => setActiveKbField("b_name")}
+                    onChange={() => {}}
                     required
+                    className={`cursor-pointer transition-all ${
+                      activeKbField === "b_name" ? "ring-2 ring-terra border-terra bg-sand/30 shadow-md" : ""
+                    }`}
                   />
                 </Field>
                 <Field label="Limit Anggaran Bulanan (Rp)">
                   <TextInput
-                    type="text"
-                    inputMode="numeric"
+                    readOnly
+                    inputMode="none"
+                    data-kb-field="b_amount"
                     placeholder="Contoh: 1.500.000 (0 jika tanpa limit)"
                     value={editBudgetAmount}
-                    onChange={(e) => setEditBudgetAmount(fmtAmountInput(e.target.value))}
+                    onClick={() => setActiveKbField("b_amount")}
+                    onChange={() => {}}
+                    className={`cursor-pointer transition-all ${
+                      activeKbField === "b_amount" ? "ring-2 ring-terra border-terra bg-sand/30 shadow-md" : ""
+                    }`}
                   />
                 </Field>
                 <div className="flex gap-2 pt-2">
                   <Btn
                     type="button"
                     variant="ghost"
-                    onClick={() => setEditCatId(null)}
+                    onClick={() => { setEditCatId(null); setActiveKbField(null); }}
                     className="flex-1"
                   >
                     Batal
@@ -1324,7 +1446,6 @@ function KeuanganPage() {
               </div>
             )}
 
-            {/* Ganti max-h-[48vh] menjadi flex-1 min-h-0 overflow-y-auto */}
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2.5 pr-1 pb-4">
               {categoryBudgets.map((cat) => (
                 <div
@@ -1376,6 +1497,68 @@ function KeuanganPage() {
           </div>
         </Sheet>
       )}
+
+      {/* Kontroler Custom Keyboard */}
+      <CustomKeyboard
+        open={Boolean(activeKbField)}
+        mode={
+          activeKbField === "edit_amount" ||
+          activeKbField === "edit_fee" ||
+          activeKbField === "w_last4" ||
+          activeKbField === "b_amount"
+            ? "numeric"
+            : "text"
+        }
+        isCurrency={
+          activeKbField === "edit_amount" ||
+          activeKbField === "edit_fee" ||
+          activeKbField === "b_amount"
+        }
+        title={
+          activeKbField === "edit_amount"
+            ? "Nominal Transaksi"
+            : activeKbField === "edit_fee"
+            ? "Biaya Admin"
+            : activeKbField === "edit_note"
+            ? "Keterangan Transaksi"
+            : activeKbField === "w_name"
+            ? "Nama Dompet"
+            : activeKbField === "w_last4"
+            ? "4 Digit Terakhir"
+            : activeKbField === "b_name"
+            ? "Nama Kategori"
+            : activeKbField === "b_amount"
+            ? "Limit Anggaran"
+            : undefined
+        }
+        value={
+          activeKbField === "edit_amount"
+            ? editTxAmount
+            : activeKbField === "edit_fee"
+            ? editTxFee
+            : activeKbField === "edit_note"
+            ? editTxNote
+            : activeKbField === "w_name"
+            ? wName
+            : activeKbField === "w_last4"
+            ? wLast4
+            : activeKbField === "b_name"
+            ? editCatName
+            : activeKbField === "b_amount"
+            ? editBudgetAmount
+            : ""
+        }
+        onChange={(val) => {
+          if (activeKbField === "edit_amount") setEditTxAmount(val);
+          else if (activeKbField === "edit_fee") setEditTxFee(val);
+          else if (activeKbField === "edit_note") setEditTxNote(val);
+          else if (activeKbField === "w_name") setWName(val);
+          else if (activeKbField === "w_last4") setWLast4(val.slice(0, 4));
+          else if (activeKbField === "b_name") setEditCatName(val);
+          else if (activeKbField === "b_amount") setEditBudgetAmount(val);
+        }}
+        onClose={() => setActiveKbField(null)}
+      />
     </div>
   );
 }
