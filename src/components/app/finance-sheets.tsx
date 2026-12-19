@@ -47,6 +47,33 @@ function useOptimisticTx(successMsg: string, failMsg: string) {
 
 const amountOf = (s: string) => Number(s.replace(/\D/g, "") || 0);
 
+/** Helper styling spotlight untuk kolom aktif */
+const getSpotlightClass = (isActive: boolean) =>
+  `cursor-pointer transition-all duration-300 ${
+    isActive
+      ? "relative z-[89] ring-2 ring-terra bg-surface shadow-[0_0_30px_rgba(184,80,66,0.4)] scale-[1.02]"
+      : "bg-surface"
+  }`;
+
+/** Helper untuk menggulir kolom ke posisi aman di atas custom keyboard */
+function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefined) {
+  if (!targetEl) return;
+  setTimeout(() => {
+    const KEYBOARD_HEIGHT = 290;
+    const rect = targetEl.getBoundingClientRect();
+    const availableHeight = window.innerHeight - KEYBOARD_HEIGHT;
+    // Posisikan elemen sekitar 35-40% dari atas area bebas pandang
+    const targetY = Math.max(70, availableHeight * 0.38);
+    const scrollDiff = rect.top - targetY;
+
+    const scrollContainer = targetEl.closest<HTMLElement>(".overflow-y-auto") || window;
+    scrollContainer.scrollBy({
+      top: scrollDiff,
+      behavior: "smooth",
+    });
+  }, 160);
+}
+
 export function CatatSheet({ onClose, me, wallets, categories, walletBalances }: {
   onClose: () => void; me: Me; wallets: Wallet[]; categories: Category[]; walletBalances: WalletBalance[];
 }) {
@@ -96,11 +123,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
   ) => {
     setActiveField(fieldId);
     setKeyboardConfig({ open: true, mode, title, isCurrency, value: val, onChange });
-    if (targetEl) {
-      setTimeout(() => {
-        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 120);
-    }
+    scrollFieldAboveKeyboard(targetEl);
   };
 
   const closeKeyboard = () => {
@@ -218,7 +241,13 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
       title="Catat Transaksi"
       className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px] !pb-10 overscroll-contain"
     >
-      <form onSubmit={submit} className="space-y-4 pb-20">
+      <form
+        onSubmit={submit}
+        className="space-y-4 transition-[padding] duration-300"
+        style={{
+          paddingBottom: keyboardConfig.open ? "320px" : "80px",
+        }}
+      >
         <div className="flex rounded-full bg-sand/60 p-1">
           <button
             type="button"
@@ -268,11 +297,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                 e.currentTarget
               )
             }
-            className={`cursor-pointer transition-all duration-200 ${
-              activeField === "catat_amount"
-                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
-                : ""
-            }`}
+            className={getSpotlightClass(activeField === "catat_amount")}
           />
         </Field>
 
@@ -346,11 +371,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                     e.currentTarget
                   )
                 }
-                className={`cursor-pointer transition-all ${
-                  activeField === "catat_new_cat"
-                    ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
-                    : ""
-                }`}
+                className={getSpotlightClass(activeField === "catat_new_cat")}
               />
               <Btn
                 type="button"
@@ -379,11 +400,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                     e.currentTarget
                   )
                 }
-                className={`cursor-pointer transition-all ${
-                  activeField === "catat_edit_cat"
-                    ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
-                    : ""
-                }`}
+                className={getSpotlightClass(activeField === "catat_edit_cat")}
               />
               <Btn
                 type="button"
@@ -435,11 +452,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                 e.currentTarget
               )
             }
-            className={`cursor-pointer transition-all duration-200 ${
-              activeField === "catat_note"
-                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
-                : ""
-            }`}
+            className={getSpotlightClass(activeField === "catat_note")}
           />
         </Field>
 
@@ -506,11 +519,7 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
   ) => {
     setActiveField(fieldId);
     setKeyboardConfig({ open: true, mode, title, isCurrency });
-    if (targetEl) {
-      setTimeout(() => {
-        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 120);
-    }
+    scrollFieldAboveKeyboard(targetEl);
   };
 
   const closeKeyboard = () => {
@@ -550,7 +559,13 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
       title="Transfer Antar Dompet"
       className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px] !pb-10 overscroll-contain"
     >
-      <form onSubmit={submit} className="space-y-4 pb-20">
+      <form
+        onSubmit={submit}
+        className="space-y-4 transition-[padding] duration-300"
+        style={{
+          paddingBottom: keyboardConfig.open ? "320px" : "80px",
+        }}
+      >
         <Field label="Tanggal Transfer">
           <TextInput
             required
@@ -595,11 +610,7 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
                 e.currentTarget
               )
             }
-            className={`cursor-pointer transition-all duration-200 ${
-              activeField === "tr_amount"
-                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
-                : ""
-            }`}
+            className={getSpotlightClass(activeField === "tr_amount")}
           />
         </Field>
 
@@ -619,11 +630,7 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
                 e.currentTarget
               )
             }
-            className={`cursor-pointer transition-all duration-200 ${
-              activeField === "tr_fee"
-                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
-                : ""
-            }`}
+            className={getSpotlightClass(activeField === "tr_fee")}
           />
         </Field>
 
@@ -643,11 +650,7 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
                 e.currentTarget
               )
             }
-            className={`cursor-pointer transition-all duration-200 ${
-              activeField === "tr_note"
-                ? "ring-2 ring-terra bg-terra/5 shadow-md scale-[1.01]"
-                : ""
-            }`}
+            className={getSpotlightClass(activeField === "tr_note")}
           />
         </Field>
 
