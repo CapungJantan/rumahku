@@ -524,7 +524,8 @@ export function InactivityGuard() {
             Aplikasi Terkunci
           </h2>
           <p className="text-[12px] text-surface/70 mt-1.5 max-w-[280px] truncate">
-            {userEmail ? userEmail : "Sesi diamankan demi privasi data keluarga"}
+            {data.me.name}
+            
           </p>
 
           {/* AREA INTERAKSI: BUKA KUNCI DENGAN PIN / BIOMETRIK */}
