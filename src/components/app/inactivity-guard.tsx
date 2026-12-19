@@ -123,9 +123,22 @@ export function InactivityGuard() {
         "Pengguna";
 
       setUserName(displayName);
-      setIsPinActive(hasPinRegistered(data.user.id));
+      // Ambil status PIN dari cloud terlebih dahulu jika belum ada di lokal
+      const cloudPinHash = data.user.user_metadata?.["pin_hash"];
+      const localPinHash = localStorage.getItem(`rumahku_sec_pin_${data.user.id}`);
+
+      if (cloudPinHash && !localPinHash) {
+        // Otomatis sinkronkan ke perangkat ini
+        localStorage.setItem(`rumahku_sec_pin_${data.user.id}`, cloudPinHash);
+      }
+
+      const pinActive = Boolean(cloudPinHash) || hasPinRegistered(data.user.id);
+      setIsPinActive(pinActive);
+      
       setIsBioActive(hasBiometricRegistered(data.user.id));
     }
+
+      
     const bioAvail = await checkBiometricAvailability();
     setIsBioSupported(bioAvail);
   };
