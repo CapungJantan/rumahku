@@ -24,6 +24,10 @@ export async function hashPin(pin: string, userId: string): Promise<string> {
 const PIN_STORAGE_KEY = "rumahku_sec_pin_";
 const BIO_STORAGE_KEY = "rumahku_sec_bio_";
 
+/**
+ * Simpan hash PIN dari akun ke perangkat ini bila perangkat belum memilikinya.
+ * Mengembalikan true bila akun memang memiliki PIN.
+ */
 export function cachePinHash(userId: string, cloudHash: unknown, storage: Storage = localStorage): boolean {
   if (!userId || typeof cloudHash !== "string" || !cloudHash) return false;
   const key = `${PIN_STORAGE_KEY}${userId}`;
@@ -31,6 +35,7 @@ export function cachePinHash(userId: string, cloudHash: unknown, storage: Storag
   return true;
 }
 
+/** Baca PIN dari akun cloud dan salin ke perangkat ini. True bila akun memiliki PIN. */
 export async function syncPinFromCloud(userId: string): Promise<boolean> {
   if (typeof window === "undefined" || !userId) return false;
   try {
@@ -61,20 +66,6 @@ export async function savePin(pin: string, userId: string): Promise<void> {
   }
 }
 
-export async function syncPinFromCloud(userId: string): Promise<boolean> {
-  if (typeof window === "undefined" || !userId) return false;
-  try {
-    const { data } = await supabase.auth.getUser();
-    const cloudHash = data.user?.user_metadata?.["pin_hash"];
-    if (cloudHash) {
-      localStorage.setItem(`${PIN_STORAGE_KEY}${userId}`, cloudHash);
-      return true;
-    }
-  } catch (err) {
-    console.warn("Gagal menyinkronkan PIN dari akun cloud:", err);
-  }
-  return false;
-}
 
 export async function verifyPin(pin: string, userId: string): Promise<boolean> {
   if (!pin || pin.length !== 6) return false;
@@ -90,12 +81,15 @@ export async function verifyPin(pin: string, userId: string): Promise<boolean> {
   // 2. Coba sinkronisasi dari metadata akun cloud
   try {
     const { data } = await supabase.auth.getUser();
-    const cloudHash = data.user?.user_metadata?.pin_hash;
+    const cloudHash = data.user?.user_metadata?.["pin_hash"];
     if (cloudHash) {
       // Cek apakah cocok dengan akun login
       if (data.user?.id) {
         const hashedCloud = await hashPin(cleanPin, data.user.id);
-        if (cloudHash === hashedCloud) return true;
+        if (cloudHash === hashedCloud) {
+          cachePinHash(data.user.id, cloudHash);
+          return true;
+        }
       }
     }
   } catch {}
@@ -110,7 +104,6 @@ export async function verifyPin(pin: string, userId: string): Promise<boolean> {
         if (storedHash && storedId) {
           const testHash = await hashPin(cleanPin, storedId);
           if (testHash === storedHash) {
-            localStorage.setItem(`${PIN_STORAGE_KEY}${data.user.id}`, cloudHash);
             return true;
           }
         }
@@ -205,7 +198,7 @@ export async function registerBiometric(userId: string, email: string): Promise<
         user: {
           id: new TextEncoder().encode(userId || "user"),
           name: email || "user@rumahku",
-          displayName: (email || "Pengguna").split("@")[0],
+          displayName: (email || "Pengguna").split("@")[0] ?? "Pengguna",
         },
         pubKeyCredParams: [
           { type: "public-key", alg: -7 },
