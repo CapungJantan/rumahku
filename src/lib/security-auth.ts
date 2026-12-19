@@ -24,6 +24,21 @@ export async function hashPin(pin: string, userId: string): Promise<string> {
 const PIN_STORAGE_KEY = "rumahku_sec_pin_";
 const BIO_STORAGE_KEY = "rumahku_sec_bio_";
 
+export async function syncPinFromCloud(userId: string): Promise<boolean> {
+  if (typeof window === "undefined" || !userId) return false;
+  try {
+    const { data } = await supabase.auth.getUser();
+    const cloudHash = data.user?.user_metadata?.["pin_hash"];
+    if (cloudHash) {
+      localStorage.setItem(`${PIN_STORAGE_KEY}${userId}`, cloudHash);
+      return true;
+    }
+  } catch (err) {
+    console.warn("Gagal menyinkronkan PIN dari akun cloud:", err);
+  }
+  return false;
+}
+
 export async function savePin(pin: string, userId: string): Promise<void> {
   if (!pin) return;
   const cleanPin = pin.trim();
