@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { KeyRound, Fingerprint, Delete, ArrowLeft } from "lucide-react";
 import {
+  cachePinHash,
   checkBiometricAvailability,
   hasPinRegistered,
   hasBiometricRegistered,
@@ -117,28 +118,17 @@ export function InactivityGuard() {
 
       const displayName =
         member?.name ||
-        data.user.user_metadata?.full_name ||
-        data.user.user_metadata?.name ||
+        data.user.user_metadata?.["full_name"] ||
+        data.user.user_metadata?.["name"] ||
         data.user.email?.split("@")[0] ||
         "Pengguna";
 
       setUserName(displayName);
-      // Ambil status PIN dari cloud terlebih dahulu jika belum ada di lokal
-      const cloudPinHash = data.user.user_metadata?.["pin_hash"];
-      const localPinHash = localStorage.getItem(`rumahku_sec_pin_${data.user.id}`);
-
-      if (cloudPinHash && !localPinHash) {
-        // Otomatis sinkronkan ke perangkat ini
-        localStorage.setItem(`rumahku_sec_pin_${data.user.id}`, cloudPinHash);
-      }
-
-      const pinActive = Boolean(cloudPinHash) || hasPinRegistered(data.user.id);
-      setIsPinActive(pinActive);
-      
+      // Perangkat baru: salin PIN dari akun bila belum ada di perangkat ini
+      const hasCloudPin = cachePinHash(data.user.id, data.user.user_metadata?.["pin_hash"]);
+      setIsPinActive(hasCloudPin || hasPinRegistered(data.user.id));
       setIsBioActive(hasBiometricRegistered(data.user.id));
     }
-
-      
     const bioAvail = await checkBiometricAvailability();
     setIsBioSupported(bioAvail);
   };
