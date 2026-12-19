@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Delete, Check, ArrowUp } from "lucide-react";
 
 export type KeyboardMode = "numeric" | "text";
@@ -72,14 +73,20 @@ export function CustomKeyboard({
   const numRow2 = ["-", "/", ":", ";", "(", ")", "Rp", "&", "@", '"'];
   const numRow3 = [".", ",", "?", "!", "'", "%", "+"];
 
-  return (
+  if (!open) return null;
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <>
       {/* Backdrop gelap untuk efek spotlight pada input yang sedang aktif */}
-      <div className="fixed inset-0 z-[88] bg-black/40 backdrop-blur-[1px]" onClick={onClose} />
+      <div 
+        className="fixed inset-0 z-[88] bg-black/40 backdrop-blur-[1px]" 
+        onClick={onClose} 
+      />
 
-      {/* Kontainer Keyboard Hitam dengan Tirai Bawah Bebas Celah */}
+      {/* Kontainer Keyboard Hitam: Terkunci kokoh di dasar layar */}
       <div
-        className="fixed inset-x-0 -bottom-[1px] z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 shadow-[0_250px_0_250px_#18181B] after:content-[''] after:absolute after:top-full after:inset-x-0 after:h-[250px] after:bg-[#18181B] border-t border-white/10"
+        className="fixed inset-x-0 bottom-0 z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] p-1.5 shadow-[0_250px_0_250px_#18181B] border-t border-white/10"
         style={{
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 12px)",
         }}
@@ -232,6 +239,7 @@ export function CustomKeyboard({
           </div>
         )}
       </div>
-    </>
+    </>,
+    document.body
   );
 }
