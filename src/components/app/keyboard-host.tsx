@@ -150,17 +150,14 @@ export function KeyboardHost() {
       }
       close(true);
     };
+    
     const onFocusIn = (e: FocusEvent) => {
       const el = toField(e.target);
       if (!el) return;
-      if (silenceNativeKeyboard(el)) {
-        // Kolom aktif tanpa disentuh (fokus otomatis): aktifkan ulang agar keyboard bawaan tertutup.
-        el.blur();
-        el.focus({ preventScroll: true });
-        return;
-      }
+      silenceNativeKeyboard(el);
       open(el);
     };
+
     const onFocusOut = (e: FocusEvent) => {
       restoreType(e.target);
       if (e.target !== fieldRef.current) return;
