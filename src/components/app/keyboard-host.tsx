@@ -118,22 +118,35 @@ export function KeyboardHost() {
     if (blur && document.activeElement === el) el.blur();
   }, []);
 
-  const open = useCallback((el: Field) => {
-    if (fieldRef.current === el) return;
-    window.clearTimeout(spaceTimer.current);
-    const container = el.closest<HTMLElement>(".overflow-y-auto") ?? document.body;
-    if (spaceRef.current !== container) {
-      spaceRef.current?.removeAttribute(SPACE_ATTR);
-      container.setAttribute(SPACE_ATTR, "");
-      spaceRef.current = container;
+  // SESUDAHNYA:
+const open = useCallback((el: Field) => {
+  if (fieldRef.current === el) return;
+  window.clearTimeout(spaceTimer.current);
+  const container = el.closest<HTMLElement>(".overflow-y-auto") ?? document.body;
+  if (spaceRef.current !== container) {
+    spaceRef.current?.removeAttribute(SPACE_ATTR);
+    container.setAttribute(SPACE_ATTR, "");
+    spaceRef.current = container;
+  }
+  fieldRef.current = el;
+  shownRef.current = el.value;
+  
+  // Tentukan posisi kursor awal
+  const caretPos = touchedRef.current === el && el.selectionStart !== null ? el.selectionStart : el.value.length;
+  setCaret(el, caretPos);
+
+  // Kunci ulang posisi kursor pada frame berikutnya agar Safari tidak menaruhnya di luar kotak
+  requestAnimationFrame(() => {
+    if (el.isConnected && document.activeElement === el) {
+      setCaret(el, caretPos);
     }
-    fieldRef.current = el;
-    // Isi kolom baru dipakai seketika, tanpa sisa dari kolom sebelumnya.
-    shownRef.current = el.value;
-    openCount.current += 1;
-    setField(el);
-    scrollFieldAboveKeyboard(el);
-  }, []);
+  });
+
+  openCount.current += 1;
+  setField(el);
+  scrollFieldAboveKeyboard(el);
+}, []);
+
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
