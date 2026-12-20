@@ -110,3 +110,6 @@ body { color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing:
     display: none;
   }
 }
+
+/* Ruang gulir tambahan selama custom keyboard terbuka, agar kolom paling bawah tetap bisa terlihat. */
+[data-kb-space]::after { content: ""; display: block; flex: none; height: 300px; }
