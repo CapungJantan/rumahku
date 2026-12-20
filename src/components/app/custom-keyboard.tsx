@@ -69,11 +69,8 @@ export const CustomKeyboard = memo(function CustomKeyboard({
     isCurrency,
   };
 
-  const openedAtRef = useRef<number>(0);
-
   useEffect(() => {
     if (open) {
-      openedAtRef.current = Date.now();
       setCurrentLayout(initialMode === "numeric" ? "numeric" : "abc");
       setIsShift(false);
     }
@@ -115,14 +112,6 @@ export const CustomKeyboard = memo(function CustomKeyboard({
     }
   }, []);
 
-  const handleBackdropClose = useCallback((e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.target !== e.currentTarget) return;
-    if (Date.now() - openedAtRef.current < 250) return;
-    latestRef.current.onClose();
-  }, []);
-
   const bindKeyPress = (action: () => void, hapticMs = 10) => ({
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault();
@@ -152,22 +141,13 @@ export const CustomKeyboard = memo(function CustomKeyboard({
 
   return createPortal(
     <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 z-[88] bg-black/50 touch-manipulation"
-        onPointerDown={handleBackdropClose}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-      />
-
       {/* Kontainer Keyboard */}
       <div
         {...{ [KEYBOARD_ATTR]: "" }}
         onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.preventDefault()}
         onClick={(e) => e.stopPropagation()}
-        className="fixed inset-x-0 bottom-0 z-[90] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] px-1 pt-1 shadow-[0_250px_0_250px_#18181B] border-t border-white/10"
+        className="fixed inset-x-0 bottom-0 z-[110] mx-auto w-full max-w-[440px] select-none rounded-t-[22px] bg-[#18181B] px-1 pt-1 shadow-[0_250px_0_250px_#18181B] border-t border-white/10"
         style={{
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 10px)",
         }}
