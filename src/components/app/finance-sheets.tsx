@@ -4,11 +4,9 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery } from "@/lib/finance.functions";
 import { applyOptimisticTx } from "@/lib/finance-optimistic";
-import { rpShort, toISODate, parseAmount } from "@/lib/format";
+import { rpShort, toISODate, parseAmount, fmtAmountInput } from "@/lib/format";
 import type { Category, Tx, Wallet } from "@/lib/data";
 import { Btn, CustomSelect, Field, Select, Sheet, TextInput } from "@/components/app/ui";
-import { CustomKeyboard, type KeyboardMode } from "./custom-keyboard";
-import { KEYBOARD_FORM_PADDING, scrollFieldAboveKeyboard } from "@/lib/keyboard-scroll";
 
 type NewTx = Omit<Tx, "id" | "created_at"> & Partial<Pick<Tx, "id" | "created_at">>;
 type Me = { id: string; family_id: string };
@@ -48,14 +46,6 @@ function useOptimisticTx(successMsg: string, failMsg: string) {
 
 const amountOf = (s: string) => Number(s.replace(/\D/g, "") || 0);
 
-/** Helper styling spotlight untuk kolom aktif */
-const getSpotlightClass = (isActive: boolean) =>
-  `cursor-pointer transition-all duration-300 ${
-    isActive
-      ? "relative z-[89] ring-2 ring-terra bg-surface shadow-[0_0_30px_rgba(184,80,66,0.4)] scale-[1.02]"
-      : "bg-surface"
-  }`;
-
 export function CatatSheet({ onClose, me, wallets, categories, walletBalances }: {
   onClose: () => void; me: Me; wallets: Wallet[]; categories: Category[]; walletBalances: WalletBalance[];
 }) {
@@ -75,43 +65,6 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
   const [isEditingCat, setIsEditingCat] = useState(false);
   const [editCatName, setEditCatName] = useState("");
   const [updatingCat, setUpdatingCat] = useState(false);
-
-  // Keyboard & Spotlight State
-  const [activeField, setActiveField] = useState<string | null>(null);
-  const [keyboardConfig, setKeyboardConfig] = useState<{
-    open: boolean;
-    mode: KeyboardMode;
-    title: string;
-    isCurrency: boolean;
-    value: string;
-    onChange: (val: string) => void;
-  }>({
-    open: false,
-    mode: "numeric",
-    title: "",
-    isCurrency: false,
-    value: "",
-    onChange: () => {},
-  });
-
-  const openInputKeyboard = (
-    fieldId: string,
-    mode: KeyboardMode,
-    title: string,
-    isCurrency: boolean,
-    val: string,
-    onChange: (v: string) => void,
-    targetEl?: HTMLElement | null
-  ) => {
-    setActiveField(fieldId);
-    setKeyboardConfig({ open: true, mode, title, isCurrency, value: val, onChange });
-    scrollFieldAboveKeyboard(targetEl);
-  };
-
-  const closeKeyboard = () => {
-    setActiveField(null);
-    setKeyboardConfig((prev) => ({ ...prev, open: false }));
-  };
 
   const DEFAULT_INCOME_CATS = [
     { id: "inc-gaji", name: "Gaji", kind: "income", budget: 0, family_id: me.family_id },
@@ -160,7 +113,6 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
       setTxCatId(data.id);
       setNewCatName("");
       setIsAddingCat(false);
-      closeKeyboard();
       void qc.invalidateQueries({ queryKey: ["keuangan"] });
       void qc.invalidateQueries({ queryKey: ["beranda"] });
     } catch (err: any) {
@@ -185,7 +137,6 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
         prev.map((c) => (c.id === txCatId ? { ...c, name: editCatName.trim() } : c))
       );
       setIsEditingCat(false);
-      closeKeyboard();
       void qc.invalidateQueries({ queryKey: ["keuangan"] });
       void qc.invalidateQueries({ queryKey: ["beranda"] });
     } catch (err: any) {
@@ -200,7 +151,6 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!txAmount || !txWalletId) return;
-    closeKeyboard();
     save.mutate({
       family_id: me.family_id,
       member_id: me.id,
@@ -225,10 +175,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
     >
       <form
         onSubmit={submit}
-        className={`space-y-4 ${keyboardConfig.open ? "" : "transition-[padding] duration-300"}`}
-        style={{
-          paddingBottom: keyboardConfig.open ? KEYBOARD_FORM_PADDING : "80px",
-        }}
+        className="space-y-4 pb-20"
       >
         <div className="flex rounded-full bg-sand/60 p-1">
           <button
@@ -264,22 +211,11 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
         {/* 1. NOMINAL: Keyboard Numeric + Spotlight */}
         <Field label="Nominal (Rp)">
           <TextInput
-            readOnly
-            inputMode="none"
             placeholder="0"
             value={txAmount}
-            onClick={(e) =>
-              openInputKeyboard(
-                "catat_amount",
-                "numeric",
-                "Nominal Transaksi",
-                true,
-                txAmount,
-                setTxAmount,
-                e.currentTarget
-              )
-            }
-            className={getSpotlightClass(activeField === "catat_amount")}
+            inputMode="numeric"
+            onChange={(e) => setTxAmount(fmtAmountInput(e.target.value))}
+            className="bg-surface"
           />
         </Field>
 
@@ -338,22 +274,10 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           {isAddingCat ? (
             <div className="flex gap-2">
               <TextInput
-                readOnly
-                inputMode="none"
                 placeholder={txType === "income" ? "Nama kategori baru..." : "Nama kategori baru..."}
                 value={newCatName}
-                onClick={(e) =>
-                  openInputKeyboard(
-                    "catat_new_cat",
-                    "text",
-                    "Nama Kategori",
-                    false,
-                    newCatName,
-                    setNewCatName,
-                    e.currentTarget
-                  )
-                }
-                className={getSpotlightClass(activeField === "catat_new_cat")}
+                onChange={(e) => setNewCatName(e.target.value)}
+                className="bg-surface"
               />
               <Btn
                 type="button"
@@ -367,22 +291,10 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           ) : isEditingCat ? (
             <div className="flex gap-2">
               <TextInput
-                readOnly
-                inputMode="none"
                 placeholder="Ubah nama kategori..."
                 value={editCatName}
-                onClick={(e) =>
-                  openInputKeyboard(
-                    "catat_edit_cat",
-                    "text",
-                    "Ubah Nama Kategori",
-                    false,
-                    editCatName,
-                    setEditCatName,
-                    e.currentTarget
-                  )
-                }
-                className={getSpotlightClass(activeField === "catat_edit_cat")}
+                onChange={(e) => setEditCatName(e.target.value)}
+                className="bg-surface"
               />
               <Btn
                 type="button"
@@ -419,52 +331,15 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
         {/* 2. CATATAN: Keyboard QWERTY + Spotlight */}
         <Field label="Catatan / Keperluan">
           <TextInput
-            readOnly
-            inputMode="none"
             placeholder="Contoh: Belanja mingguan"
             value={txNote}
-            onClick={(e) =>
-              openInputKeyboard(
-                "catat_note",
-                "text",
-                "Catatan Transaksi",
-                false,
-                txNote,
-                setTxNote,
-                e.currentTarget
-              )
-            }
-            className={getSpotlightClass(activeField === "catat_note")}
+            onChange={(e) => setTxNote(e.target.value)}
+            className="bg-surface"
           />
         </Field>
 
         <Btn type="submit" className="w-full">Simpan Transaksi</Btn>
       </form>
-
-      <CustomKeyboard
-        open={keyboardConfig.open}
-        mode={keyboardConfig.mode}
-        isCurrency={keyboardConfig.isCurrency}
-        title={keyboardConfig.title}
-        value={
-          activeField === "catat_amount"
-            ? txAmount
-            : activeField === "catat_note"
-            ? txNote
-            : activeField === "catat_new_cat"
-            ? newCatName
-            : activeField === "catat_edit_cat"
-            ? editCatName
-            : keyboardConfig.value
-        }
-        onChange={(val) => {
-          if (activeField === "catat_amount") setTxAmount(val);
-          else if (activeField === "catat_note") setTxNote(val);
-          else if (activeField === "catat_new_cat") setNewCatName(val);
-          else if (activeField === "catat_edit_cat") setEditCatName(val);
-        }}
-        onClose={closeKeyboard}
-      />
     </Sheet>
   );
 }
@@ -479,37 +354,6 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
   const [trFee, setTrFee] = useState("0");
   const [trNote, setTrNote] = useState("");
 
-  const [activeField, setActiveField] = useState<string | null>(null);
-  const [keyboardConfig, setKeyboardConfig] = useState<{
-    open: boolean;
-    mode: KeyboardMode;
-    title: string;
-    isCurrency: boolean;
-  }>({
-    open: false,
-    mode: "numeric",
-    title: "",
-    isCurrency: true,
-  });
-
-    const openInputKeyboard = (
-    fieldId: string,
-    mode: KeyboardMode,
-    title: string,
-    isCurrency: boolean,
-    targetEl?: HTMLElement | null
-  ) => {
-    setActiveField(fieldId);
-    setKeyboardConfig({ open: true, mode, title, isCurrency });
-    scrollFieldAboveKeyboard(targetEl);
-  };
-
-
-  const closeKeyboard = () => {
-    setActiveField(null);
-    setKeyboardConfig((prev) => ({ ...prev, open: false }));
-  };
-
   const save = useOptimisticTx("Transfer berhasil dicatat!", "Gagal memproses transfer.");
 
   function submit(e: React.FormEvent) {
@@ -519,7 +363,6 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
       toast.error("Dompet asal dan tujuan harus berbeda.");
       return;
     }
-    closeKeyboard();
     save.mutate({
       family_id: me.family_id,
       member_id: me.id,
@@ -544,10 +387,7 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
     >
       <form
         onSubmit={submit}
-        className={`space-y-4 ${keyboardConfig.open ? "" : "transition-[padding] duration-300"}`}
-        style={{
-          paddingBottom: keyboardConfig.open ? KEYBOARD_FORM_PADDING : "80px",
-        }}
+        className="space-y-4 pb-20"
       >
         <Field label="Tanggal Transfer">
           <TextInput
@@ -580,87 +420,37 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
         {/* NOMINAL TRANSFER: Numeric + Spotlight */}
         <Field label="Nominal Transfer (Rp)">
           <TextInput
-            readOnly
-            inputMode="none"
             placeholder="0"
             value={trAmount}
-            onClick={(e) =>
-              openInputKeyboard(
-                "tr_amount",
-                "numeric",
-                "Nominal Transfer",
-                true,
-                e.currentTarget
-              )
-            }
-            className={getSpotlightClass(activeField === "tr_amount")}
+            inputMode="numeric"
+            onChange={(e) => setTrAmount(fmtAmountInput(e.target.value))}
+            className="bg-surface"
           />
         </Field>
 
         {/* BIAYA ADMIN: Numeric + Spotlight */}
         <Field label="Biaya Admin (opsional)">
           <TextInput
-            readOnly
-            inputMode="none"
             placeholder="0"
             value={trFee}
-            onClick={(e) =>
-              openInputKeyboard(
-                "tr_fee",
-                "numeric",
-                "Biaya Admin",
-                true,
-                e.currentTarget
-              )
-            }
-            className={getSpotlightClass(activeField === "tr_fee")}
+            inputMode="numeric"
+            onChange={(e) => setTrFee(fmtAmountInput(e.target.value))}
+            className="bg-surface"
           />
         </Field>
 
         {/* CATATAN: QWERTY + Spotlight */}
         <Field label="Catatan">
           <TextInput
-            readOnly
-            inputMode="none"
             placeholder="Contoh: Isi saldo dompet harian"
             value={trNote}
-            onClick={(e) =>
-              openInputKeyboard(
-                "tr_note",
-                "text",
-                "Catatan Transfer",
-                false,
-                e.currentTarget
-              )
-            }
-            className={getSpotlightClass(activeField === "tr_note")}
+            onChange={(e) => setTrNote(e.target.value)}
+            className="bg-surface"
           />
         </Field>
 
         <Btn type="submit" className="w-full">Kirim Transfer</Btn>
       </form>
-
-      <CustomKeyboard
-        open={keyboardConfig.open}
-        mode={keyboardConfig.mode}
-        isCurrency={keyboardConfig.isCurrency}
-        title={keyboardConfig.title}
-        value={
-          activeField === "tr_amount"
-            ? trAmount
-            : activeField === "tr_fee"
-            ? trFee
-            : activeField === "tr_note"
-            ? trNote
-            : ""
-        }
-        onChange={(val) => {
-          if (activeField === "tr_amount") setTrAmount(val);
-          else if (activeField === "tr_fee") setTrFee(val);
-          else if (activeField === "tr_note") setTrNote(val);
-        }}
-        onClose={closeKeyboard}
-      />
     </Sheet>
   );
 }
