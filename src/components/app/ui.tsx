@@ -217,7 +217,12 @@ export function BackRow({ to, title, sub, children }: { to: string; title?: stri
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block space-y-2"><span className="text-[14px] text-muted">{label}</span>{children}</label>;
+  return (
+    <label className="block space-y-2 select-none">
+      <span className="text-[14px] text-muted select-none">{label}</span>
+      {children}
+    </label>
+  );
 }
 export function TextInput({ className, inputMode, type, ...p }: InputHTMLAttributes<HTMLInputElement>) {
   const isNative = Boolean(p["data-native-keyboard"]);
