@@ -69,7 +69,7 @@ function Welcome() {
   async function oauth(p: "google" | "apple") {
   const r = await lovable.auth.signInWithOAuth(p, {
     redirect_uri: window.location.origin,
-    extraParams: p === "google" ? { prompt: "select_account" } : undefined,
+    ...(p === "google" ? { extraParams: { prompt: "select_account" } } : {}),
   });
   if (r.error) toast.error(p === "apple" ? "Masuk dengan Apple belum aktif." : "Gagal masuk. Coba lagi.");
 }
