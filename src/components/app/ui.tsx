@@ -219,8 +219,19 @@ export function BackRow({ to, title, sub, children }: { to: string; title?: stri
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="block space-y-2"><span className="text-[14px] text-muted">{label}</span>{children}</label>;
 }
-export function TextInput({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={cn("w-full h-12 rounded-full bg-sand px-5 text-[15px] placeholder:text-muted outline-none focus:ring-2 focus:ring-terra/40", className)} />;
+export function TextInput({ className, inputMode, type, ...p }: InputHTMLAttributes<HTMLInputElement>) {
+  const isNative = Boolean(p["data-native-keyboard"]);
+  const isNumeric = inputMode === "numeric" || inputMode === "decimal" || type === "number" || type === "tel";
+
+  return (
+    <input
+      {...p}
+      type={type}
+      inputMode={isNative ? inputMode : "none"}
+      data-kb-mode={!isNative ? (isNumeric ? "numeric" : "text") : undefined}
+      className={cn("w-full h-12 rounded-full bg-sand px-5 text-[15px] placeholder:text-muted outline-none focus:ring-2 focus:ring-terra/40", className)}
+    />
+  );
 }
 export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...p} className={cn("w-full h-12 rounded-full bg-sand px-5 text-[15px] outline-none appearance-none focus:ring-2 focus:ring-terra/40 bg-[length:16px] bg-no-repeat bg-[right_1rem_center]", className)}
