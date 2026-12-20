@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CustomKeyboard, type KeyboardMode } from "./custom-keyboard";
 import { KEYBOARD_ATTR, scrollFieldAboveKeyboard } from "@/lib/keyboard-scroll";
-import { nextFieldValue } from "@/lib/keyboard-edit";
+import { caretAfterReformat, deleteStart, nextFieldValue } from "@/lib/keyboard-edit";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
@@ -11,6 +11,34 @@ const NUMERIC_MODES = new Set(["numeric", "decimal", "tel"]);
 const NATIVE_ATTR = "data-native-keyboard";
 const MODE_ATTR = "data-kb-mode";
 const SPACE_ATTR = "data-kb-space";
+const TYPE_ATTR = "data-kb-type";
+/** Jenis kolom yang tidak mengizinkan posisi kursor dibaca atau diatur. */
+const NO_CARET_TYPES = new Set(["email", "number", "url"]);
+
+/** Selama diketik, kolom dijadikan teks biasa supaya kursor bisa ditempatkan di mana saja. */
+function enableCaret(el: Field) {
+  if (el instanceof HTMLInputElement && NO_CARET_TYPES.has(el.type)) {
+    el.setAttribute(TYPE_ATTR, el.type);
+    el.type = "text";
+  }
+}
+
+/** Mengembalikan jenis asli kolom (mis. email) agar pemeriksaan isian tetap berlaku. */
+function restoreType(node: EventTarget | null) {
+  if (!(node instanceof HTMLInputElement)) return;
+  const original = node.getAttribute(TYPE_ATTR);
+  if (!original) return;
+  node.removeAttribute(TYPE_ATTR);
+  node.type = original;
+}
+
+function setCaret(el: Field, caret: number) {
+  try {
+    el.setSelectionRange(caret, caret);
+  } catch {
+    // Kolom tanpa dukungan posisi kursor dibiarkan apa adanya.
+  }
+}
 
 function toField(node: EventTarget | null): Field | null {
   if (node instanceof HTMLTextAreaElement) {
@@ -37,6 +65,7 @@ function silenceNativeKeyboard(el: Field): boolean {
       (el instanceof HTMLInputElement && (el.type === "number" || el.type === "tel"));
     el.setAttribute(MODE_ATTR, numeric ? "numeric" : "text");
   }
+  enableCaret(el);
   if (el.getAttribute("inputmode") === "none") return false;
   el.setAttribute("inputmode", "none");
   return true;
@@ -51,11 +80,12 @@ function writeValue(el: Field, value: string, caret: number) {
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
-  try {
-    el.setSelectionRange(caret, caret);
-  } catch {
-    // Jenis kolom seperti email dan angka tidak mendukung posisi kursor.
-  }
+  // Formulir bisa menata ulang isinya (mis. titik ribuan); kursor mengikuti hasil akhirnya.
+  const place = () => {
+    if (el.isConnected) setCaret(el, caretAfterReformat(value, caret, el.value));
+  };
+  place();
+  queueMicrotask(place);
 }
 
 /**
@@ -70,6 +100,8 @@ export function KeyboardHost() {
   const spaceRef = useRef<HTMLElement | null>(null);
   const spaceTimer = useRef<number | undefined>(undefined);
   const openCount = useRef(0);
+  /** Kolom yang disentuh langsung; kursornya ditempatkan browser di titik sentuh. */
+  const touchedRef = useRef<Field | null>(null);
 
   const close = useCallback((blur: boolean) => {
     const el = fieldRef.current;
@@ -95,6 +127,10 @@ export function KeyboardHost() {
       spaceRef.current = container;
     }
     fieldRef.current = el;
+    // Isi kolom baru dipakai seketika, tanpa sisa dari kolom sebelumnya.
+    shownRef.current = el.value;
+    // Kolom yang aktif tanpa disentuh langsung (lewat label atau otomatis) mulai dari akhir isinya.
+    if (touchedRef.current !== el) setCaret(el, el.value.length);
     openCount.current += 1;
     setField(el);
     scrollFieldAboveKeyboard(el);
@@ -105,6 +141,7 @@ export function KeyboardHost() {
       const target = e.target;
       if (target instanceof Element && target.closest(`[${KEYBOARD_ATTR}]`)) return;
       const el = fieldFromPointer(target);
+      touchedRef.current = el && target instanceof Node && el.contains(target) ? el : null;
       if (el) {
         // Dimatikan sebelum kolom aktif, supaya keyboard bawaan tidak sempat muncul.
         silenceNativeKeyboard(el);
@@ -125,6 +162,7 @@ export function KeyboardHost() {
       open(el);
     };
     const onFocusOut = (e: FocusEvent) => {
+      restoreType(e.target);
       if (e.target !== fieldRef.current) return;
       const next = e.relatedTarget;
       if (next instanceof Element && next.closest(`[${KEYBOARD_ATTR}]`)) return;
@@ -166,6 +204,11 @@ export function KeyboardHost() {
       end = el.selectionEnd;
     } catch {
       // Tanpa posisi kursor, ketikan ditambahkan di akhir.
+    }
+    const numeric = el.getAttribute(MODE_ATTR) === "numeric";
+    if (numeric && start !== null && start === end && next.length < shownRef.current.length) {
+      // Hapus melewati titik pemisah supaya angka di depannya yang terhapus.
+      start = end = deleteStart(el.value, start);
     }
     const edit = nextFieldValue({
       current: el.value,
