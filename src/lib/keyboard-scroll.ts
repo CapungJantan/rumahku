@@ -54,8 +54,11 @@ export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefine
       visibleTop,
     });
     if (delta === 0) return;
-    (container ?? window).scrollBy({ top: delta, behavior: "smooth" });
-  
+    
+    // SESUDAHNYA:
+(container ?? window).scrollBy({ top: delta, behavior: "smooth" });
+
+// Sinkronisasi ulang posisi kursor setelah pergeseran selesai
 window.setTimeout(() => {
   if (targetEl.isConnected && document.activeElement === targetEl && "setSelectionRange" in targetEl) {
     const input = targetEl as HTMLInputElement | HTMLTextAreaElement;
@@ -66,5 +69,6 @@ window.setTimeout(() => {
       // Abaikan bila tipe kolom tidak mendukung setSelectionRange
     }
   }
-}, 320);
+}, 320); // 320ms sesuai durasi smooth scroll
+
 }
