@@ -86,6 +86,7 @@ function writeValue(el: Field, value: string, caret: number) {
   };
   place();
   queueMicrotask(place);
+  requestAnimationFrame(place);
 }
 
 /**
@@ -129,8 +130,6 @@ export function KeyboardHost() {
     fieldRef.current = el;
     // Isi kolom baru dipakai seketika, tanpa sisa dari kolom sebelumnya.
     shownRef.current = el.value;
-    // Kolom yang aktif tanpa disentuh langsung (lewat label atau otomatis) mulai dari akhir isinya.
-    if (touchedRef.current !== el) setCaret(el, el.value.length);
     openCount.current += 1;
     setField(el);
     scrollFieldAboveKeyboard(el);
