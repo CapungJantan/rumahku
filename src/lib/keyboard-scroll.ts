@@ -56,19 +56,19 @@ export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefine
     if (delta === 0) return;
     
     // SESUDAHNYA:
-(container ?? window).scrollBy({ top: delta, behavior: "smooth" });
+    (container ?? window).scrollBy({ top: delta, behavior: "smooth" });
 
 // Sinkronisasi ulang posisi kursor setelah pergeseran selesai
-window.setTimeout(() => {
-  if (targetEl.isConnected && document.activeElement === targetEl && "setSelectionRange" in targetEl) {
-    const input = targetEl as HTMLInputElement | HTMLTextAreaElement;
-    const pos = input.selectionStart ?? input.value.length;
-    try {
-      input.setSelectionRange(pos, pos);
-    } catch {
+    window.setTimeout(() => {
+      if (targetEl.isConnected && document.activeElement === targetEl && "setSelectionRange" in targetEl) {
+        const input = targetEl as HTMLInputElement | HTMLTextAreaElement;
+        const pos = input.selectionStart ?? input.value.length;
+        try {
+          input.setSelectionRange(pos, pos);
+        } catch {
       // Abaikan bila tipe kolom tidak mendukung setSelectionRange
-    }
-  }
-}, 320); // 320ms sesuai durasi smooth scroll
-
+        }
+      }
+    }, 320); // 320ms sesuai durasi smooth scroll
+  
 }
