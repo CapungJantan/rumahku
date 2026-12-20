@@ -1,3 +1,4 @@
+import { KeyboardHost } from "@/components/app/keyboard-host";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -181,6 +182,7 @@ function RootComponent() {
       <Outlet />
       <Toaster position="top-center" />
       <InactivityGuard />
+      <KeyboardHost />
     </QueryClientProvider>
   );
 }
