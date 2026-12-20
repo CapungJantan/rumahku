@@ -31,3 +31,19 @@ export function nextFieldValue(p: {
   if (start === 0) return null;
   return { value: current.slice(0, start - 1) + current.slice(start), caret: start - 1 };
 }
+
+/**
+ * Posisi kursor setelah formulir menata ulang isi kolom (mis. menambah titik ribuan):
+ * jaraknya dari akhir teks dipertahankan, sehingga kursor tetap di belakang ketikan terakhir.
+ */
+export function caretAfterReformat(written: string, caret: number, actual: string): number {
+  if (actual === written) return caret;
+  return Math.max(0, Math.min(actual.length, actual.length - (written.length - caret)));
+}
+
+/** Pada kolom angka, menghapus dari belakang pemisah berarti menghapus angka di depan pemisah itu. */
+export function deleteStart(current: string, caret: number): number {
+  let at = Math.min(caret, current.length);
+  while (at > 1 && !/\d/.test(current[at - 1] ?? "")) at -= 1;
+  return at;
+}
