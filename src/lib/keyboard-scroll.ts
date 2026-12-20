@@ -70,5 +70,5 @@ export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefine
         }
       }
     }, 320); // 320ms sesuai durasi smooth scroll
-  
+  }, 60);
 }
