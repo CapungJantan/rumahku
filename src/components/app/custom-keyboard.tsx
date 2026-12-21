@@ -125,6 +125,20 @@ export const CustomKeyboard = memo(function CustomKeyboard({
     },
   });
 
+  /** Tombol penutup bekerja saat jari diangkat, supaya ketukan tidak jatuh ke tombol di balik keyboard. */
+  const bindClose = (hapticMs = 15) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerHaptic(hapticMs);
+    },
+    onClick: (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      latestRef.current.onClose();
+    },
+  });
+
   if (!open || typeof document === "undefined") return null;
 
   const qwertyHitbox =
@@ -166,7 +180,7 @@ export const CustomKeyboard = memo(function CustomKeyboard({
           </span>
           <button
             type="button"
-            {...bindKeyPress(() => latestRef.current.onClose(), 15)}
+            {...bindClose()}
             className="py-1 px-2 -mr-2 flex items-center gap-1 font-semibold text-terra active:opacity-60 touch-manipulation"
           >
             <Check size={14} /> Selesai
@@ -316,7 +330,7 @@ export const CustomKeyboard = memo(function CustomKeyboard({
               </button>
               <button
                 type="button"
-                {...bindKeyPress(() => latestRef.current.onClose(), 15)}
+                {...bindClose()}
                 className="group h-[48px] w-[72px] p-[2px] flex items-stretch justify-stretch text-[13px] font-semibold text-white touch-manipulation select-none"
               >
                 <span className="flex w-full h-full items-center justify-center rounded-[7px] bg-terra group-active:opacity-80">
