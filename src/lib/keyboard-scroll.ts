@@ -54,21 +54,46 @@ export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefine
       visibleTop,
     });
     if (delta === 0) return;
-    
-    // SESUDAHNYA:
-    (container ?? window).scrollBy({ top: delta, behavior: "smooth" });
-
-// Sinkronisasi ulang posisi kursor setelah pergeseran selesai
-    window.setTimeout(() => {
-      if (targetEl.isConnected && document.activeElement === targetEl && "setSelectionRange" in targetEl) {
-        const input = targetEl as HTMLInputElement | HTMLTextAreaElement;
-        const pos = input.selectionStart ?? input.value.length;
-        try {
-          input.setSelectionRange(pos, pos);
-        } catch {
-      // Abaikan bila tipe kolom tidak mendukung setSelectionRange
-        }
-      }
-    }, 320); // 320ms sesuai durasi smooth scroll
+    const scroller: HTMLElement | Window = container ?? window;
+    // Posisi kursor dicatat sebelum kotak bergeser, lalu dipasang lagi setelah geseran selesai.
+    const caret = readCaret(targetEl);
+    scroller.scrollBy({ top: delta, behavior: "smooth" });
+    if (!caret) return;
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(fallback);
+      scroller.removeEventListener("scrollend", settle);
+      requestAnimationFrame(() => restoreCaret(targetEl, caret));
+    };
+    const fallback = window.setTimeout(settle, SCROLL_SETTLE_MS);
+    scroller.addEventListener("scrollend", settle);
   }, 60);
+}
+
+/** Batas tunggu sampai geseran halus dianggap selesai, untuk browser tanpa event scrollend. */
+const SCROLL_SETTLE_MS = 400;
+
+type Caret = { start: number; end: number; value: string };
+
+function readCaret(el: HTMLElement): Caret | null {
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return null;
+  try {
+    const { selectionStart: start, selectionEnd: end } = el;
+    return start === null || end === null ? null : { start, end, value: el.value };
+  } catch {
+    return null;
+  }
+}
+
+/** Kursor dikunci ulang hanya bila kolom masih aktif dan isinya belum berubah selama geseran. */
+function restoreCaret(el: HTMLElement, caret: Caret) {
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+  if (document.activeElement !== el || el.value !== caret.value) return;
+  try {
+    el.setSelectionRange(caret.start, caret.end);
+  } catch {
+    // Kolom tanpa dukungan posisi kursor dibiarkan apa adanya.
+  }
 }
