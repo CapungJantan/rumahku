@@ -43,7 +43,7 @@ export function Header({
 
   async function signOut() {
     setBusy(true);
-    const { error } = await supabase.auth.signOut({ callbackURL: "/" });
+    const { error } = await supabase.auth.signOut();
     if (error) {
       setBusy(false);
       toast.error("Belum bisa keluar. Coba lagi.");
