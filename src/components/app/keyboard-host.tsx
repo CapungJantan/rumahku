@@ -82,11 +82,13 @@ function writeValue(el: Field, value: string, caret: number) {
   el.dispatchEvent(new Event("input", { bubbles: true }));
   // Formulir bisa menata ulang isinya (mis. titik ribuan); kursor mengikuti hasil akhirnya.
   const place = () => {
-    if (el.isConnected) setCaret(el, caretAfterReformat(value, caret, el.value));
+    if (!el.isConnected) return;
+    // Formulir mengembalikan jenis asli kolom (mis. email) saat isinya berubah; jadikan teks lagi agar kursor tetap bisa diatur.
+    enableCaret(el);
+    setCaret(el, caretAfterReformat(value, caret, el.value));
   };
   place();
   queueMicrotask(place);
-  requestAnimationFrame(place);
 }
 
 /**
@@ -118,35 +120,31 @@ export function KeyboardHost() {
     if (blur && document.activeElement === el) el.blur();
   }, []);
 
-  // SESUDAHNYA:
-const open = useCallback((el: Field) => {
-  if (fieldRef.current === el) return;
-  window.clearTimeout(spaceTimer.current);
-  const container = el.closest<HTMLElement>(".overflow-y-auto") ?? document.body;
-  if (spaceRef.current !== container) {
-    spaceRef.current?.removeAttribute(SPACE_ATTR);
-    container.setAttribute(SPACE_ATTR, "");
-    spaceRef.current = container;
-  }
-  fieldRef.current = el;
-  shownRef.current = el.value;
-  
-  // Tentukan posisi kursor awal
-  const caretPos = touchedRef.current === el && el.selectionStart !== null ? el.selectionStart : el.value.length;
-  setCaret(el, caretPos);
-
-  // Kunci ulang posisi kursor pada frame berikutnya agar Safari tidak menaruhnya di luar kotak
-  requestAnimationFrame(() => {
-    if (el.isConnected && document.activeElement === el) {
-      setCaret(el, caretPos);
+  const open = useCallback((el: Field) => {
+    if (fieldRef.current === el) return;
+    window.clearTimeout(spaceTimer.current);
+    const container = el.closest<HTMLElement>(".overflow-y-auto") ?? document.body;
+    if (spaceRef.current !== container) {
+      spaceRef.current?.removeAttribute(SPACE_ATTR);
+      container.setAttribute(SPACE_ATTR, "");
+      spaceRef.current = container;
     }
-  });
-
-  openCount.current += 1;
-  setField(el);
-  scrollFieldAboveKeyboard(el);
-}, []);
-
+    fieldRef.current = el;
+    // Isi kolom baru dipakai seketika, tanpa sisa dari kolom sebelumnya.
+    shownRef.current = el.value;
+    // Kolom yang aktif tanpa disentuh langsung (lewat label atau otomatis) mulai dari akhir isinya.
+    if (touchedRef.current !== el) {
+      const end = el.value.length;
+      setCaret(el, end);
+      // Dipasang lagi setelah browser selesai menggambar, supaya kursor tidak tertinggal di luar kolom.
+      requestAnimationFrame(() => {
+        if (fieldRef.current === el && document.activeElement === el && el.value.length === end) setCaret(el, end);
+      });
+    }
+    openCount.current += 1;
+    setField(el);
+    scrollFieldAboveKeyboard(el);
+  }, []);
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
@@ -162,14 +160,17 @@ const open = useCallback((el: Field) => {
       }
       close(true);
     };
-    
     const onFocusIn = (e: FocusEvent) => {
       const el = toField(e.target);
       if (!el) return;
-      silenceNativeKeyboard(el);
+      if (silenceNativeKeyboard(el)) {
+        // Kolom aktif tanpa disentuh (fokus otomatis): aktifkan ulang agar keyboard bawaan tertutup.
+        el.blur();
+        el.focus({ preventScroll: true });
+        return;
+      }
       open(el);
     };
-
     const onFocusOut = (e: FocusEvent) => {
       restoreType(e.target);
       if (e.target !== fieldRef.current) return;
