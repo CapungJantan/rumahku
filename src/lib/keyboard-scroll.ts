@@ -48,17 +48,16 @@ export function sheetHeightForKeyboard(p: {
   return Math.ceil(Math.max(p.current, needed));
 }
 
-/** Area yang sedang diberi ruang gulir tambahan, beserta tinggi asli lembarnya. */
-let spaced: { el: HTMLElement; naturalHeight: number | null } | null = null;
+let activeLiftedBox: HTMLElement | null = null;
 
-/** Mengembalikan halaman atau lembar ke ukuran aslinya setelah keyboard ditutup. */
 export function releaseKeyboardSpace() {
-  if (!spaced) return;
-  const { el, naturalHeight } = spaced;
-  spaced = null;
-  el.removeAttribute(SPACE_ATTR);
-  el.style.removeProperty(SPACE_VAR);
-  if (naturalHeight !== null) el.style.removeProperty("height");
+  if (activeLiftedBox) {
+    activeLiftedBox.style.transform = "";
+    activeLiftedBox.style.transition = "";
+    activeLiftedBox.style.zIndex = "";
+    activeLiftedBox.style.position = "";
+    activeLiftedBox = null;
+  }
 }
 
 function isScrollable(node: HTMLElement) {
