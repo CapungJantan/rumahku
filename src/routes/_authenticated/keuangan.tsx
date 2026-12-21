@@ -1064,7 +1064,7 @@ function KeuanganPage() {
         </Sheet>
       )}
 
-                  {/* Sheet Kelola & Tambah Dompet */}
+      {/* Sheet Kelola & Tambah Dompet */}
       {sheetMode === "dompet" && (
         <Sheet
           open={true}
@@ -1073,7 +1073,6 @@ function KeuanganPage() {
             setShowAddWallet(false);
           }}
           title="Kelola Dompet & Rekening"
-          className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
           {/* Ubah div pembungkus utama menjadi flex col penuh */}
           <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 space-y-4">
@@ -1089,7 +1088,7 @@ function KeuanganPage() {
             </div>
 
             {showAddWallet && (
-              <form onSubmit={handleAddWallet} className="p-4 bg-sand/30 rounded-2xl border border-line space-y-3 shrink-0 overflow-y-auto max-h-[40vh]">
+              <form onSubmit={handleAddWallet} className="p-4 bg-sand/30 rounded-2xl border border-line space-y-3 shrink-0">
                 <div className="text-[13px] font-semibold text-ink">Tambah Dompet Baru</div>
                 <Field label="Nama Dompet / Bank">
                   <TextInput
@@ -1269,7 +1268,6 @@ function KeuanganPage() {
             setEditCatId(null);
           }}
           title="Anggaran Kategori Bulanan"
-          className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px]"
         >
           {/* Ubah div pembungkus utama menjadi flex col penuh */}
           <div className="flex flex-col h-[calc(100dvh-175px)] max-h-[calc(100dvh-175px)] min-h-0 space-y-4">
