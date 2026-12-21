@@ -2,7 +2,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
 import { ArrowLeft, Bell, ChevronRight, LogOut, X } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/lovable-client";
+import { supabase } from "@/integrations/client";
 import { cn } from "@/lib/utils";
 import { initial } from "@/lib/format";
 
