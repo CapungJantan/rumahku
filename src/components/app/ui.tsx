@@ -2,7 +2,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
 import { ArrowLeft, Bell, ChevronRight, LogOut, X } from "lucide-react";
 import { toast } from "sonner";
-import { lovable } from "@/integrations/lovable-client";
+import { supabase } from "@/integrations/lovable-client";
 import { cn } from "@/lib/utils";
 import { initial } from "@/lib/format";
 
@@ -43,7 +43,7 @@ export function Header({
 
   async function signOut() {
     setBusy(true);
-    const { error } = await lovable.auth.signOut({ callbackURL: "/" });
+    const { error } = await supabase.auth.signOut({ callbackURL: "/" });
     if (error) {
       setBusy(false);
       toast.error("Belum bisa keluar. Coba lagi.");
