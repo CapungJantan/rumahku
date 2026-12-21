@@ -55,21 +55,16 @@ export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefine
     });
     if (delta === 0) return;
     const scroller: HTMLElement | Window = container ?? window;
-    // Posisi kursor dicatat sebelum kotak bergeser, lalu dipasang lagi setelah geseran selesai.
+
+    // Posisi kursor dicatat, layar digeser instan (auto), lalu kursor langsung dikunci ulang
     const caret = readCaret(targetEl);
-    scroller.scrollBy({ top: delta, behavior: "smooth" });
-    if (!caret) return;
-    let settled = false;
-    const settle = () => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(fallback);
-      scroller.removeEventListener("scrollend", settle);
+    scroller.scrollBy({ top: delta, behavior: "auto" });
+    if (caret) {
+      restoreCaret(targetEl, caret);
       requestAnimationFrame(() => restoreCaret(targetEl, caret));
-    };
-    const fallback = window.setTimeout(settle, SCROLL_SETTLE_MS);
-    scroller.addEventListener("scrollend", settle);
+    }
   }, 60);
+
 }
 
 /** Batas tunggu sampai geseran halus dianggap selesai, untuk browser tanpa event scrollend. */
