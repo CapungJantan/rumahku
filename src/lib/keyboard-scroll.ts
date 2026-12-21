@@ -28,7 +28,7 @@ export function keyboardScrollDelta(p: {
   return 0;
 }
 
-/** Menggeser kolom hanya bila tertutup custom keyboard (atau judul sheet). */
+/** Menggeser kolom hanya bila tertutup custom keyboard (atau judul sheet). 
 export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefined) {
   if (!targetEl) return;
   // Tunggu keyboard dan ruang gulir formulir selesai dirender.
@@ -65,6 +65,10 @@ export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefine
     }
   }, 60);
 
+} */
+
+export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefined) {
+  // Dinonaktifkan: tidak ada pergeseran layar agar instan sama persis dengan Kalender, Goals, dan Keluarga
 }
 
 /** Batas tunggu sampai geseran halus dianggap selesai, untuk browser tanpa event scrollend. */
