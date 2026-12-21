@@ -2,7 +2,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
 import { ArrowLeft, Bell, ChevronRight, LogOut, X } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable-client";
 import { cn } from "@/lib/utils";
 import { initial } from "@/lib/format";
 
@@ -43,12 +43,13 @@ export function Header({
 
   async function signOut() {
     setBusy(true);
-    const { error } = await supabase.auth.signOut();
+    const { error } = await lovable.auth.signOut({ callbackURL: "/" });
     if (error) {
       setBusy(false);
       toast.error("Belum bisa keluar. Coba lagi.");
       return;
     }
+    await router.invalidate();
     setPanel("none");
     setConfirmOut(false);
     setBusy(false);
@@ -58,7 +59,7 @@ export function Header({
     return (
     <>
       {/* Header Freeze (Sticky) Berlatar Terakota */}
-      <div className="sticky top-0 z-30 h-16 px-5 flex items-center justify-between bg-terra text-surface shadow-xs">
+      <div data-kb-top="" className="sticky top-0 z-30 h-16 px-5 flex items-center justify-between bg-terra text-surface shadow-xs">
         {/* Sisi Kiri: Logo Berlingkar Putih + Nama Rumahku */}
         <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
           <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
@@ -225,11 +226,17 @@ const KEYBOARD_INPUT_TYPES = new Set(["text", "search", "email", "url", "tel", "
 export function TextInput({ className, inputMode, ...p }: InputHTMLAttributes<HTMLInputElement>) {
   const type = p.type ?? "text";
   const native = "data-native-keyboard" in p || !KEYBOARD_INPUT_TYPES.has(type);
+  // Kolom angka dirender sebagai teks berisi angka: hanya kolom teks yang kursornya bisa ditempatkan di mana saja.
+  const asDigits = !native && type === "number";
   const numeric = inputMode === "numeric" || inputMode === "decimal" || inputMode === "tel" || type === "number" || type === "tel";
   // Keyboard bawaan dimatikan sejak kolom dirender, bukan baru saat disentuh.
   const keyboardProps = native
     ? (inputMode ? { inputMode } : {})
-    : { inputMode: "none" as const, "data-kb-mode": numeric ? "numeric" : "text" };
+    : {
+        inputMode: "none" as const,
+        "data-kb-mode": numeric ? "numeric" : "text",
+        ...(asDigits ? { type: "text", pattern: p.pattern ?? "[0-9]*" } : {}),
+      };
   return <input {...p} {...keyboardProps} className={cn("w-full h-12 rounded-full bg-sand px-5 text-[15px] placeholder:text-muted outline-none focus:ring-2 focus:ring-terra/40", className)} />;
 }
 export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) {
@@ -428,7 +435,7 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="Tutup" onClick={onClose} onTouchMove={(e) => e.preventDefault()} className={cn("absolute inset-0 bg-ink/40 transition-opacity", open ? "opacity-100" : "opacity-0")} />
-      <div className={cn("absolute bottom-0 inset-x-0 mx-auto max-w-[440px] bg-surface rounded-t-[28px] max-h-[88vh] overflow-y-auto overscroll-contain pb-3 shadow-[0_500px_0_500px_var(--surface)] transition-transform duration-200", className, open ? "translate-y-0" : "translate-y-full")}>
+      <div className={cn("absolute bottom-0 inset-x-0 mx-auto max-w-[440px] bg-surface rounded-t-[28px] max-h-[88vh] overflow-y-auto overscroll-contain pb-3 shadow-[0_500px_0_500px_var(--surface)] transition-transform duration-200", className, open ? "translate-y-0" : "translate-y-full")} data-kb-scroll="">
         <div className="sticky top-0 bg-surface pt-3 pb-2 px-5 z-10">
           <div className="w-10 h-1.5 rounded-full bg-line mx-auto mb-3" />
           <div className="flex items-center justify-between">
