@@ -77,22 +77,22 @@ export function arrangeForKeyboard(field: HTMLElement) {
   const keyboardTop = keyboard.getBoundingClientRect().top;
   const safeBottom = keyboardTop - KEYBOARD_GAP;
 
-  // Cari kotak pembungkus (Field/label atau container kartu form)
+  // Cari kotak pembungkus input (label / container kartu)
   const box = field.closest<HTMLElement>("label") ?? field.parentElement ?? field;
 
-  // Kembalikan kotak sebelumnya jika berpindah kolom
+  // Jika sebelumnya ada kotak lain yang terangkat, kembalikan dulu
   if (activeLiftedBox && activeLiftedBox !== box) {
     releaseKeyboardSpace();
   }
 
   const rect = box.getBoundingClientRect();
 
-  // Jika posisi kotak sudah aman di atas keyboard (seperti pada formulir Anggaran), DIAM TOTAL.
+  // 1. Jika kotak input sudah berada aman di atas keyboard (seperti di Anggaran), DIAM TOTAL
   if (rect.bottom <= safeBottom) {
     return;
   }
 
-  // Jika tertutup keyboard, angkat HANYA kotak ini secukupnya
+  // 2. Hanya jika posisinya tertutup keyboard, angkat HANYA kotak ini secukupnya
   const delta = Math.ceil(rect.bottom - safeBottom);
   box.style.position = "relative";
   box.style.zIndex = "30";
