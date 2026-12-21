@@ -217,10 +217,15 @@ export function BackRow({ to, title, sub, children }: { to: string; title?: stri
   );
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  // Teks label tidak bisa diseleksi, supaya kursor sistem tidak menempel di label.
-  return <label className="block space-y-2"><span className="block select-none text-[14px] text-muted">{label}</span>{children}</label>;
+export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <label className={cn("block space-y-2 will-change-transform", className)}>
+      <span className="block select-none text-[14px] text-muted">{label}</span>
+      {children}
+    </label>
+  );
 }
+
 /** Jenis kolom yang dilayani custom keyboard; tanggal, berkas dan sejenisnya tetap bawaan perangkat. */
 const KEYBOARD_INPUT_TYPES = new Set(["text", "search", "email", "url", "tel", "password", "number"]);
 export function TextInput({ className, inputMode, ...p }: InputHTMLAttributes<HTMLInputElement>) {
