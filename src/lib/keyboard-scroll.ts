@@ -73,31 +73,54 @@ function isScrollable(node: HTMLElement) {
 export function arrangeForKeyboard(field: HTMLElement) {
   const keyboard = document.querySelector<HTMLElement>(`[${KEYBOARD_ATTR}]`);
   if (!keyboard || !field.isConnected) return;
-
   const keyboardTop = keyboard.getBoundingClientRect().top;
-  const safeBottom = keyboardTop - KEYBOARD_GAP;
+  const keyboardHeight = Math.max(0, window.innerHeight - keyboardTop);
 
-  // Cari kotak pembungkus input (label / container kartu)
-  const box = field.closest<HTMLElement>("label") ?? field.parentElement ?? field;
+  const sheet = field.closest<HTMLElement>(`[${SCROLL_ROOT_ATTR}]`);
+  const root = sheet ?? document.body;
+  if (spaced && spaced.el !== root) releaseKeyboardSpace();
+  if (!spaced) {
+    // Tinggi asli diukur sebelum ruang gulir ditambahkan, supaya lembar tidak membesar.
+    spaced = { el: root, naturalHeight: sheet ? sheet.getBoundingClientRect().height : null };
+  }
+  root.style.setProperty(SPACE_VAR, `${Math.ceil(keyboardHeight)}px`);
+  root.setAttribute(SPACE_ATTR, "");
 
-  // Jika sebelumnya ada kotak lain yang terangkat, kembalikan dulu
-  if (activeLiftedBox && activeLiftedBox !== box) {
-    releaseKeyboardSpace();
+  let visibleTop = HEADER_GAP;
+  if (sheet) {
+    const headerHeight = sheet.querySelector<HTMLElement>(":scope > .sticky")?.offsetHeight ?? 0;
+    const height = sheetHeightForKeyboard({
+      current: spaced.naturalHeight ?? 0,
+      keyboardHeight,
+      headerHeight,
+      fieldHeight: field.getBoundingClientRect().height,
+    });
+    sheet.style.height = `${height}px`;
+    visibleTop = sheet.getBoundingClientRect().top + headerHeight + HEADER_GAP;
+  } else {
+    for (const bar of document.querySelectorAll<HTMLElement>(`[${TOP_BAR_ATTR}]`)) {
+      const rect = bar.getBoundingClientRect();
+      if (rect.height > 0 && rect.top <= 0) visibleTop = Math.max(visibleTop, rect.bottom + HEADER_GAP);
+    }
   }
 
-  const rect = box.getBoundingClientRect();
+  const rect = field.getBoundingClientRect();
+  let remaining = keyboardScrollDelta({
+    fieldTop: rect.top,
+    fieldBottom: rect.bottom,
+    keyboardTop,
+    visibleTop,
+  });
+  if (Math.abs(remaining) < 1) return;
 
-  // 1. Jika kotak input sudah berada aman di atas keyboard (seperti di Anggaran), DIAM TOTAL
-  if (rect.bottom <= safeBottom) {
-    return;
+  // Daftar gulir di dalam lembar dipakai lebih dulu; sisanya ditanggung lembar atau halaman.
+  for (let node = field.parentElement; node && node !== root && node !== document.body; node = node.parentElement) {
+    if (!isScrollable(node)) continue;
+    const before = node.scrollTop;
+    node.scrollTop = before + remaining;
+    remaining -= node.scrollTop - before;
+    if (Math.abs(remaining) < 1) return;
   }
-
-  // 2. Hanya jika posisinya tertutup keyboard, angkat HANYA kotak ini secukupnya
-  const delta = Math.ceil(rect.bottom - safeBottom);
-  box.style.position = "relative";
-  box.style.zIndex = "30";
-  box.style.transition = "transform 180ms cubic-bezier(0.16, 1, 0.3, 1)";
-  box.style.transform = `translateY(-${delta}px)`;
-
-  activeLiftedBox = box;
+  if (sheet) sheet.scrollTop += remaining;
+  else window.scrollBy(0, remaining);
 }
