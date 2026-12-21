@@ -1,12 +1,17 @@
 /** Jarak kolom isian dari tepi atas custom keyboard (px). */
 export const KEYBOARD_GAP = 16;
-/** Ruang gulir tambahan di bawah formulir selama custom keyboard terbuka. */
-export const KEYBOARD_FORM_PADDING = "240px";
 /** Penanda elemen custom keyboard, dipakai untuk mengukur tinggi aslinya. */
 export const KEYBOARD_ATTR = "data-custom-keyboard";
+/** Penanda area gulir lembar isian (Sheet); halaman biasa digulir lewat jendela. */
+export const SCROLL_ROOT_ATTR = "data-kb-scroll";
+/** Penanda bilah atas aplikasi yang menutupi bagian atas halaman. */
+export const TOP_BAR_ATTR = "data-kb-top";
 
-const FALLBACK_KEYBOARD_HEIGHT = 290;
+const SPACE_ATTR = "data-kb-space";
+const SPACE_VAR = "--kb-space";
 const HEADER_GAP = 8;
+/** Bagian kolom tinggi (mis. kotak cerita) yang dijamin terlihat di atas keyboard. */
+const MAX_FIELD_ROOM = 160;
 
 /**
  * Jarak gulir yang dibutuhkan agar kolom terlihat di atas keyboard.
@@ -28,71 +33,95 @@ export function keyboardScrollDelta(p: {
   return 0;
 }
 
-/** Menggeser kolom hanya bila tertutup custom keyboard (atau judul sheet). 
-export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefined) {
-  if (!targetEl) return;
-  // Tunggu keyboard dan ruang gulir formulir selesai dirender.
-  window.setTimeout(() => {
-    if (!targetEl.isConnected) return;
-    const rect = targetEl.getBoundingClientRect();
-    const keyboard = document.querySelector<HTMLElement>(`[${KEYBOARD_ATTR}]`);
-    const keyboardTop = keyboard
-      ? keyboard.getBoundingClientRect().top
-      : window.innerHeight - FALLBACK_KEYBOARD_HEIGHT;
+/**
+ * Tinggi lembar isian selama keyboard terbuka. Lembar tidak ikut membesar; hanya lembar
+ * yang terlalu pendek dinaikkan secukupnya agar satu kolom muat di antara judul dan keyboard.
+ */
+export function sheetHeightForKeyboard(p: {
+  current: number;
+  keyboardHeight: number;
+  headerHeight: number;
+  fieldHeight: number;
+}): number {
+  const needed =
+    p.keyboardHeight + p.headerHeight + HEADER_GAP + Math.min(p.fieldHeight, MAX_FIELD_ROOM) + KEYBOARD_GAP;
+  return Math.ceil(Math.max(p.current, needed));
+}
 
-    const container = targetEl.closest<HTMLElement>(".overflow-y-auto");
-    const header = container?.querySelector<HTMLElement>(":scope > .sticky");
-    const visibleTop =
-      (container ? container.getBoundingClientRect().top : 0) +
-      (header ? header.offsetHeight : 0) +
-      HEADER_GAP;
+/** Area yang sedang diberi ruang gulir tambahan, beserta tinggi asli lembarnya. */
+let spaced: { el: HTMLElement; naturalHeight: number | null } | null = null;
 
-    const delta = keyboardScrollDelta({
-      fieldTop: rect.top,
-      fieldBottom: rect.bottom,
-      keyboardTop,
-      visibleTop,
+/** Mengembalikan halaman atau lembar ke ukuran aslinya setelah keyboard ditutup. */
+export function releaseKeyboardSpace() {
+  if (!spaced) return;
+  const { el, naturalHeight } = spaced;
+  spaced = null;
+  el.removeAttribute(SPACE_ATTR);
+  el.style.removeProperty(SPACE_VAR);
+  if (naturalHeight !== null) el.style.removeProperty("height");
+}
+
+function isScrollable(node: HTMLElement) {
+  if (node.scrollHeight <= node.clientHeight) return false;
+  const overflow = getComputedStyle(node).overflowY;
+  return overflow === "auto" || overflow === "scroll";
+}
+
+/**
+ * Menata halaman untuk kolom yang sedang diisi, dalam satu langkah tanpa jeda:
+ * ruang gulir disediakan setinggi keyboard, lalu kolom digeser hanya bila tertutup.
+ */
+export function arrangeForKeyboard(field: HTMLElement) {
+  const keyboard = document.querySelector<HTMLElement>(`[${KEYBOARD_ATTR}]`);
+  if (!keyboard || !field.isConnected) return;
+  const keyboardTop = keyboard.getBoundingClientRect().top;
+  const keyboardHeight = Math.max(0, window.innerHeight - keyboardTop);
+
+  const sheet = field.closest<HTMLElement>(`[${SCROLL_ROOT_ATTR}]`);
+  const root = sheet ?? document.body;
+  if (spaced && spaced.el !== root) releaseKeyboardSpace();
+  if (!spaced) {
+    // Tinggi asli diukur sebelum ruang gulir ditambahkan, supaya lembar tidak membesar.
+    spaced = { el: root, naturalHeight: sheet ? sheet.getBoundingClientRect().height : null };
+  }
+  root.style.setProperty(SPACE_VAR, `${Math.ceil(keyboardHeight)}px`);
+  root.setAttribute(SPACE_ATTR, "");
+
+  let visibleTop = HEADER_GAP;
+  if (sheet) {
+    const headerHeight = sheet.querySelector<HTMLElement>(":scope > .sticky")?.offsetHeight ?? 0;
+    const height = sheetHeightForKeyboard({
+      current: spaced.naturalHeight ?? 0,
+      keyboardHeight,
+      headerHeight,
+      fieldHeight: field.getBoundingClientRect().height,
     });
-    if (delta === 0) return;
-    const scroller: HTMLElement | Window = container ?? window;
-
-    // Posisi kursor dicatat, layar digeser instan (auto), lalu kursor langsung dikunci ulang
-    const caret = readCaret(targetEl);
-    scroller.scrollBy({ top: delta, behavior: "auto" });
-    if (caret) {
-      restoreCaret(targetEl, caret);
-      requestAnimationFrame(() => restoreCaret(targetEl, caret));
+    sheet.style.height = `${height}px`;
+    visibleTop = sheet.getBoundingClientRect().top + headerHeight + HEADER_GAP;
+  } else {
+    for (const bar of document.querySelectorAll<HTMLElement>(`[${TOP_BAR_ATTR}]`)) {
+      const rect = bar.getBoundingClientRect();
+      if (rect.height > 0 && rect.top <= 0) visibleTop = Math.max(visibleTop, rect.bottom + HEADER_GAP);
     }
-  }, 60);
-
-} */
-
-export function scrollFieldAboveKeyboard(targetEl: HTMLElement | null | undefined) {
-  // Dinonaktifkan: tidak ada pergeseran layar agar instan sama persis dengan Kalender, Goals, dan Keluarga
-}
-
-/** Batas tunggu sampai geseran halus dianggap selesai, untuk browser tanpa event scrollend. */
-const SCROLL_SETTLE_MS = 400;
-
-type Caret = { start: number; end: number; value: string };
-
-function readCaret(el: HTMLElement): Caret | null {
-  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return null;
-  try {
-    const { selectionStart: start, selectionEnd: end } = el;
-    return start === null || end === null ? null : { start, end, value: el.value };
-  } catch {
-    return null;
   }
-}
 
-/** Kursor dikunci ulang hanya bila kolom masih aktif dan isinya belum berubah selama geseran. */
-function restoreCaret(el: HTMLElement, caret: Caret) {
-  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
-  if (document.activeElement !== el || el.value !== caret.value) return;
-  try {
-    el.setSelectionRange(caret.start, caret.end);
-  } catch {
-    // Kolom tanpa dukungan posisi kursor dibiarkan apa adanya.
+  const rect = field.getBoundingClientRect();
+  let remaining = keyboardScrollDelta({
+    fieldTop: rect.top,
+    fieldBottom: rect.bottom,
+    keyboardTop,
+    visibleTop,
+  });
+  if (Math.abs(remaining) < 1) return;
+
+  // Daftar gulir di dalam lembar dipakai lebih dulu; sisanya ditanggung lembar atau halaman.
+  for (let node = field.parentElement; node && node !== root && node !== document.body; node = node.parentElement) {
+    if (!isScrollable(node)) continue;
+    const before = node.scrollTop;
+    node.scrollTop = before + remaining;
+    remaining -= node.scrollTop - before;
+    if (Math.abs(remaining) < 1) return;
   }
+  if (sheet) sheet.scrollTop += remaining;
+  else window.scrollBy(0, remaining);
 }
