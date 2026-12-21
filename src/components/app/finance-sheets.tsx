@@ -219,7 +219,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
         </Field>
 
         <div className="space-y-2">
-          <label className="block text-[14px] text-muted">Pilih Dompet / Akun</label>
+          <div className="text-[14px] text-muted select-none">Pilih Dompet / Akun</div>
           <CustomSelect
             value={txWalletId}
             onChange={setTxWalletId}
@@ -234,9 +234,9 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-[13px] font-semibold text-muted">
+            <span className="text-[13px] font-semibold text-muted select-none">
               Kategori {txType === "income" ? "Pemasukan" : "Pengeluaran"}
-            </label>
+            </span>
             <div className="flex items-center gap-2.5">
               {!isAddingCat && !isEditingCat && txCatId && (
                 <button
@@ -382,11 +382,10 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
       open={true}
       onClose={onClose}
       title="Transfer Antar Dompet"
-      className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px] !pb-10 overscroll-contain"
     >
       <form
         onSubmit={submit}
-        className="space-y-4 pb-20"
+        className="space-y-4"
       >
         <Field label="Tanggal Transfer">
           <TextInput
