@@ -167,15 +167,14 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
   }
 
   return (
-    <Sheet
+   <Sheet
       open={true}
       onClose={onClose}
       title="Catat Transaksi"
-      className="top-16 max-h-[calc(100dvh-64px)] rounded-t-[24px] !pb-10 overscroll-contain"
     >
       <form
         onSubmit={submit}
-        className="space-y-4 pb-20"
+        className="space-y-4"
       >
         <div className="flex rounded-full bg-sand/60 p-1">
           <button
