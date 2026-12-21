@@ -97,15 +97,16 @@ export function KeyboardHost() {
   }, []);
 
   const close = useCallback((blur: boolean) => {
-    const el = fieldRef.current;
-    if (!el) return;
-    fieldRef.current = null;
-    setField(null);
-    // Selama jari masih menempel, ukuran halaman ditahan agar tombol yang ditekan tidak bergeser.
-    releasePending.current = true;
-    releaseAfter(pointerDown.current ? 2000 : RELEASE_MS);
-    if (blur && document.activeElement === el) el.blur();
-  }, [releaseAfter]);
+  const el = fieldRef.current;
+  if (!el) return;
+  fieldRef.current = null;
+  setField(null);
+  
+  // Mengembalikan kotak isian ke posisi semula seketika
+  releaseKeyboardSpace();
+  
+  if (blur && document.activeElement === el) el.blur();
+}, []);
 
   const open = useCallback((el: Field) => {
     if (fieldRef.current === el) return;
