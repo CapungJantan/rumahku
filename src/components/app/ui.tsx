@@ -59,7 +59,7 @@ export function Header({
     return (
     <>
       {/* Header Freeze (Sticky) Berlatar Terakota */}
-      <div data-kb-top="" className="sticky top-0 z-30 h-16 px-5 flex items-center justify-between bg-terra text-surface shadow-xs">
+      <div className="sticky top-0 z-30 h-16 px-5 flex items-center justify-between bg-terra text-surface shadow-xs">
         {/* Sisi Kiri: Logo Berlingkar Putih + Nama Rumahku */}
         <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
           <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
@@ -219,7 +219,7 @@ export function BackRow({ to, title, sub, children }: { to: string; title?: stri
 
 export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <label className={cn("block space-y-2 will-change-transform", className)}>
+    <label className={cn("block space-y-2", className)}>
       <span className="block select-none text-[14px] text-muted">{label}</span>
       {children}
     </label>
@@ -440,7 +440,7 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="Tutup" onClick={onClose} onTouchMove={(e) => e.preventDefault()} className={cn("absolute inset-0 bg-ink/40 transition-opacity", open ? "opacity-100" : "opacity-0")} />
-      <div className={cn("absolute bottom-0 inset-x-0 mx-auto max-w-[440px] bg-surface rounded-t-[28px] max-h-[88vh] overflow-y-auto overscroll-contain pb-3 shadow-[0_500px_0_500px_var(--surface)] transition-transform duration-200", className, open ? "translate-y-0" : "translate-y-full")} data-kb-scroll="">
+      <div className={cn("absolute bottom-0 inset-x-0 mx-auto max-w-[440px] bg-surface rounded-t-[28px] max-h-[88vh] overflow-y-auto overscroll-contain pb-3 shadow-[0_500px_0_500px_var(--surface)] transition-transform duration-200", className, open ? "translate-y-0" : "translate-y-full")} >
         <div className="sticky top-0 bg-surface pt-3 pb-2 px-5 z-10">
           <div className="w-10 h-1.5 rounded-full bg-line mx-auto mb-3" />
           <div className="flex items-center justify-between">
