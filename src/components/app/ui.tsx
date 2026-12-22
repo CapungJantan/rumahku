@@ -226,24 +226,18 @@ export function Field({ label, children, className }: { label: string; children:
   );
 }
 
-/** Jenis kolom yang dilayani custom keyboard; tanggal, berkas dan sejenisnya tetap bawaan perangkat. */
-const KEYBOARD_INPUT_TYPES = new Set(["text", "search", "email", "url", "tel", "password", "number"]);
-export function TextInput({ className, inputMode, ...p }: InputHTMLAttributes<HTMLInputElement>) {
-  const type = p.type ?? "text";
-  const native = "data-native-keyboard" in p || !KEYBOARD_INPUT_TYPES.has(type);
-  // Kolom angka dirender sebagai teks berisi angka: hanya kolom teks yang kursornya bisa ditempatkan di mana saja.
-  const asDigits = !native && type === "number";
-  const numeric = inputMode === "numeric" || inputMode === "decimal" || inputMode === "tel" || type === "number" || type === "tel";
-  // Keyboard bawaan dimatikan sejak kolom dirender, bukan baru saat disentuh.
-  const keyboardProps = native
-    ? (inputMode ? { inputMode } : {})
-    : {
-        inputMode: "none" as const,
-        "data-kb-mode": numeric ? "numeric" : "text",
-        ...(asDigits ? { type: "text", pattern: p.pattern ?? "[0-9]*" } : {}),
-      };
-  return <input {...p} {...keyboardProps} className={cn("w-full h-12 rounded-full bg-sand px-5 text-[15px] placeholder:text-muted outline-none focus:ring-2 focus:ring-terra/40", className)} />;
+export function TextInput({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      {...p}
+      className={cn(
+        "w-full h-12 rounded-full bg-sand px-5 text-[15px] placeholder:text-muted outline-none focus:ring-2 focus:ring-terra/40",
+        className
+      )}
+    />
+  );
 }
+
 export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...p} className={cn("w-full h-12 rounded-full bg-sand px-5 text-[15px] outline-none appearance-none focus:ring-2 focus:ring-terra/40 bg-[length:16px] bg-no-repeat bg-[right_1rem_center]", className)}
     style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A7A6D' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")" }}>{children}</select>;
