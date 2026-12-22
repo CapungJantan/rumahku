@@ -11,7 +11,7 @@ const HEADER_GAP = 8;
 const MAX_FIELD_ROOM = 160;
 
 /**
- * Perhitungan jarak gulir pembantu (tetap dipertahankan untuk kompatibilitas fungsi & pengujian).
+ * Perhitungan pembantu (dipertahankan agar tidak ada fungsi lain yang error).
  */
 export function keyboardScrollDelta(p: {
   fieldTop: number;
@@ -28,9 +28,6 @@ export function keyboardScrollDelta(p: {
   return 0;
 }
 
-/**
- * Perhitungan tinggi lembar pembantu (tetap dipertahankan untuk kompatibilitas).
- */
 export function sheetHeightForKeyboard(p: {
   current: number;
   keyboardHeight: number;
@@ -43,16 +40,15 @@ export function sheetHeightForKeyboard(p: {
 }
 
 /**
- * Mode melayang murni: tidak ada ruang atau transformasi yang perlu di-reset saat keyboard ditutup.
+ * Tidak ada ruang atau transformasi yang perlu diubah saat keyboard ditutup.
  */
 export function releaseKeyboardSpace() {
-  // Diam total: tidak ada elemen yang dipindahkan atau diubah.
+  // Layar diam: tidak ada pergeseran yang perlu dikembalikan.
 }
 
 /**
- * Mode melayang murni:
- * Keyboard muncul sebagai kartu melayang di atas konten.
- * Semua kotak dan header di baliknya DIAM TOTAL tanpa pergeseran atau efek bouncing.
+ * Pergeseran saat keyboard pertama kali muncul DIHILANGKAN TOTAL:
+ * Layar dan Header atas tetap tenang dan diam di tempatnya sejak awal.
  */
 export function arrangeForKeyboard(_field: HTMLElement) {
   // Diam total: tidak menggeser window, sheet, ataupun kotak isian.
