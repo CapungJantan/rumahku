@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Mark, Sheet, TabBar } from "@/components/app/ui";
+import { QuickCatat } from "@/components/app/quick-catat";
 import { persistSnapshots, restoreSnapshot } from "@/lib/snapshot";
 import { homeQuery } from "@/lib/home.functions";
 import { toast } from "sonner";
@@ -628,6 +629,9 @@ function AuthenticatedLayout() {
 
       {/* TabBar Menetap di Bawah */}
       <TabBar />
+
+      {/* Menu Catat Cepat Melayang (hanya untuk akun yang sudah punya keluarga) */}
+      {familyId && <QuickCatat />}
 
       {/* Lembar Notifikasi */}
       <Sheet open={alertOpen} onClose={() => setAlertOpen(false)} title="Pengingat & Notifikasi">
