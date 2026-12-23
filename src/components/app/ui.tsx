@@ -273,8 +273,8 @@ export function CustomSelect({
     if (!open && btnRef.current) {
       const rect = btnRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
-      // Jika sisa ruang bawah kurang dari 220px dan ruang atas lebih lega, buka ke atas
-      setDropUp(spaceBelow < 220 && rect.top > spaceBelow);
+      // Gunakan batas 190px (setara tinggi 4 pilihan)
+      setDropUp(spaceBelow < 190 && rect.top > spaceBelow);
     }
     setOpen((prev) => !prev);
   };
@@ -329,10 +329,11 @@ export function CustomSelect({
 
           <ul
             className={cn(
-              "absolute left-0 right-0 z-50 max-h-52 overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-float space-y-1",
+              "absolute left-0 right-0 z-50 max-h-[188px] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-1.5 shadow-float space-y-1",
               dropUp ? "bottom-full mb-2" : "top-full mt-2"
             )}
           >
+
             {options.map((opt) => {
               const isSelected = opt.value === value;
               return (
