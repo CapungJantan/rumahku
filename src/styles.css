@@ -23,6 +23,9 @@
   --color-clay: var(--clay);
   --color-sage: var(--sage);
   --color-sand: var(--sand);
+  --color-catat-income: var(--catat-income);
+  --color-catat-expense: var(--catat-expense);
+  --color-catat-transfer: var(--catat-transfer);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
