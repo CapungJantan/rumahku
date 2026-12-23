@@ -183,34 +183,45 @@ function TransaksiPage() {
   const typeLabel = filterTxType === "all" ? "Semua Tipe" : filterTxType === "income" ? "Pemasukan" : filterTxType === "expense" ? "Pengeluaran" : "Transfer";
   const exportPeriod = `${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}${range.startDate ? ` · ${range.startDate} – ${range.endDate}` : ""} · ${typeLabel} · ${categories.find((c) => c.id === filterCategory)?.name ?? "Semua Kategori"}${historySearch ? ` · Cari: ${historySearch}` : ""}`;
 
-  return (
+    return (
     <div className="mx-auto max-w-[440px]">
-      <Screen className="space-y-4">
-        {header}
+      <Screen className="space-y-3">
+        {/* Header Freeze: Judul dan Tombol Filter Rapat & Menetap Bersama */}
+        <div className="sticky top-16 z-20 -mx-5 px-5 pt-2 pb-2.5 bg-bg space-y-2 border-b border-line/40">
+          <div className="flex items-center gap-3">
+            <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink">
+              <ArrowLeft size={18} />
+            </Link>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-[18px] font-semibold text-ink leading-tight">Riwayat Transaksi</h1>
+              <p className="text-[12px] text-muted truncate">Semua pemasukan, pengeluaran, dan transfer</p>
+            </div>
+          </div>
 
-        <div className="flex items-center justify-between gap-2">
-          <TransactionFilters
-            wallets={wallets}
-            walletId={filterWalletId}
-            setWalletId={(v) => { setFilterWalletId(v); setHistoryPage(0); }}
-            type={filterTxType}
-            setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
-            category={filterCategory}
-            setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }}
-            categories={categories}
-            start={startDate}
-            end={endDate}
-            setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
-            setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
-          />
-          <TransactionExport
-            key={JSON.stringify(historyFilters)}
-            filters={historyFilters}
-            wallets={wallets}
-            categories={categories}
-            period={exportPeriod}
-            disabled={invalidRange || searchTx !== historySearch}
-          />
+          <div className="flex items-center justify-between gap-2">
+            <TransactionFilters
+              wallets={wallets}
+              walletId={filterWalletId}
+              setWalletId={(v) => { setFilterWalletId(v); setHistoryPage(0); }}
+              type={filterTxType}
+              setType={(v) => { setFilterTxType(v); setHistoryPage(0); }}
+              category={filterCategory}
+              setCategory={(v) => { setFilterCategory(v); setHistoryPage(0); }}
+              categories={categories}
+              start={startDate}
+              end={endDate}
+              setStart={(v) => { setStartDate(v); setHistoryPage(0); }}
+              setEnd={(v) => { setEndDate(v); setHistoryPage(0); }}
+            />
+            <TransactionExport
+              key={JSON.stringify(historyFilters)}
+              filters={historyFilters}
+              wallets={wallets}
+              categories={categories}
+              period={exportPeriod}
+              disabled={invalidRange || searchTx !== historySearch}
+            />
+          </div>
         </div>
 
         {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
