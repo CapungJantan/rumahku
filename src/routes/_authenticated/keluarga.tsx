@@ -23,6 +23,7 @@ import {
 } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/keluarga")({
+  validateSearch: (search): { tab?: "requests" } => (search["tab"] === "requests" ? { tab: "requests" } : {}),
   head: () => ({
     meta: [
       { title: "Keluarga · Rumahku" },
@@ -43,7 +44,8 @@ function KeluargaPage() {
   const { data } = useSuspenseQuery(homeQuery("family"));
 
   // Tab aktif
-  const [activeTab, setActiveTab] = useState<"anggota" | "requests" | "jurnal">("anggota");
+  const initialTab = Route.useSearch().tab;
+  const [activeTab, setActiveTab] = useState<"anggota" | "requests" | "jurnal">(initialTab ?? "anggota");
 
   // Sheet states
   const [sheetMode, setSheetMode] = useState<"none" | "member" | "request" | "journal" | "parent">("none");
