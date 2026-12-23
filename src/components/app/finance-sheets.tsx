@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,13 +6,41 @@ import { financeQuery } from "@/lib/finance.functions";
 import { applyOptimisticTx } from "@/lib/finance-optimistic";
 import { rpShort, toISODate, parseAmount, fmtAmountInput } from "@/lib/format";
 import type { Category, Tx, Wallet } from "@/lib/data";
-import { Btn, CustomSelect, Field, Select, Sheet, TextInput } from "@/components/app/ui";
+import type { ReactNode } from "react";
+import { Btn, CustomSelect, Select, TextInput } from "@/components/app/ui";
 
 type NewTx = Omit<Tx, "id" | "created_at"> & Partial<Pick<Tx, "id" | "created_at">>;
 type Me = { id: string; family_id: string };
 type WalletBalance = { id: string; balance: number };
 
-const dateClass = "block appearance-none text-left leading-[3rem] min-w-0 [&::-webkit-date-and-time-value]:text-left";
+// Gaya ringkas & seragam untuk formulir di menu catat cepat
+const labelClass = "block select-none text-[12px] font-medium text-ink/60";
+const inputClass = "h-10 bg-surface px-3.5 text-[13px]";
+const dateClass = `${inputClass} block appearance-none text-left leading-[2.5rem] min-w-0 [&::-webkit-date-and-time-value]:text-left`;
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block space-y-1">
+      <span className={labelClass}>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function AmountInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <span className="relative block">
+      <span aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-medium text-ink/50">Rp</span>
+      <TextInput
+        placeholder="0"
+        value={value}
+        inputMode="numeric"
+        onChange={(e) => onChange(fmtAmountInput(e.target.value))}
+        className="h-12 bg-surface pl-10 pr-3.5 text-[20px] font-semibold tabular-nums tracking-[-0.01em]"
+      />
+    </span>
+  );
+}
 
 function useOptimisticTx(successMsg: string, failMsg: string) {
   const qc = useQueryClient();
@@ -46,11 +74,10 @@ function useOptimisticTx(successMsg: string, failMsg: string) {
 
 const amountOf = (s: string) => Number(s.replace(/\D/g, "") || 0);
 
-export function CatatSheet({ onClose, me, wallets, categories, walletBalances }: {
-  onClose: () => void; me: Me; wallets: Wallet[]; categories: Category[]; walletBalances: WalletBalance[];
+export function CatatForm({ onDone, type: txType, me, wallets, categories, walletBalances }: {
+  onDone: () => void; type: "expense" | "income"; me: Me; wallets: Wallet[]; categories: Category[]; walletBalances: WalletBalance[];
 }) {
   const qc = useQueryClient();
-  const [txType, setTxType] = useState<"expense" | "income">("expense");
   const [txDate, setTxDate] = useState(() => toISODate(new Date()));
   const [txAmount, setTxAmount] = useState("");
   const [txWalletId, setTxWalletId] = useState(wallets[0]?.id ?? "");
@@ -163,66 +190,21 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
       date: txDate || toISODate(new Date()),
       note: txNote.trim(),
     } as NewTx);
-    onClose();
+    onDone();
   }
 
   return (
-   <Sheet
-      open={true}
-      onClose={onClose}
-      title="Catat Transaksi"
-    >
-      <form
-        onSubmit={submit}
-        className="space-y-4"
-      >
-        <div className="flex rounded-full bg-sand/60 p-1">
-          <button
-            type="button"
-            onClick={() => setTxType("expense")}
-            className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
-              txType === "expense" ? "bg-terra text-white shadow-sm" : "text-muted"
-            }`}
-          >
-            Pengeluaran
-          </button>
-          <button
-            type="button"
-            onClick={() => setTxType("income")}
-            className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
-              txType === "income" ? "bg-sage text-white shadow-sm" : "text-muted"
-            }`}
-          >
-            Pemasukan
-          </button>
-        </div>
-
-        <Field label="Tanggal Transaksi">
-          <TextInput
-            required
-            type="date"
-            className={dateClass}
-            value={txDate}
-            onChange={(e) => setTxDate(e.target.value)}
-          />
+    <form onSubmit={submit} className="space-y-3">
+        <Field label="Nominal">
+          <AmountInput value={txAmount} onChange={setTxAmount} />
         </Field>
 
-        {/* 1. NOMINAL: Keyboard Numeric + Spotlight */}
-        <Field label="Nominal (Rp)">
-          <TextInput
-            placeholder="0"
-            value={txAmount}
-            inputMode="numeric"
-            onChange={(e) => setTxAmount(fmtAmountInput(e.target.value))}
-            className="bg-surface"
-          />
-        </Field>
-
-        <div className="space-y-2">
-          <div className="text-[14px] text-muted select-none">Pilih Dompet / Akun</div>
+        <div className="space-y-1.5">
+          <div className={labelClass}>Dompet</div>
           <CustomSelect
             value={txWalletId}
             onChange={setTxWalletId}
+            buttonClassName={inputClass}
             options={wallets.map((w) => ({
               value: String(w.id),
               label: w.name,
@@ -234,10 +216,8 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-muted select-none">
-              Kategori {txType === "income" ? "Pemasukan" : "Pengeluaran"}
-            </span>
-            <div className="flex items-center gap-2.5">
+            <span className={labelClass}>Kategori</span>
+            <div className="flex items-center gap-3">
               {!isAddingCat && !isEditingCat && txCatId && (
                 <button
                   type="button"
@@ -246,9 +226,9 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                     setEditCatName(current?.name || "");
                     setIsEditingCat(true);
                   }}
-                  className="text-[12px] font-medium text-muted hover:text-ink transition-colors"
+                  className="text-[12px] font-medium text-ink/60"
                 >
-                  ✎ Ubah
+                  Ubah
                 </button>
               )}
               <button
@@ -263,9 +243,9 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                     setNewCatName("");
                   }
                 }}
-                className="text-[12px] font-semibold text-terra hover:underline"
+                className="text-[12px] font-medium text-terra"
               >
-                {isAddingCat ? "Batal" : "+ Tambah"}
+                {isAddingCat ? "Batal" : "Tambah"}
               </button>
             </div>
           </div>
@@ -273,16 +253,16 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           {isAddingCat ? (
             <div className="flex gap-2">
               <TextInput
-                placeholder={txType === "income" ? "Nama kategori baru..." : "Nama kategori baru..."}
+                placeholder="Nama kategori baru"
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
-                className="bg-surface"
+                className={inputClass}
               />
               <Btn
                 type="button"
                 disabled={creatingCat || !newCatName.trim()}
                 onClick={handleAddCategory}
-                className="shrink-0 px-4"
+                className="shrink-0 h-11 px-4 text-[13px]"
               >
                 {creatingCat ? "..." : "Simpan"}
               </Btn>
@@ -290,16 +270,16 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           ) : isEditingCat ? (
             <div className="flex gap-2">
               <TextInput
-                placeholder="Ubah nama kategori..."
+                placeholder="Nama kategori"
                 value={editCatName}
                 onChange={(e) => setEditCatName(e.target.value)}
-                className="bg-surface"
+                className={inputClass}
               />
               <Btn
                 type="button"
                 variant="ghost"
                 onClick={() => setIsEditingCat(false)}
-                className="shrink-0 px-3"
+                className="shrink-0 h-11 px-2 text-[13px]"
               >
                 Batal
               </Btn>
@@ -307,7 +287,7 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
                 type="button"
                 disabled={updatingCat || !editCatName.trim()}
                 onClick={handleUpdateCategory}
-                className="shrink-0 px-4"
+                className="shrink-0 h-11 px-4 text-[13px]"
               >
                 {updatingCat ? "..." : "Simpan"}
               </Btn>
@@ -316,7 +296,8 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
             <CustomSelect
               value={txCatId}
               onChange={setTxCatId}
-              placeholder="Pilih Kategori..."
+              placeholder="Pilih kategori"
+              buttonClassName={inputClass}
               options={catList
                 .filter((c) => !c.kind || c.kind === txType)
                 .map((c) => ({
@@ -327,24 +308,32 @@ export function CatatSheet({ onClose, me, wallets, categories, walletBalances }:
           )}
         </div>
 
-        {/* 2. CATATAN: Keyboard QWERTY + Spotlight */}
-        <Field label="Catatan / Keperluan">
+        <Field label="Tanggal">
           <TextInput
-            placeholder="Contoh: Belanja mingguan"
-            value={txNote}
-            onChange={(e) => setTxNote(e.target.value)}
-            className="bg-surface"
+            required
+            type="date"
+            className={dateClass}
+            value={txDate}
+            onChange={(e) => setTxDate(e.target.value)}
           />
         </Field>
 
-        <Btn type="submit" className="w-full">Simpan Transaksi</Btn>
-      </form>
-    </Sheet>
+        <Field label="Catatan">
+          <TextInput
+            placeholder="Contoh: belanja mingguan"
+            value={txNote}
+            onChange={(e) => setTxNote(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+
+        <Btn type="submit" className="w-full !mt-4">Simpan</Btn>
+    </form>
   );
 }
 
-export function TransferSheet({ onClose, me, wallets, walletBalances }: {
-  onClose: () => void; me: Me; wallets: Wallet[]; walletBalances: WalletBalance[];
+export function TransferForm({ onDone, me, wallets, walletBalances }: {
+  onDone: () => void; me: Me; wallets: Wallet[]; walletBalances: WalletBalance[];
 }) {
   const [trFromId, setTrFromId] = useState(wallets[0]?.id ?? "");
   const [trToId, setTrToId] = useState(wallets[1]?.id ?? wallets[0]?.id ?? "");
@@ -374,20 +363,44 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
       date: trDate || toISODate(new Date()),
       note: trNote.trim() || "Transfer antar dompet",
     } as NewTx);
-    onClose();
+    onDone();
   }
 
   return (
-    <Sheet
-      open={true}
-      onClose={onClose}
-      title="Transfer Antar Dompet"
-    >
-      <form
-        onSubmit={submit}
-        className="space-y-4"
-      >
-        <Field label="Tanggal Transfer">
+    <form onSubmit={submit} className="space-y-3">
+        <Field label="Nominal">
+          <AmountInput value={trAmount} onChange={setTrAmount} />
+        </Field>
+
+        <Field label="Dari dompet">
+          <Select className={inputClass} value={trFromId} onChange={(e) => setTrFromId(e.target.value)}>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name} ({rpShort(walletBalances.find((i) => i.id === w.id)?.balance ?? 0)})
+              </option>
+            ))}
+          </Select>
+        </Field>
+
+        <Field label="Ke dompet">
+          <Select className={inputClass} value={trToId} onChange={(e) => setTrToId(e.target.value)}>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>{w.name}</option>
+            ))}
+          </Select>
+        </Field>
+
+        <Field label="Biaya admin (opsional)">
+          <TextInput
+            placeholder="0"
+            value={trFee}
+            inputMode="numeric"
+            onChange={(e) => setTrFee(fmtAmountInput(e.target.value))}
+            className={inputClass}
+          />
+        </Field>
+
+        <Field label="Tanggal">
           <TextInput
             required
             type="date"
@@ -397,58 +410,16 @@ export function TransferSheet({ onClose, me, wallets, walletBalances }: {
           />
         </Field>
 
-        <Field label="Dari Dompet">
-          <Select value={trFromId} onChange={(e) => setTrFromId(e.target.value)}>
-            {wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name} ({rpShort(walletBalances.find((i) => i.id === w.id)?.balance ?? 0)})
-              </option>
-            ))}
-          </Select>
-        </Field>
-
-        <Field label="Ke Dompet">
-          <Select value={trToId} onChange={(e) => setTrToId(e.target.value)}>
-            {wallets.map((w) => (
-              <option key={w.id} value={w.id}>{w.name}</option>
-            ))}
-          </Select>
-        </Field>
-
-        {/* NOMINAL TRANSFER: Numeric + Spotlight */}
-        <Field label="Nominal Transfer (Rp)">
-          <TextInput
-            placeholder="0"
-            value={trAmount}
-            inputMode="numeric"
-            onChange={(e) => setTrAmount(fmtAmountInput(e.target.value))}
-            className="bg-surface"
-          />
-        </Field>
-
-        {/* BIAYA ADMIN: Numeric + Spotlight */}
-        <Field label="Biaya Admin (opsional)">
-          <TextInput
-            placeholder="0"
-            value={trFee}
-            inputMode="numeric"
-            onChange={(e) => setTrFee(fmtAmountInput(e.target.value))}
-            className="bg-surface"
-          />
-        </Field>
-
-        {/* CATATAN: QWERTY + Spotlight */}
         <Field label="Catatan">
           <TextInput
-            placeholder="Contoh: Isi saldo dompet harian"
+            placeholder="Contoh: isi saldo dompet harian"
             value={trNote}
             onChange={(e) => setTrNote(e.target.value)}
-            className="bg-surface"
+            className={inputClass}
           />
         </Field>
 
-        <Btn type="submit" className="w-full">Kirim Transfer</Btn>
-      </form>
-    </Sheet>
+        <Btn type="submit" className="w-full !mt-4">Simpan</Btn>
+    </form>
   );
 }
