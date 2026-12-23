@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "17.1"
+    PostgrestVersion: "17.2"
   }
   public: {
     Tables: {
@@ -732,15 +732,63 @@ export type Database = {
           },
         ]
       }
+      wishlist_items: {
+        Row: {
+          bought_at: string | null
+          created_at: string
+          family_id: string
+          id: string
+          member_id: string | null
+          name: string
+          note: string
+          price: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          bought_at?: string | null
+          created_at?: string
+          family_id: string
+          id?: string
+          member_id?: string | null
+          name: string
+          note?: string
+          price?: number
+          status?: string
+        }
+        Update: {
+          bought_at?: string | null
+          created_at?: string
+          family_id?: string
+          id?: string
+          member_id?: string | null
+          name?: string
+          note?: string
+          price?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wishlist_items_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wishlist_items_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "family_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      approve_and_set_role: {
-        Args: { _make_parent?: boolean; _member_id: string; _relation: string }
-        Returns: undefined
-      }
       create_family: {
         Args: { _family: string; _name: string; _relation: string }
         Returns: string
