@@ -5,29 +5,43 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796529430967,
+      "when": 1797950073475,
       "tag": "0000_rumahku_schema",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1796529459907,
+      "when": 1797950091948,
       "tag": "0001_family_media_policies",
       "breakpoints": true
     },
     {
       "idx": 2,
       "version": "7",
-      "when": 1796820162083,
+      "when": 1797950112376,
       "tag": "0002_parent_only_roles",
       "breakpoints": true
     },
     {
       "idx": 3,
       "version": "7",
-      "when": 1796896405375,
-      "tag": "0003_migration",
+      "when": 1797950131342,
+      "tag": "0003_debts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797950156027,
+      "tag": "0004_family_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797951694985,
+      "tag": "0005_wishlist_items",
       "breakpoints": true
     }
   ]
