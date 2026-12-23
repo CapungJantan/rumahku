@@ -23,9 +23,6 @@
   --color-clay: var(--clay);
   --color-sage: var(--sage);
   --color-sand: var(--sand);
-  --color-catat-income: var(--catat-income);
-  --color-catat-expense: var(--catat-expense);
-  --color-catat-transfer: var(--catat-transfer);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -50,7 +47,7 @@
   --radius: 1rem;
   --app-tab-height: 66px;
   --app-tab-bottom: max(20px, env(safe-area-inset-bottom, 0px));
-  --app-content-gap: 76px;
+  --app-content-gap: 8px;
   --bg: #F7EFE6;
   --surface: #FFFDF9;
   --ink: #2B211B;
@@ -60,9 +57,6 @@
   --clay: #E8C9B4;
   --sage: #6F8F72;
   --sand: #F3E6DA;
-  --catat-income: #9BD494;
-  --catat-expense: #F39CAD;
-  --catat-transfer: #8FC2EE;
   --background: var(--bg);
   --foreground: var(--ink);
   --card: var(--surface);
@@ -87,37 +81,21 @@
 
 @layer base {
   * { border-color: var(--color-line); }
-
-  /* Menjaga layar tetap terkunci stabil tanpa pergeseran */
   html {
     scrollbar-gutter: stable;
+    overflow-y: scroll;
   }
-
-  /* Khusus scrollbar di dalam kotak/kolom yang discroll */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(138, 122, 109, 0.25) transparent;
-  }
-
-  ::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background-color: rgba(138, 122, 109, 0.25);
-    border-radius: 9999px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(196, 112, 75, 0.45);
-  }
+  html, body {
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+  background-color: var(--bg);
 }
+input, select, textarea { font-size: 16px; }
+body { color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 
+:focus-visible { outline: 2px solid var(--terra); outline-offset: 2px; }
+}
 
 @utility shadow-float { box-shadow: var(--shadow-float); }
 @utility bg-goal { background-image: var(--gradient-goal); }
