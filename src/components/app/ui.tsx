@@ -1,3 +1,255 @@
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
+import { ArrowLeft, Bell, ChevronRight, LogOut, X } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+import { initial } from "@/lib/format";
+
+export function Mark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="12 14 76 68" className={className} aria-hidden="true" fill="currentColor">
+      <polygon points="50,14 88,48 80,56 50,29 20,56 12,48" />
+      <polygon points="50,40 88,74 80,82 50,55 20,82 12,74" />
+    </svg>
+  );
+}
+export function Brand({ tone = "ink" }: { tone?: "ink" | "surface" }) {
+  return (
+    <Link to="/beranda" className={cn("flex items-center gap-1.5 h-7 shrink-0", tone === "ink" ? "text-ink" : "text-surface")} aria-label="Rumahku, ke Beranda">
+      <Mark className={cn("w-[18px] h-[18px]", tone === "ink" ? "text-terra" : "text-surface")} />
+      <span className="font-brand text-[17px] font-medium tracking-[-0.01em]">Rumahku</span>
+    </Link>
+  );
+}
+
+export function Header({
+  title,
+  meName = "Saya",
+  familyName = "Keluarga",
+  tone = "ink",
+}: {
+  title?: string;
+  subtitle?: string;
+  meName?: string;
+  familyName?: string;
+  onBell?: () => void;
+  tone?: "ink" | "surface";
+}) {
+  const router = useRouter();
+  const [panel, setPanel] = useState<"none" | "profile" | "alerts">("none");
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function signOut() {
+    setBusy(true);
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setBusy(false);
+      toast.error("Belum bisa keluar. Coba lagi.");
+      return;
+    }
+    await router.invalidate();
+    setPanel("none");
+    setConfirmOut(false);
+    setBusy(false);
+    await router.navigate({ to: "/", replace: true });
+  }
+
+    return (
+    <>
+      {/* Header Freeze (Sticky) Berlatar Terakota */}
+      <div className="sticky top-0 z-30 h-16 px-5 flex items-center justify-between bg-terra text-surface shadow-xs">
+        {/* Sisi Kiri: Logo Berlingkar Putih + Nama Rumahku */}
+        <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
+          <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
+            <Mark className="w-5 h-5" />
+          </span>
+          <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Rumahku</span>
+        </Link>
+
+        {/* Tengah: Judul Laman */}
+        {title && (
+          <span className="font-display font-semibold text-[15px] text-surface/85 truncate mx-2">
+            {title}
+          </span>
+        )}
+
+        {/* Sisi Kanan: Avatar Profil */}
+        <button
+          type="button"
+          onClick={() => { setConfirmOut(false); setPanel("profile"); }}
+          aria-label="Buka profil"
+          className="w-10 h-10 shrink-0 rounded-full grid place-items-center active:scale-95 transition-transform"
+        >
+          <Avatar name={meName} size={36} ring />
+        </button>
+      </div>
+
+      {/* Lembar Notifikasi */}
+      <Sheet open={panel === "alerts"} onClose={() => setPanel("none")} title="Pengingat & Notifikasi">
+        <div className="py-6 text-center text-muted text-[13px]">
+          Tidak ada notifikasi baru saat ini.
+        </div>
+      </Sheet>
+
+      {/* Lembar Profil */}
+      <Sheet open={panel === "profile"} onClose={() => { setPanel("none"); setConfirmOut(false); }} title="Profil">
+        <div className="space-y-3 pb-2">
+          <div className="flex items-center gap-3 bg-sand rounded-[22px] p-4">
+            <Avatar name={meName} size={52} />
+            <div className="min-w-0">
+              <p className="font-semibold text-[15px] break-words">{meName}</p>
+              <p className="text-muted text-[12px] mt-0.5 break-words">{familyName}</p>
+            </div>
+          </div>
+          <Btn variant="secondary" className="w-full !justify-start !px-4" onClick={() => { setConfirmOut(false); setPanel("alerts"); }}>
+            <Bell size={18} />
+            <span className="flex-1 text-left">Notifikasi</span>
+            <ChevronRight size={16} />
+          </Btn>
+          {confirmOut ? (
+            <div className="bg-terra/10 rounded-[22px] p-4">
+              <p className="text-[13px]">Keluar dari Rumahku? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p>
+              <div className="flex gap-2 mt-3">
+                <Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn>
+                <Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn>
+              </div>
+            </div>
+          ) : (
+            <Btn variant="secondary" className="w-full" onClick={() => setConfirmOut(true)}>
+              <LogOut size={18} />
+              Keluar
+            </Btn>
+          )}
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
+
+const TABS = [
+  { to: "/beranda", label: "Beranda", icon: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg> },
+  { to: "/keuangan", label: "Keuangan", icon: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3" /></svg> },
+  { to: "/kalender", label: "Kalender", icon: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16" /></svg> },
+  { to: "/keluarga", label: "Keluarga", icon: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-4 3-6 7-6s7 2 7 6" /></svg> },
+  { to: "/goals", label: "Goals", icon: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></svg> },
+] as const;
+
+export function TabBar() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  return (
+    <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
+      <div className="mx-auto max-w-[440px] px-4 app-tab-offset pointer-events-auto">
+        <nav aria-label="Menu utama" className="h-[var(--app-tab-height)] bg-surface border border-line shadow-float flex p-1.5 text-[11px] font-medium text-muted rounded-full">
+
+          {TABS.map((t) => {
+            const active = path === t.to || path.startsWith(t.to + "/");
+            return (
+              <Link
+                key={t.to}
+                to={t.to}
+                preload="intent"
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex-1 flex flex-col items-center gap-0.5 py-2 rounded-full transition-all duration-150 active:scale-95 select-none",
+                  active ? "bg-terra/10 text-terra font-semibold" : "hover:text-ink"
+                )}
+              >
+                {t.icon}
+                {t.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+
+
+export function Screen({ children, className }: { children: ReactNode; className?: string }) {
+  return <main className={cn("px-5 app-content-clearance space-y-2.5", className)}>{children}</main>;
+}
+
+export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: (() => void) | undefined }) {
+  return <section onClick={onClick} className={cn("bg-surface rounded-[20px] p-3.5", className)}>{children}</section>;
+}
+
+export function SectionTitle({ children, action, to, onClick }: { children: ReactNode; action?: string; to?: string; onClick?: () => void }) {
+  return (
+    <div className="flex items-baseline justify-between">
+      <h2 className="font-semibold text-[15px]">{children}</h2>
+      {action && (to ? <Link to={to} className="text-terra text-[13px] font-semibold">{action}</Link>
+        : <button onClick={onClick} className="text-terra text-[13px] font-semibold">{action}</button>)}
+    </div>
+  );
+}
+
+export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("text-[11px] font-semibold tracking-[0.14em] uppercase text-muted", className)}>{children}</p>;
+}
+
+export function Btn({ variant = "primary", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "soft" | "ghost" }) {
+  return (
+    <button {...p} className={cn(
+      "h-12 rounded-full font-semibold text-[15px] inline-flex items-center justify-center gap-2 px-5 transition-opacity disabled:opacity-50",
+      variant === "primary" && "bg-terra text-surface",
+      variant === "secondary" && "bg-surface border border-line text-ink",
+      variant === "soft" && "bg-sand text-terra",
+      variant === "ghost" && "text-terra",
+      className)} />
+  );
+}
+
+export function BackRow({ to, title, sub, children }: { to: string; title?: string; sub?: string; children?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Link to={to} aria-label="Kembali" className="w-11 h-11 rounded-full bg-surface border border-line grid place-items-center shrink-0"><ArrowLeft size={18} /></Link>
+      <div className="flex-1 min-w-0">
+        {title && <p className="font-display font-semibold text-[20px] leading-tight truncate">{title}</p>}
+        {sub && <p className="text-muted text-[13px] truncate">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <label className={cn("block space-y-2", className)}>
+      <span className="block select-none text-[14px] text-muted">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function TextInput({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      {...p}
+      className={cn(
+        "w-full h-12 rounded-full bg-sand px-5 text-[15px] placeholder:text-muted outline-none focus:ring-2 focus:ring-terra/40",
+        className
+      )}
+    />
+  );
+}
+
+export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...p} className={cn("w-full h-12 rounded-full bg-sand px-5 text-[15px] outline-none appearance-none focus:ring-2 focus:ring-terra/40", className)}
+    style={{ backgroundSize: "16px", backgroundRepeat: "no-repeat", backgroundPosition: "right 1rem center", backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A7A6D' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")" }}>{children}</select>;
+}
+
+export interface DropdownOption {
+  value: string;
+  label: string;
+  sublabel?: string;
+  color?: string;
+}
+
 export function CustomSelect({
   value,
   onChange,
@@ -118,6 +370,116 @@ export function CustomSelect({
           </ul>
         </>
       )}
+    </div>
+  );
+}
+
+
+export function Chip({ active, children, onClick, className }: { active?: boolean; children: ReactNode; onClick?: () => void; className?: string }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active}
+      className={cn("h-10 shrink-0 rounded-full px-4 text-[14px] font-medium whitespace-nowrap transition-colors", active ? "bg-terra text-surface" : "text-muted", className)}>
+      {children}
+    </button>
+  );
+}
+
+const AV = ["bg-terra text-surface", "bg-sage text-surface", "bg-clay text-ink"];
+export function Avatar({ name, idx = 0, size = 44, ring, src }: { name?: string | null; idx?: number; size?: number; ring?: boolean; src?: string | null }) {
+  return (
+    <div className={cn("rounded-full grid place-items-center font-bold shrink-0 overflow-hidden", AV[idx % 3], ring && "ring-2 ring-surface")} style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden="true">
+      {src ? <img src={src} alt="" className="w-full h-full object-cover" /> : initial(name)}
+    </div>
+  );
+}
+
+export function Badge({ children, tone = "terra" }: { children: ReactNode; tone?: "terra" | "sage" | "ink" }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap",
+      tone === "terra" && "bg-terra/10 text-terra", tone === "sage" && "bg-sage/15 text-sage", tone === "ink" && "bg-ink/80 text-surface")}>{children}</span>
+  );
+}
+
+export function Empty({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
+  return (
+    <div className="text-center py-8 px-4">
+      <Mark className="w-8 h-8 text-clay mx-auto mb-3" />
+      <p className="font-semibold">{title}</p>
+      {text && <p className="text-muted text-[13px] mt-1">{text}</p>}
+      {action && <div className="mt-4 flex justify-center">{action}</div>}
+    </div>
+  );
+}
+
+export function Loading() {
+  return <div className="space-y-3 pt-2" aria-busy="true" aria-label="Memuat">{[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-[28px] bg-surface/70 animate-pulse" />)}</div>;
+}
+
+/** Bottom sheet, kit style: surface, rounded top, grab handle, title + close. */
+export function Sheet({ open, onClose, title, children, className }: { open: boolean; onClose: () => void; title: string; children: ReactNode; className?: string; }) {
+  const [show, setShow] = useState(open);
+  useEffect(() => { if (open) { setShow(true); return undefined; } const t = setTimeout(() => setShow(false), 200); return () => clearTimeout(t); }, [open]);
+
+  // Di dalam export function Sheet({ open, onClose, title, children }: ...)
+    useEffect(() => {
+    if (!open) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevTouch = document.body.style.touchAction;
+    
+    // Kunci scroll body dan html sekaligus
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.touchAction = "none";
+  
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.touchAction = prevTouch;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [open, onClose]);
+  if (!show) return null;
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
+      <button aria-label="Tutup" onClick={onClose} onTouchMove={(e) => e.preventDefault()} className={cn("absolute inset-0 bg-ink/40 transition-opacity", open ? "opacity-100" : "opacity-0")} />
+      <div className={cn("absolute bottom-0 inset-x-0 mx-auto max-w-[440px] bg-surface rounded-t-[28px] max-h-[88vh] overflow-y-auto overscroll-contain pb-3 shadow-[0_500px_0_500px_var(--surface)] transition-transform duration-200", className, open ? "translate-y-0" : "translate-y-full")} >
+        <div className="sticky top-0 bg-surface pt-3 pb-2 px-5 z-10">
+          <div className="w-10 h-1.5 rounded-full bg-line mx-auto mb-3" />
+          <div className="flex items-center justify-between">
+            <h2 className="font-display font-semibold text-[24px]">{title}</h2>
+            <button onClick={onClose} aria-label="Tutup" className="w-10 h-10 grid place-items-center text-muted"><X size={20} /></button>
+          </div>
+        </div>
+        <div className="px-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function ProgressBar({ pct, tone = "terra" }: { pct: number; tone?: "terra" | "sage" | "surface" }) {
+  return (
+    <div className={cn("h-1.5 rounded-full overflow-hidden", tone === "surface" ? "bg-surface/30" : "bg-line")} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cn("h-full rounded-full", tone === "terra" && "bg-terra", tone === "sage" && "bg-sage", tone === "surface" && "bg-surface")} style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
+    </div>
+  );
+}
+
+export function Ring({ pct, size = 48, stroke = 4, children }: { pct: number; size?: number; stroke?: number; children?: ReactNode }) {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--terra)" strokeWidth={stroke} strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} strokeLinecap="round" />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center">{children}</div>
     </div>
   );
 }
