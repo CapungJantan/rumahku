@@ -14,12 +14,16 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as GabungRouteImport } from './routes/gabung'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAnggaranRouteImport } from './routes/_authenticated/anggaran'
 import { Route as AuthenticatedBerandaRouteImport } from './routes/_authenticated/beranda'
+import { Route as AuthenticatedDompetRouteImport } from './routes/_authenticated/dompet'
 import { Route as AuthenticatedGoalsRouteImport } from './routes/_authenticated/goals'
 import { Route as AuthenticatedKalenderRouteImport } from './routes/_authenticated/kalender'
 import { Route as AuthenticatedKeluargaRouteImport } from './routes/_authenticated/keluarga'
 import { Route as AuthenticatedKeuanganRouteImport } from './routes/_authenticated/keuangan'
+import { Route as AuthenticatedTransaksiRouteImport } from './routes/_authenticated/transaksi'
 import { Route as AuthenticatedUtangRouteImport } from './routes/_authenticated/utang'
+import { Route as AuthenticatedWishlistRouteImport } from './routes/_authenticated/wishlist'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,9 +49,19 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAnggaranRoute = AuthenticatedAnggaranRouteImport.update({
+  id: '/anggaran',
+  path: '/anggaran',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedBerandaRoute = AuthenticatedBerandaRouteImport.update({
   id: '/beranda',
   path: '/beranda',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDompetRoute = AuthenticatedDompetRouteImport.update({
+  id: '/dompet',
+  path: '/dompet',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGoalsRoute = AuthenticatedGoalsRouteImport.update({
@@ -70,9 +84,19 @@ const AuthenticatedKeuanganRoute = AuthenticatedKeuanganRouteImport.update({
   path: '/keuangan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTransaksiRoute = AuthenticatedTransaksiRouteImport.update({
+  id: '/transaksi',
+  path: '/transaksi',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUtangRoute = AuthenticatedUtangRouteImport.update({
   id: '/utang',
   path: '/utang',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedWishlistRoute = AuthenticatedWishlistRouteImport.update({
+  id: '/wishlist',
+  path: '/wishlist',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
@@ -81,24 +105,32 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/gabung': typeof GabungRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/anggaran': typeof AuthenticatedAnggaranRoute
   '/beranda': typeof AuthenticatedBerandaRoute
+  '/dompet': typeof AuthenticatedDompetRoute
   '/goals': typeof AuthenticatedGoalsRoute
   '/kalender': typeof AuthenticatedKalenderRoute
   '/keluarga': typeof AuthenticatedKeluargaRoute
   '/keuangan': typeof AuthenticatedKeuanganRoute
+  '/transaksi': typeof AuthenticatedTransaksiRoute
   '/utang': typeof AuthenticatedUtangRoute
+  '/wishlist': typeof AuthenticatedWishlistRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/gabung': typeof GabungRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/anggaran': typeof AuthenticatedAnggaranRoute
   '/beranda': typeof AuthenticatedBerandaRoute
+  '/dompet': typeof AuthenticatedDompetRoute
   '/goals': typeof AuthenticatedGoalsRoute
   '/kalender': typeof AuthenticatedKalenderRoute
   '/keluarga': typeof AuthenticatedKeluargaRoute
   '/keuangan': typeof AuthenticatedKeuanganRoute
+  '/transaksi': typeof AuthenticatedTransaksiRoute
   '/utang': typeof AuthenticatedUtangRoute
+  '/wishlist': typeof AuthenticatedWishlistRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,12 +139,16 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/gabung': typeof GabungRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/anggaran': typeof AuthenticatedAnggaranRoute
   '/_authenticated/beranda': typeof AuthenticatedBerandaRoute
+  '/_authenticated/dompet': typeof AuthenticatedDompetRoute
   '/_authenticated/goals': typeof AuthenticatedGoalsRoute
   '/_authenticated/kalender': typeof AuthenticatedKalenderRoute
   '/_authenticated/keluarga': typeof AuthenticatedKeluargaRoute
   '/_authenticated/keuangan': typeof AuthenticatedKeuanganRoute
+  '/_authenticated/transaksi': typeof AuthenticatedTransaksiRoute
   '/_authenticated/utang': typeof AuthenticatedUtangRoute
+  '/_authenticated/wishlist': typeof AuthenticatedWishlistRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,24 +157,32 @@ export interface FileRouteTypes {
     | '/auth'
     | '/gabung'
     | '/reset-password'
+    | '/anggaran'
     | '/beranda'
+    | '/dompet'
     | '/goals'
     | '/kalender'
     | '/keluarga'
     | '/keuangan'
+    | '/transaksi'
     | '/utang'
+    | '/wishlist'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/gabung'
     | '/reset-password'
+    | '/anggaran'
     | '/beranda'
+    | '/dompet'
     | '/goals'
     | '/kalender'
     | '/keluarga'
     | '/keuangan'
+    | '/transaksi'
     | '/utang'
+    | '/wishlist'
   id:
     | '__root__'
     | '/'
@@ -146,12 +190,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/gabung'
     | '/reset-password'
+    | '/_authenticated/anggaran'
     | '/_authenticated/beranda'
+    | '/_authenticated/dompet'
     | '/_authenticated/goals'
     | '/_authenticated/kalender'
     | '/_authenticated/keluarga'
     | '/_authenticated/keuangan'
+    | '/_authenticated/transaksi'
     | '/_authenticated/utang'
+    | '/_authenticated/wishlist'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -199,11 +247,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/anggaran': {
+      id: '/_authenticated/anggaran'
+      path: '/anggaran'
+      fullPath: '/anggaran'
+      preLoaderRoute: typeof AuthenticatedAnggaranRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/beranda': {
       id: '/_authenticated/beranda'
       path: '/beranda'
       fullPath: '/beranda'
       preLoaderRoute: typeof AuthenticatedBerandaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dompet': {
+      id: '/_authenticated/dompet'
+      path: '/dompet'
+      fullPath: '/dompet'
+      preLoaderRoute: typeof AuthenticatedDompetRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/goals': {
@@ -234,6 +296,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedKeuanganRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/transaksi': {
+      id: '/_authenticated/transaksi'
+      path: '/transaksi'
+      fullPath: '/transaksi'
+      preLoaderRoute: typeof AuthenticatedTransaksiRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/utang': {
       id: '/_authenticated/utang'
       path: '/utang'
@@ -241,25 +310,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUtangRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/wishlist': {
+      id: '/_authenticated/wishlist'
+      path: '/wishlist'
+      fullPath: '/wishlist'
+      preLoaderRoute: typeof AuthenticatedWishlistRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAnggaranRoute: typeof AuthenticatedAnggaranRoute
   AuthenticatedBerandaRoute: typeof AuthenticatedBerandaRoute
+  AuthenticatedDompetRoute: typeof AuthenticatedDompetRoute
   AuthenticatedGoalsRoute: typeof AuthenticatedGoalsRoute
   AuthenticatedKalenderRoute: typeof AuthenticatedKalenderRoute
   AuthenticatedKeluargaRoute: typeof AuthenticatedKeluargaRoute
   AuthenticatedKeuanganRoute: typeof AuthenticatedKeuanganRoute
+  AuthenticatedTransaksiRoute: typeof AuthenticatedTransaksiRoute
   AuthenticatedUtangRoute: typeof AuthenticatedUtangRoute
+  AuthenticatedWishlistRoute: typeof AuthenticatedWishlistRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAnggaranRoute: AuthenticatedAnggaranRoute,
   AuthenticatedBerandaRoute: AuthenticatedBerandaRoute,
+  AuthenticatedDompetRoute: AuthenticatedDompetRoute,
   AuthenticatedGoalsRoute: AuthenticatedGoalsRoute,
   AuthenticatedKalenderRoute: AuthenticatedKalenderRoute,
   AuthenticatedKeluargaRoute: AuthenticatedKeluargaRoute,
   AuthenticatedKeuanganRoute: AuthenticatedKeuanganRoute,
+  AuthenticatedTransaksiRoute: AuthenticatedTransaksiRoute,
   AuthenticatedUtangRoute: AuthenticatedUtangRoute,
+  AuthenticatedWishlistRoute: AuthenticatedWishlistRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
