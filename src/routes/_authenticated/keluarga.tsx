@@ -533,28 +533,26 @@ function KeluargaPage() {
             <div className="space-y-2">
               {requests.map((r) => {
                 const requester = members.find((m) => m.id === r.member_id);
-                const isPending = r.status === "pending";
                 return (
                   <Card key={r.id} className="p-3.5 bg-surface border border-line space-y-2">
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-[14px] font-semibold text-ink">{r.title}</span>
-                          <Badge
-                            tone={
-                              r.status === "approved"
-                                ? "sage"
-                                : r.status === "rejected"
-                                ? "ink"
-                                : "terra"
-                            }
-                          >
-                            {r.status === "pending"
-                              ? "Menunggu"
-                              : r.status === "approved"
-                              ? "Disetujui"
-                              : "Ditolak"}
-                          </Badge>
+                          {/* Lencana status biru muda untuk Menunggu Persetujuan */}
+                          {r.status === "pending" ? (
+                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-[#8FC2EE]/25 text-[#1A4F7C] border border-[#8FC2EE]/40">
+                              Menunggu Persetujuan
+                            </span>
+                          ) : r.status === "approved" ? (
+                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-sage/15 text-sage">
+                              Telah Disetujui
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-terra/10 text-terra">
+                              Ditolak
+                            </span>
+                          )}
                         </div>
                         <span className="text-[11px] text-muted block mt-0.5">
                           Dari: {requester?.name || "Anggota"} · {r.category}
@@ -562,27 +560,20 @@ function KeluargaPage() {
                       </div>
                       <span className="font-bold text-[14px] text-terra">{rp(r.amount)}</span>
                     </div>
-
+              
                     {r.reason && (
-                      <p className="text-[12px] text-ink/80 bg-sand/30 p-2 rounded-xl">
+                      <p className="text-[12px] text-ink/80 bg-sand/30 p-2 rounded-xl italic">
                         "{r.reason}"
                       </p>
                     )}
-
-                    {isParent && isPending && (
-                      <div className="pt-2 border-t border-line flex justify-end gap-2">
-                        <button
-                          onClick={() => handleUpdateRequest(r.id, "rejected")}
-                          className="text-[11px] font-medium text-muted hover:text-ink px-3 py-1"
-                        >
-                          Tolak
-                        </button>
-                        <button
-                          onClick={() => handleUpdateRequest(r.id, "approved")}
-                          className="text-[11px] font-semibold text-white bg-sage px-3.5 py-1 rounded-full shadow-sm"
-                        >
-                          Setujui
-                        </button>
+              
+                    {/* Informasi alur untuk orang tua */}
+                    {isParent && r.status === "pending" && (
+                      <div className="pt-1.5 border-t border-line/40 text-[11px] text-muted flex items-center justify-between">
+                        <span>Persetujuan usulan diproses di Wishlist</span>
+                        <Link to="/wishlist" className="font-semibold text-terra hover:underline">
+                          Buka Wishlist &rarr;
+                        </Link>
                       </div>
                     )}
                   </Card>
