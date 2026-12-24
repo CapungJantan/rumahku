@@ -155,7 +155,7 @@ function Page() {
     <div className="min-h-screen mx-auto max-w-[440px]">
 
       {/* Sambutan & Cuaca mengalir di bawah header */}
-      <section className="bg-terra text-surface rounded-b-[32px] px-5 pt-1 pb-6">
+      <section className="bg-chrome-dark text-surface rounded-b-[32px] px-5 pt-1 pb-6">
         <div className="min-w-0">
           <p className="text-[12px] opacity-80">{greeting(now.getHours())}</p>
           <h1 className="font-display font-semibold text-[30px] leading-tight break-words">{data.me.name}</h1>
