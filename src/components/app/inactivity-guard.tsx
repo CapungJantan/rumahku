@@ -49,67 +49,47 @@ export function InactivityGuard() {
 
   // Selaraskan warna area atas dengan lapisan redup atau layar terkunci
   // Selaraskan warna area atas & latar belakang dokumen agar iOS/Android membaca ulang warna header
-  useEffect(() => {
-    const root = document.documentElement;
-    const body = document.body;
-  
-    // Simpan warna asli sebelum diubah
-    const prevHtmlBg = root.style.backgroundColor;
-    const prevBodyBg = body.style.backgroundColor;
-  
-    if (!isGuardActive) {
-      root.removeAttribute("data-inactivity-active");
-      return;
+  // Selaraskan warna status bar/header dengan status InactivityGuard
+useEffect(() => {
+  const themeMeta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
+  const root = document.documentElement;
+
+  // Helper untuk membaca warna aktual kelas Tailwind (bg-lock, bg-terra, dll)
+  const getTailwindColor = (className: string, fallback: string) => {
+    const probe = document.createElement("div");
+    probe.className = className;
+    probe.style.display = "none";
+    document.body.appendChild(probe);
+    const rgb = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return rgb && rgb !== "rgba(0, 0, 0, 0)" ? rgb : fallback;
+  };
+
+  const defaultHeaderColor = getTailwindColor("bg-terra", "#C65A33");
+  const lockColor = getTailwindColor("bg-lock", "#1C1917");
+
+  if (!isGuardActive) {
+    root.removeAttribute("data-inactivity-active");
+    if (themeMeta) themeMeta.content = defaultHeaderColor;
+    return;
+  }
+
+  root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
+
+  // Saat layar terkunci penuh -> bg-lock
+  // Saat pop-up countdown -> bg-lock (atau warna gelap redup agar senada dengan overlay bg-black/60)
+  if (themeMeta) {
+    themeMeta.content = lockColor;
+  }
+
+  return () => {
+    root.removeAttribute("data-inactivity-active");
+    if (themeMeta) {
+      themeMeta.content = defaultHeaderColor;
     }
-  
-    const colors = getComputedStyle(root);
-  
-    // Helper: Ubah nilai variabel CSS (baik Hex, RGB, maupun angka HSL Tailwind) menjadi warna valid
-    const resolveCssColor = (varName: string, fallback: string) => {
-      const raw = colors.getPropertyValue(varName).trim();
-      if (!raw) return fallback;
-      // Jika sudah berupa hex (#...), rgb(...), atau hsl(...)
-      if (raw.startsWith("#") || raw.startsWith("rgb") || raw.startsWith("hsl")) {
-        return raw;
-      }
-      // Jika format angka HSL Tailwind (contoh: "24 10% 10%")
-      return `hsl(${raw})`;
-    };
-  
-    // Sesuaikan fallback dengan warna tema asli Anda (jangan #000000 jika tema Anda terang/hangat)
-    const lockColor = resolveCssColor("--lock", "#1c1917");
-    const countdownColor = resolveCssColor("--inactivity-countdown-theme", lockColor);
-    const targetColor = isAppClosed ? lockColor : countdownColor;
-  
-    root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
-  
-    // 1. Update meta theme-color
-    let themeMeta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
-    const prevThemeContent = themeMeta?.getAttribute("content") || "";
-  
-    if (!themeMeta) {
-      themeMeta = document.createElement("meta");
-      themeMeta.name = "theme-color";
-      document.head.appendChild(themeMeta);
-    }
-    themeMeta.setAttribute("content", targetColor);
-  
-    // 2. Khusus iOS Safari / PWA: Ubah background html & body HANYA saat layar terkunci penuh,
-    // atau samakan dengan warna overlay saat countdown agar tidak merusak tampilan halaman
-    if (isAppClosed) {
-      root.style.backgroundColor = targetColor;
-      body.style.backgroundColor = targetColor;
-    }
-  
-    return () => {
-      root.removeAttribute("data-inactivity-active");
-      root.style.backgroundColor = prevHtmlBg;
-      body.style.backgroundColor = prevBodyBg;
-      if (themeMeta && prevThemeContent) {
-        themeMeta.setAttribute("content", prevThemeContent);
-      }
-    };
-  }, [isGuardActive, isAppClosed]);
+  };
+}, [isGuardActive, isAppClosed]);
+
 
 
 
