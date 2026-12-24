@@ -54,7 +54,6 @@ export function InactivityGuard() {
     const activeMeta = meta?.cloneNode(true) as HTMLMetaElement | undefined;
     const themeMeta = activeMeta ?? document.createElement("meta");
     themeMeta.name = "theme-color";
-    themeMeta.removeAttribute("media");
     const root = document.documentElement;
     root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
     const colors = getComputedStyle(root);
