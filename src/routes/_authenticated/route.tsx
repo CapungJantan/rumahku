@@ -410,7 +410,7 @@ function AuthenticatedLayout() {
       />
 
       {/* Header Freeze Menetap di Seluruh Halaman */}
-      <div className="fixed top-[env(safe-area-inset-top,0px)] inset-x-0 z-[60] bg-terra text-surface h-16 px-5 flex items-center justify-between gap-3 max-w-[440px] mx-auto shadow-xs">
+      <div className="fixed top-[env(safe-area-inset-top,0px)] inset-x-0 z-[60] bg-terra text-surface h-16 px-5 flex items-center justify-between gap-3 max-w-[440px] mx-auto">
         <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
           <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
             <Mark className="w-5 h-5" />
