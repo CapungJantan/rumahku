@@ -250,6 +250,29 @@ export interface DropdownOption {
   color?: string;
 }
 
+const COLOR_HEX_MAP: Record<string, string> = {
+  ink: "#222222",
+  terra: "#C65A33",
+  yellow: "#E5A93C",
+  orange: "#E67E22",
+  pink: "#D85A8A",
+  navy: "#244B7A",
+  sky: "#2980B9",
+  teal: "#16A085",
+  green: "#2D8A4E",
+  sage: "#6F8F72",
+  purple: "#7D3C98",
+  rose: "#C0392B",
+  brown: "#5D4037",
+  steel: "#4A5568",
+};
+
+function getDisplayColor(color?: string) {
+  if (!color) return undefined;
+  if (color.startsWith("#") || color.startsWith("rgb")) return color;
+  return COLOR_HEX_MAP[color] ?? color;
+}
+
 export function CustomSelect({
   value,
   onChange,
@@ -294,7 +317,7 @@ export function CustomSelect({
           {selected?.color && (
             <span
               className="w-3.5 h-3.5 rounded-full shrink-0"
-              style={{ backgroundColor: selected.color }}
+              style={{ backgroundColor: getDisplayColor(selected.color) }}
             />
           )}
           <span className={selected ? "text-ink font-medium" : "text-muted"}>
@@ -354,7 +377,7 @@ export function CustomSelect({
                       {opt.color && (
                         <span
                           className="w-3 h-3 rounded-full shrink-0"
-                          style={{ backgroundColor: opt.color }}
+                          style={{ backgroundColor: getDisplayColor(opt.color) }}
                         />
                       )}
                       <span>{opt.label}</span>
