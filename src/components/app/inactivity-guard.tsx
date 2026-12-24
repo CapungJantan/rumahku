@@ -48,35 +48,46 @@ export function InactivityGuard() {
   const isGuardActive = isWarningOpen || isAppClosed;
 
   // Selaraskan warna area atas dengan lapisan redup atau layar terkunci
+  // Selaraskan warna area atas & latar belakang dokumen agar iOS/Android membaca ulang warna header
   useEffect(() => {
-    if (!isGuardActive) return;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const activeMeta = meta?.cloneNode(true) as HTMLMetaElement | undefined;
-    const themeMeta = activeMeta ?? document.createElement("meta");
-    themeMeta.name = "theme-color";
     const root = document.documentElement;
-    root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
+    const body = document.body;
+  
+    if (!isGuardActive) {
+      root.removeAttribute("data-inactivity-active");
+      root.style.backgroundColor = "";
+      body.style.backgroundColor = "";
+      return;
+    }
+  
     const colors = getComputedStyle(root);
-    /**
-    const nextTheme = colors
-      .getPropertyValue(isAppClosed ? "--lock" : "--inactivity-countdown-theme")
-      .trim();
-    themeMeta.content = nextTheme || colors.getPropertyValue("--lock").trim() || "#000000";
-    */
     const lockColor = colors.getPropertyValue("--lock").trim() || "#000000";
-      themeMeta.content = isAppClosed
+    const targetColor = isAppClosed
       ? lockColor
       : colors.getPropertyValue("--inactivity-countdown-theme").trim() || lockColor;
-    
-    if (meta) meta.replaceWith(themeMeta);
-    else document.head.append(themeMeta);
-
+  
+    root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
+  
+    // 1. Paksa repaint latar belakang root & body (kunci utama untuk iOS Safari / PWA)
+    root.style.backgroundColor = targetColor;
+    body.style.backgroundColor = targetColor;
+  
+    // 2. Hapus dan sisipkan ulang meta theme-color agar sistem mendeteksi perubahan baru
+    const oldMetas = document.querySelectorAll('meta[name="theme-color"]');
+    oldMetas.forEach((m) => m.remove());
+  
+    const newMeta = document.createElement("meta");
+    newMeta.name = "theme-color";
+    newMeta.content = targetColor;
+    document.head.appendChild(newMeta);
+  
     return () => {
       root.removeAttribute("data-inactivity-active");
-      if (meta) themeMeta.replaceWith(meta);
-      else themeMeta.remove();
+      root.style.backgroundColor = "";
+      body.style.backgroundColor = "";
     };
   }, [isGuardActive, isAppClosed]);
+
 
   // Khusus Android: Kunci posisi layar HANYA saat aplikasi terkunci
   useEffect(() => {
