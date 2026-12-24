@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -369,100 +369,115 @@ function WishlistPage() {
               )}
             </Card>
           ) : (
-            shown.map((item) => {
+            {shown.map((item) => {
               const bought = isBought(item);
               const isBusy = busyId === item.id;
               const owner = nameOf(item.member_id);
               const category = catName((item as any).category_id);
               const wallet = walletName((item as any).transaction_id);
-
+              const isBuyingThis = buyingItem?.id === item.id;
+            
               return (
-                <Card key={item.id} className="p-3.5 bg-surface border border-line flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-[14px] font-semibold leading-snug break-words ${bought ? "text-muted line-through" : "text-ink"}`}>
-                      {item.name}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-muted">
-                      {category && (
-                        <span className="bg-sand/60 px-1.5 py-0.5 rounded text-ink/80 font-medium">
-                          {category}
-                        </span>
-                      )}
-                      {owner && isParent && (
-                        <span>oleh <b>{owner}</b></span>
-                      )}
-                      {bought && item.bought_at && (
-                        <span>· Beli {shortDate(new Date(item.bought_at))}</span>
-                      )}
-                      {bought && wallet && (
-                        <span>· via <b>{wallet}</b></span>
+                <div key={item.id} className="relative">
+                  <Card className="p-3.5 bg-surface border border-line flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-[14px] font-semibold leading-snug break-words ${bought ? "text-muted line-through" : "text-ink"}`}>
+                        {item.name}
+                      </p>
+            
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-muted">
+                        {category && (
+                          <span className="bg-sand/60 px-1.5 py-0.5 rounded text-ink/80 font-medium">
+                            {category}
+                          </span>
+                        )}
+                        {owner && isParent && (
+                          <span>oleh <b>{owner}</b></span>
+                        )}
+                        {bought && item.bought_at && (
+                          <span>· Beli {shortDate(new Date(item.bought_at))}</span>
+                        )}
+                        {bought && wallet && (
+                          <span>· via <b>{wallet}</b></span>
+                        )}
+                      </div>
+            
+                      {bought && item.price > 0 && (
+                        <p className="text-[13px] font-bold text-sage mt-1">{rp(item.price)}</p>
                       )}
                     </div>
-
-                    {bought && item.price > 0 && (
-                      <p className="text-[13px] font-bold text-sage mt-1">{rp(item.price)}</p>
+            
+                    {/* AKSI HANYA MUNCUL JIKA AKUN ORANG TUA */}
+                    {isParent && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        {bought ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => undo(item)}
+                              title="Batal beli & pulihkan saldo"
+                              className="p-1.5 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
+                            >
+                              <Undo2 size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => remove(item)}
+                              title="Hapus"
+                              className="p-1.5 rounded-full text-muted hover:text-terra hover:bg-terra/10 transition-colors"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <Btn
+                              disabled={isBusy}
+                              onClick={() => setBuyingItem(isBuyingThis ? null : item)}
+                              className="!h-8 !px-3 text-[12px] !bg-sage hover:!bg-sage/90"
+                            >
+                              <Check size={14} className="mr-1 inline" /> Beli
+                            </Btn>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => setEditing({ item })}
+                              title="Ubah"
+                              className="p-1.5 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => remove(item)}
+                              title="Hapus"
+                              className="p-1.5 rounded-full text-muted hover:text-terra hover:bg-terra/10 transition-colors"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     )}
-                  </div>
-
-                  {/* AKSI HANYA MUNCUL JIKA AKUN ORANG TUA */}
-                  {isParent && (
-                    <div className="flex items-center gap-1 shrink-0">
-                      {bought ? (
-                        <>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => undo(item)}
-                            title="Batal beli & pulihkan saldo"
-                            className="p-1.5 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
-                          >
-                            <Undo2 size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => remove(item)}
-                            title="Hapus"
-                            className="p-1.5 rounded-full text-muted hover:text-terra hover:bg-terra/10 transition-colors"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <Btn
-                            disabled={isBusy}
-                            onClick={() => setBuyingItem(item)}
-                            className="!h-8 !px-3 text-[12px] !bg-sage hover:!bg-sage/90"
-                          >
-                            <Check size={14} className="mr-1 inline" /> Beli
-                          </Btn>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => setEditing({ item })}
-                            title="Ubah"
-                            className="p-1.5 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
-                          >
-                            <Pencil size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => remove(item)}
-                            title="Hapus"
-                            className="p-1.5 rounded-full text-muted hover:text-terra hover:bg-terra/10 transition-colors"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </>
-                      )}
-                    </div>
+                  </Card>
+            
+                  {/* Kartu Beli Melayang Otomatis Atas / Bawah */}
+                  {isBuyingThis && (
+                    <BuyWishlistPopover
+                      item={item}
+                      wallets={wallets}
+                      familyId={familyId ?? ""}
+                      memberId={me?.id ?? ""}
+                      onClose={() => setBuyingItem(null)}
+                      onDone={refresh}
+                    />
                   )}
-                </Card>
+                </div>
               );
-            })
+            })}
           )}
         </div>
 
@@ -566,11 +581,10 @@ function WishlistFormSheet({
   );
 }
 
-// ================= MODAL KONFIRMASI BELI MELAYANG =================
-function BuyWishlistSheet({
+// ================= KARTU KONFIRMASI BELI MELAYANG (SERAGAM DENGAN PERSETUJUAN) =================
+function BuyWishlistPopover({
   item,
   wallets,
-  categories,
   familyId,
   memberId,
   onClose,
@@ -578,15 +592,27 @@ function BuyWishlistSheet({
 }: {
   item: WishlistItem;
   wallets: { id: string; name: string; color?: string }[];
-  categories: { id: string; name: string }[];
   familyId: string;
   memberId: string;
   onClose: () => void;
   onDone: () => void;
 }) {
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [openUp, setOpenUp] = useState(false);
   const [amountStr, setAmountStr] = useState(item.price > 0 ? fmtAmountInput(String(item.price)) : "");
   const [walletId, setWalletId] = useState(wallets[0]?.id ? String(wallets[0].id) : "");
   const [busy, setBusy] = useState(false);
+
+  // Deteksi jarak ke bawah layar: jika sisa ruang kurang dari 260px, buka ke arah atas
+  useEffect(() => {
+    if (popoverRef.current) {
+      const rect = popoverRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.top;
+      if (spaceBelow < 270) {
+        setOpenUp(true);
+      }
+    }
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -639,32 +665,35 @@ function BuyWishlistSheet({
 
   return (
     <>
-      {/* Latar belakang transparan redup untuk menutup saat disentuh di luar */}
-      <div
-        className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] animate-in fade-in duration-150"
-        onClick={onClose}
-      />
+      {/* Lapisan transparan di luar kartu untuk menutup saat disentuh */}
+      <div className="fixed inset-0 z-30" onClick={onClose} />
 
-      {/* Kartu Konfirmasi Melayang di Tengah (Tanpa Menggeser Konten Lain) */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[calc(100%-32px)] max-w-sm bg-surface rounded-3xl p-4 shadow-2xl border border-line animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between pb-3 border-b border-line/50 mb-3">
-          <span className="text-[14px] font-bold text-ink">Konfirmasi Pembelian</span>
+      {/* Kartu Melayang dengan Gaya & Radius yang Sama dengan Kartu Persetujuan */}
+      <div
+        ref={popoverRef}
+        className={`absolute left-0 right-0 z-40 p-3 bg-surface border border-line rounded-2xl shadow-xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150 ${
+          openUp ? "bottom-full mb-2" : "top-full mt-2"
+        }`}
+      >
+        <div className="flex items-center justify-between pb-1 border-b border-line/40">
+          <span className="text-[12px] font-semibold text-ink">Konfirmasi Pembelian</span>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
+            className="p-1 rounded-full text-muted hover:text-ink transition-colors"
           >
-            <X size={18} />
+            <X size={14} />
           </button>
         </div>
 
-        <form onSubmit={submit} className="space-y-3.5">
-          <div className="bg-sand/40 rounded-2xl p-2.5 border border-line/60">
-            <span className="text-[10px] text-muted font-medium block">Nama Barang</span>
-            <span className="text-[14px] font-semibold text-ink mt-0.5 block truncate">{item.name}</span>
+        <form onSubmit={submit} className="space-y-2.5">
+          <div className="p-2 bg-sand/30 rounded-xl border border-line/50">
+            <span className="text-[10px] text-muted block">Nama Barang</span>
+            <span className="text-[13px] font-semibold text-ink block truncate">{item.name}</span>
           </div>
 
-          <Field label="Harga Beli Sebenarnya (Rp)">
+          <div className="space-y-1">
+            <label className="text-[11px] text-muted font-medium block">Harga Beli Sebenarnya (Rp)</label>
             <TextInput
               inputMode="numeric"
               placeholder="0"
@@ -672,11 +701,12 @@ function BuyWishlistSheet({
               onChange={(e) => setAmountStr(fmtAmountInput(e.target.value))}
               required
               autoFocus
+              className="!h-9 text-[13px]"
             />
-          </Field>
+          </div>
 
-          <div className="space-y-1.5">
-            <div className="text-[13px] text-muted select-none">Potong dari Dompet</div>
+          <div className="space-y-1">
+            <label className="text-[11px] text-muted font-medium block">Potong dari Dompet</label>
             <CustomSelect
               value={walletId}
               onChange={setWalletId}
@@ -689,9 +719,24 @@ function BuyWishlistSheet({
             />
           </div>
 
-          <Btn type="submit" disabled={busy} className="w-full mt-2 !bg-sage hover:!bg-sage/90">
-            {busy ? "Menyimpan Transaksi…" : "Beli & Potong Saldo"}
-          </Btn>
+          {/* Tombol Aksi di Kanan Bawah (Persis Tombol Persetujuan) */}
+          <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-line/30">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onClose}
+              className="px-2.5 py-1 text-[11px] font-medium text-muted hover:text-ink transition-colors"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="px-3 py-1.5 text-[11px] font-semibold bg-sage text-white rounded-lg hover:bg-sage/90 transition-colors shadow-sm"
+            >
+              {busy ? "Memproses…" : "Beli & Potong Saldo"}
+            </button>
+          </div>
         </form>
       </div>
     </>
