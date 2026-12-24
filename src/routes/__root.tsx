@@ -178,6 +178,9 @@ function RootComponent() {
         <p className="text-[13px] text-muted mt-1 max-w-[280px]">@capungjantan</p>
       </div>
 
+      {/* Garis tepi atas sewarna layar terkunci, agar bar status ponsel ikut berwarna sama */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[61] h-1.5 bg-lock" />  
+      
       <Outlet />
       <Toaster position="top-center" />
       <InactivityGuard />
