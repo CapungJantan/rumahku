@@ -687,7 +687,7 @@ function BuyWishlistInline({
           disabled={busy}
           className="px-3 py-1.5 text-[11px] font-semibold bg-sage text-white rounded-lg hover:bg-sage/90 transition-colors shadow-sm"
         >
-          {busy ? "Memproses…" : "Setuju"}
+          {busy ? "Memproses…" : "Setuju & Potong Saldo"}
         </button>
       </div>
     </form>
