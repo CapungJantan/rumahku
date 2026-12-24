@@ -57,10 +57,17 @@ export function InactivityGuard() {
     const root = document.documentElement;
     root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
     const colors = getComputedStyle(root);
+    /**
     const nextTheme = colors
       .getPropertyValue(isAppClosed ? "--lock" : "--inactivity-countdown-theme")
       .trim();
     themeMeta.content = nextTheme || colors.getPropertyValue("--lock").trim() || "#000000";
+    */
+    const lockColor = colors.getPropertyValue("--lock").trim() || "#000000";
+      themeMeta.content = isAppClosed
+      ? lockColor
+      : colors.getPropertyValue("--inactivity-countdown-theme").trim() || lockColor;
+    
     if (meta) meta.replaceWith(themeMeta);
     else document.head.append(themeMeta);
 
