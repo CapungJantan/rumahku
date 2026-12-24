@@ -622,7 +622,7 @@ function AuthenticatedLayout() {
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="pt-16 min-h-[calc(100vh-4rem)]"
+        className="pt-[calc(4rem+env(safe-area-inset-top,0px))] min-h-[calc(100vh-4rem)]"
       >
         <Outlet />
       </div>
