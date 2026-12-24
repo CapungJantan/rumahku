@@ -321,6 +321,8 @@ function WishlistPage() {
                     </div>
                   </>
                 )}
+              </div>
+            )}
 
 
             {/* Tab Pilihan Orang Tua (Model Kapsul Rata Kanan-Kiri) */}
