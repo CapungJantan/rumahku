@@ -57,7 +57,7 @@
   --surface: #FFFDF9;
   --ink: #2B211B;
   --lock: #000000;
-  --inactivity-countdown-theme: var(--lock);
+  --inactivity-countdown-theme: rgba(0, 0, 0, 0.6);
   --chrome-dark: #202124;
   --muted: #8A7A6D;
   --line: #EADFD2;

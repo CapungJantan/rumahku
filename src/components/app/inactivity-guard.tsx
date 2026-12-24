@@ -56,18 +56,13 @@ export function InactivityGuard() {
     themeMeta.name = "theme-color";
     const root = document.documentElement;
     root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
+    // Status bar milik OS sehingga blur nyata tidak mungkin; pakai tint translusen
+    // yang sama dengan overlay countdown (bg-black/60) agar tampak menyatu.
     const colors = getComputedStyle(root);
-    /**
-    const nextTheme = colors
-      .getPropertyValue(isAppClosed ? "--lock" : "--inactivity-countdown-theme")
-      .trim();
-    themeMeta.content = nextTheme || colors.getPropertyValue("--lock").trim() || "#000000";
-    */
-    const lockColor = colors.getPropertyValue("--lock").trim() || "#000000";
-      themeMeta.content = isAppClosed
-      ? lockColor
-      : colors.getPropertyValue("--inactivity-countdown-theme").trim() || lockColor;
-    
+    themeMeta.content = isAppClosed
+      ? colors.getPropertyValue("--lock").trim() || "#000000"
+      : colors.getPropertyValue("--inactivity-countdown-theme").trim() || "rgba(0, 0, 0, 0.6)";
+
     if (meta) meta.replaceWith(themeMeta);
     else document.head.append(themeMeta);
 
@@ -685,7 +680,7 @@ export function InactivityGuard() {
       {/* POP-UP COUNTDOWN 10 DETIK                                     */}
       {/* ============================================================== */}
       {isWarningOpen && !isAppClosed && (
-        <div className="inactivity-screen inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 animate-in fade-in duration-200">
+        <div className="inactivity-screen inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] bg-black/60 backdrop-blur-md flex items-center justify-center p-5 animate-in fade-in duration-200">
           <div className="w-full max-w-[320px] bg-sand rounded-[26px] p-6 text-center text-ink shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Animasi Lingkaran Menyusut */}
             <div className="relative w-20 h-20 mx-auto mb-3 flex items-center justify-center">

@@ -2,25 +2,34 @@
 
 ## Product intent & audience
 
-- Vite + React project exported from Lovable; uses Lovable's shared Vite/TanStack build config (`@lovable.dev/vite-tanstack-config` in `vite.config.ts`).
-- App connects to Supabase as its backend; connection is read from environment variables (see `.env`). Actual keys/values must never be stored in memory.
+- Vite + React app with a lock-screen style experience: an active countdown state and a "screen locked" state.
+- Includes a wishlist feature ("items wanted to buy") that tracks and totals item prices.
+- Uses Supabase as backend via environment variables (see `.env`); never store actual keys/values in memory.
 
 ## Brand personality & voice
 
-- (No inferred brand context yet.)
+- Dark, immersive UI (deep black backgrounds); polished, app-like feel.
 
 ## Visual design & UX direction
 
-- (No design/UX context inferred yet.)
+- Status bar theming (OS-level bar, so effect is color blending over content blur, not blur on the bar itself):
+  - During active countdown: transparent black (~60%) so it blends with the countdown pop-up's backdrop blur.
+  - When locked: solid black, per user preference.
+- Countdown pop-up uses a strengthened backdrop blur.
+- Status bar colors are centralized as CSS style settings (single source of truth), separate from app logic — edit styling without touching logic.
 
 ## Decisions, constraints & rationale
 
-- Build environment: `npm install` fails on this project's lockfile setup; `bun` (via `npx bun`) is used to install dependencies instead.
-- A past deployment failure was caused by missing `node_modules`, not a code error — after installing deps with bun, the production build succeeded (46 tests also pass).
-- `vite.config.ts` relies on the Lovable config package; that import is expected and must not be treated as an error.
-- A past "page won't open" issue in preview was diagnosed as a stale preview session: the dev server was launched before dependencies and Supabase env vars were restored, so the app crashed at load. Remedy: restart/reload the preview (and hard refresh browser if needed). Diagnostics to reuse: check browser error trace pointing to old/removed dependency cache, verify `.env` values are readable, and confirm production build/tests are healthy.
+- Project is exported from Lovable and uses `@lovable.dev/vite-tanstack-config` in `vite.config.ts`; that import is expected, not an error.
+- `npm install` fails on this lockfile setup; dependencies are installed with `bun` (`npx bun`).
+- Past deployment failure was missing `node_modules`, not a code error; install with bun then build (build succeeds; 53 tests pass).
+- Past "page won't open" in preview = stale preview session (server started before deps/env restored). Remedy: restart/reload preview, hard refresh if needed. Diagnostics: old dependency cache in error trace, verify `.env` readable, confirm build/tests healthy.
+- Stale commented-out code was cleaned up during lock-screen/status-bar refactor.
+- Wishlist test initially failed because new feature didn't total wanted-item prices; fixed — all tests green.
+- Status bar blur limitation explained to user; true status bar blur would require a PWA install — offered as option.
 
 ## Open questions & assumptions
 
-- Assumption: restart preview resolves the stale-session error; awaiting user confirmation.
-- Unconfirmed whether the missing-deps/stale-session issue recurs on fresh environments (may need provisioning guidance).
+- Assumption: restarting preview resolves the stale-session error; awaiting user confirmation.
+- Unconfirmed whether the missing-deps/stale-session issue recurs on fresh environments.
+- User has not yet responded to the PWA-install option for genuine status bar blur.

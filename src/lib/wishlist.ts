@@ -35,15 +35,16 @@ export const wishlistQuery = () =>
 
 export const isBought = (i: Pick<WishlistItem, "status">) => i.status === "bought";
 
-/** Hitung jumlah barang ingin dibeli serta total pengeluaran barang yang sudah dibeli */
+/** Hitung jumlah & total harga barang yang ingin dibeli serta yang sudah dibeli */
 export function wishlistTotals(list: Pick<WishlistItem, "status" | "price">[]) {
-  const t = { wantedCount: 0, boughtCount: 0, boughtTotal: 0 };
+  const t = { wantedCount: 0, wantedTotal: 0, boughtCount: 0, boughtTotal: 0 };
   for (const i of list) {
     if (isBought(i)) {
       t.boughtCount += 1;
       t.boughtTotal += Math.max(0, Number(i.price) || 0);
     } else {
       t.wantedCount += 1;
+      t.wantedTotal += Math.max(0, Number(i.price) || 0);
     }
   }
   return t;
