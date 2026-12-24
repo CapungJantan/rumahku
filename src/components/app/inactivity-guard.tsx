@@ -53,40 +53,64 @@ export function InactivityGuard() {
     const root = document.documentElement;
     const body = document.body;
   
+    // Simpan warna asli sebelum diubah
+    const prevHtmlBg = root.style.backgroundColor;
+    const prevBodyBg = body.style.backgroundColor;
+  
     if (!isGuardActive) {
       root.removeAttribute("data-inactivity-active");
-      root.style.backgroundColor = "";
-      body.style.backgroundColor = "";
       return;
     }
   
     const colors = getComputedStyle(root);
-    const lockColor = colors.getPropertyValue("--lock").trim() || "#000000";
-    const targetColor = isAppClosed
-      ? lockColor
-      : colors.getPropertyValue("--inactivity-countdown-theme").trim() || lockColor;
+  
+    // Helper: Ubah nilai variabel CSS (baik Hex, RGB, maupun angka HSL Tailwind) menjadi warna valid
+    const resolveCssColor = (varName: string, fallback: string) => {
+      const raw = colors.getPropertyValue(varName).trim();
+      if (!raw) return fallback;
+      // Jika sudah berupa hex (#...), rgb(...), atau hsl(...)
+      if (raw.startsWith("#") || raw.startsWith("rgb") || raw.startsWith("hsl")) {
+        return raw;
+      }
+      // Jika format angka HSL Tailwind (contoh: "24 10% 10%")
+      return `hsl(${raw})`;
+    };
+  
+    // Sesuaikan fallback dengan warna tema asli Anda (jangan #000000 jika tema Anda terang/hangat)
+    const lockColor = resolveCssColor("--lock", "#1c1917");
+    const countdownColor = resolveCssColor("--inactivity-countdown-theme", lockColor);
+    const targetColor = isAppClosed ? lockColor : countdownColor;
   
     root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
   
-    // 1. Paksa repaint latar belakang root & body (kunci utama untuk iOS Safari / PWA)
-    root.style.backgroundColor = targetColor;
-    body.style.backgroundColor = targetColor;
+    // 1. Update meta theme-color
+    let themeMeta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
+    const prevThemeContent = themeMeta?.getAttribute("content") || "";
   
-    // 2. Hapus dan sisipkan ulang meta theme-color agar sistem mendeteksi perubahan baru
-    const oldMetas = document.querySelectorAll('meta[name="theme-color"]');
-    oldMetas.forEach((m) => m.remove());
+    if (!themeMeta) {
+      themeMeta = document.createElement("meta");
+      themeMeta.name = "theme-color";
+      document.head.appendChild(themeMeta);
+    }
+    themeMeta.setAttribute("content", targetColor);
   
-    const newMeta = document.createElement("meta");
-    newMeta.name = "theme-color";
-    newMeta.content = targetColor;
-    document.head.appendChild(newMeta);
+    // 2. Khusus iOS Safari / PWA: Ubah background html & body HANYA saat layar terkunci penuh,
+    // atau samakan dengan warna overlay saat countdown agar tidak merusak tampilan halaman
+    if (isAppClosed) {
+      root.style.backgroundColor = targetColor;
+      body.style.backgroundColor = targetColor;
+    }
   
     return () => {
       root.removeAttribute("data-inactivity-active");
-      root.style.backgroundColor = "";
-      body.style.backgroundColor = "";
+      root.style.backgroundColor = prevHtmlBg;
+      body.style.backgroundColor = prevBodyBg;
+      if (themeMeta && prevThemeContent) {
+        themeMeta.setAttribute("content", prevThemeContent);
+      }
     };
   }, [isGuardActive, isAppClosed]);
+
 
 
   // Khusus Android: Kunci posisi layar HANYA saat aplikasi terkunci
