@@ -58,9 +58,7 @@ export function InactivityGuard() {
     const root = document.documentElement;
     root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
     const colors = getComputedStyle(root);
-    themeMeta.content = isAppClosed
-      ? "#000000"
-      : colors.getPropertyValue("--inactivity-countdown-theme").trim();
+    themeMeta.content = colors.getPropertyValue(isAppClosed ? "--lock" : "--inactivity-countdown-theme").trim();
     if (meta) meta.replaceWith(themeMeta);
     else document.head.append(themeMeta);
 
@@ -323,7 +321,7 @@ export function InactivityGuard() {
       {/* LAYAR CAPUNG: TAMPILAN TERKUNCI (SESI TETAP ADA)              */}
       {/* ============================================================== */}
       {isAppClosed && (
-        <div className="inactivity-screen fixed inset-0 h-[100lvh] w-full overflow-hidden overscroll-none z-[99999] bg-ink text-surface flex flex-col items-center justify-center p-6 text-center select-none">
+        <div className="inactivity-screen fixed inset-0 h-[100lvh] w-full overflow-hidden overscroll-none z-[99999] bg-lock text-surface flex flex-col items-center justify-center p-6 text-center select-none">
           {/* Ilustrasi Capung Interaktif (100% Persis Tanpa Diubah) */}
           <div
             onClick={handleWakeDragonfly}
