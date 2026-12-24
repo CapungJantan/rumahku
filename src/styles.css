@@ -18,6 +18,7 @@
   --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-lock: var(--lock);
+  --color-chrome-dark: var(--chrome-dark);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-terra: var(--terra);
@@ -56,6 +57,7 @@
   --surface: #FFFDF9;
   --ink: #2B211B;
   --lock: #000000;
+  --chrome-dark: #202124;
   --muted: #8A7A6D;
   --line: #EADFD2;
   --terra: #C65A33;
