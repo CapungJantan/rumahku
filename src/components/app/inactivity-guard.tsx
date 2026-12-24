@@ -325,7 +325,7 @@ export function InactivityGuard() {
       {/* LAYAR CAPUNG: TAMPILAN TERKUNCI (SESI TETAP ADA)              */}
       {/* ============================================================== */}
       {isAppClosed && (
-        <div className="inactivity-screen fixed inset-0 min-h-[100dvh] w-full overflow-hidden overscroll-none z-[99999] bg-lock text-surface flex flex-col items-center justify-center p-6 text-center select-none">
+        <div className="inactivity-screen fixed inset-0 min-h-[100dvh] w-full overflow-hidden overscroll-none z-[99999] bg-terra text-surface flex flex-col items-center justify-center p-6 text-center select-none">
           {/* Ilustrasi Capung Interaktif (100% Persis Tanpa Diubah) */}
           <div
             onClick={handleWakeDragonfly}
@@ -680,7 +680,7 @@ export function InactivityGuard() {
       {/* POP-UP COUNTDOWN 10 DETIK                                     */}
       {/* ============================================================== */}
       {isWarningOpen && !isAppClosed && (
-        <div className="inactivity-screen inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] bg-black/60 backdrop-blur-md flex items-center justify-center p-5 animate-in fade-in duration-200">
+        <div className=" inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] bg-black/60 backdrop-blur-md flex items-center justify-center p-5 animate-in fade-in duration-200">
           <div className="w-full max-w-[320px] bg-sand rounded-[26px] p-6 text-center text-ink shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Animasi Lingkaran Menyusut */}
             <div className="relative w-20 h-20 mx-auto mb-3 flex items-center justify-center">
