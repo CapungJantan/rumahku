@@ -369,7 +369,7 @@ function WishlistPage() {
               )}
             </Card>
           ) : (
-            {shown.map((item) => {
+          shown.map((item) => {
               const bought = isBought(item);
               const isBusy = busyId === item.id;
               const owner = nameOf(item.member_id);
@@ -477,7 +477,7 @@ function WishlistPage() {
                   )}
                 </div>
               );
-            })}
+            })
           )}
         </div>
 
@@ -493,18 +493,6 @@ function WishlistPage() {
           />
         )}
 
-        {/* Modal Beli Barang (Input Harga + Potong dari Dompet) */}
-        {buyingItem && (
-          <BuyWishlistSheet
-            item={buyingItem}
-            wallets={wallets}
-            categories={categories}
-            familyId={familyId ?? ""}
-            memberId={me?.id ?? ""}
-            onClose={() => setBuyingItem(null)}
-            onDone={refresh}
-          />
-        )}
       </Screen>
     </div>
   );
