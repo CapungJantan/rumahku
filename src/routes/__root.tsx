@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" },
-      { name: "theme-color", content: "#2B211B" },
+      { name: "theme-color", content: "#000000" },
       { title: "Rumahku — Keuangan & Keluarga" },
       { name: "description", content: "Rumahku: catat keuangan, agenda, tugas dan goals keluarga dalam satu ruang bersama." },
       { property: "og:title", content: "Rumahku — Keuangan & Keluarga" },
