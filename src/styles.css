@@ -57,7 +57,7 @@
   --surface: #FFFDF9;
   --ink: #2B211B;
   --lock: #000000;
-  --inactivity-countdown-theme: #000000;
+  --inactivity-countdown-theme: var(--lock);
   --chrome-dark: #202124;
   --muted: #8A7A6D;
   --line: #EADFD2;
@@ -128,6 +128,10 @@ body { color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing:
   body { color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   :focus-visible { outline: 2px solid var(--terra); outline-offset: 2px; }
 
+html[data-inactivity-active] [data-app-topbar] { background-color: var(--lock); }
+html[data-inactivity-active="locked"],
+html[data-inactivity-active="locked"] body { background-color: var(--lock); }
+  
   /* TAMBAHKAN HANYA BAGIAN INI UNTUK SCROLLBAR KAPSUL: */
   * {
     scrollbar-width: thin;
