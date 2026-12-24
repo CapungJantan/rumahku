@@ -1,13 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Clock, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
+import { ArrowLeft, Check, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { homeQuery } from "@/lib/home.functions";
 import { WISHLIST_KEY, isBought, wishlistQuery, wishlistTotals, type WishlistItem } from "@/lib/wishlist";
 import { fmtAmountInput, parseAmount, rp, shortDate, toISODate } from "@/lib/format";
-import { Btn, Card, Chip, CustomSelect, Field, Screen, Sheet, TextInput } from "@/components/app/ui";
+import { Btn, Card, CustomSelect, Field, Screen, Sheet, TextInput } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/wishlist")({
   head: () => ({
@@ -29,7 +29,8 @@ function WishlistPage() {
   const qc = useQueryClient();
   const { data: list = [], isLoading, isError, refetch } = useQuery(wishlistQuery());
   const { data: home } = useQuery(homeQuery("dashboard"));
-  const [tab, setTab] = useState<"wanted" | "bought" | "requests">("wanted");
+  const [tab, setTab] = useState<"wanted" | "bought">("wanted");
+  const [showRequestsPopup, setShowRequestsPopup] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [buyingItem, setBuyingItem] = useState<WishlistItem | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -74,9 +75,9 @@ function WishlistPage() {
   });
 
   const totals = useMemo(() => wishlistTotals(list), [list]);
-  
+
   // Akun Anak: hanya menampilkan barang miliknya sendiri
-  // Akun Orang Tua: menampilkan sesuai tab yang dipilih
+  // Akun Orang Tua: menampilkan sesuai tab yang dipilih (Ingin / Sudah)
   const shown = useMemo(() => {
     if (!isParent) {
       return list.filter((i) => i.member_id === me?.id);
@@ -98,68 +99,75 @@ function WishlistPage() {
     void qc.invalidateQueries({ queryKey: ["beranda"] });
   };
 
-  // Orang tua menyetujui permintaan usulan keluarga
-  async function handleApproveRequest(req: any) {
+  // Setujui Permintaan Usulan Barang
+  async function approveRequest(req: any) {
     if (!familyId) return;
     setBusyId(req.id);
-    try {
-      // 1. Perbarui status permintaan di tabel requests
-      const { error: reqErr } = await supabase
-        .from("requests")
-        .update({ status: "approved", decided_by: me?.name || "Orang Tua" })
-        .eq("id", req.id);
-      if (reqErr) throw reqErr;
 
-      // 2. Otomatis masukkan barang ke wishlist_items
-      const { error: wlErr } = await supabase.from("wishlist_items").insert({
-        family_id: familyId,
-        member_id: req.member_id,
-        name: req.title,
-        price: req.amount || 0,
-        status: "wanted",
-      });
-      if (wlErr) throw wlErr;
+    // 1. Perbarui status permintaan menjadi approved
+    const { error: reqErr } = await supabase
+      .from("requests")
+      .update({ status: "approved" })
+      .eq("id", req.id);
 
-      toast.success(`Permintaan "${req.title}" disetujui & masuk ke Wishlist!`);
-      refresh();
-      setTab("wanted");
-    } catch (err: any) {
-      toast.error(err.message || "Gagal menyetujui permintaan.");
-    } finally {
+    if (reqErr) {
       setBusyId(null);
+      toast.error("Gagal menyetujui permintaan.");
+      return;
     }
+
+    // 2. Cari kategori yang cocok jika ada
+    const matchedCategory = categories.find(
+      (c) => c.name.toLowerCase() === (req.category || "").toLowerCase()
+    );
+
+    // 3. Masukkan ke wishlist_items sebagai barang 'wanted'
+    const { error: wishErr } = await (supabase.from("wishlist_items") as any).insert({
+      family_id: familyId,
+      member_id: req.member_id,
+      name: req.title,
+      price: 0,
+      note: req.reason ? `Usulan: ${req.reason}` : "",
+      status: "wanted",
+      category_id: matchedCategory?.id || null,
+    });
+
+    setBusyId(null);
+    if (wishErr) {
+      toast.error("Status disetujui, namun gagal memasukkan ke wishlist.");
+      return;
+    }
+
+    toast.success(`Usulan "${req.title}" disetujui & masuk ke Wishlist!`);
+    refresh();
   }
 
-  // Orang tua menolak permintaan usulan
-  async function handleRejectRequest(req: any) {
-    setBusyId(req.id);
-    try {
-      const { error } = await supabase
-        .from("requests")
-        .update({ status: "rejected", decided_by: me?.name || "Orang Tua" })
-        .eq("id", req.id);
-      if (error) throw error;
+  // Tolak Permintaan Usulan Barang
+  async function rejectRequest(reqId: string) {
+    setBusyId(reqId);
+    const { error } = await supabase
+      .from("requests")
+      .update({ status: "rejected" })
+      .eq("id", reqId);
 
-      toast.success(`Permintaan "${req.title}" ditolak.`);
-      refresh();
-    } catch (err: any) {
-      toast.error(err.message || "Gagal memproses permintaan.");
-    } finally {
-      setBusyId(null);
+    setBusyId(null);
+    if (error) {
+      toast.error("Gagal menolak permintaan.");
+      return;
     }
+    toast.success("Permintaan telah ditolak.");
+    refresh();
   }
 
-  // Batalkan status beli (Undo) & hapus transaksi pengeluarannya
-  async function handleUndoBought(item: WishlistItem) {
-    if (!confirm(`Batalkan status beli untuk "${item.name}"? Transaksi pengeluaran di dompet akan ikut dihapus.`)) return;
+  // Batalkan status pembelian (Undo)
+  async function undo(item: WishlistItem) {
     setBusyId(item.id);
 
     if (item.transaction_id) {
       await supabase.from("transactions").delete().eq("id", item.transaction_id);
     }
 
-    const { error } = await supabase
-      .from("wishlist_items")
+    const { error } = await (supabase.from("wishlist_items") as any)
       .update({ status: "wanted", bought_at: null, price: 0, transaction_id: null })
       .eq("id", item.id);
 
@@ -222,227 +230,263 @@ function WishlistPage() {
               </Card>
             </div>
 
-            {/* Spanduk Notifikasi Permintaan Baru */}
-            {tab !== "requests" && requests.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setTab("requests")}
-                className="w-full text-left bg-[#8FC2EE]/20 border border-[#8FC2EE]/50 rounded-2xl p-3 flex items-center justify-between text-[12px] text-ink active:opacity-80 transition-opacity"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-[#1A4F7C] shrink-0 animate-pulse" />
-                  <span className="truncate">
-                    Ada <b>{requests.length}</b> permintaan usulan barang dari keluarga
-                  </span>
+            {/* Spanduk Notifikasi Permintaan Baru + Menu Melayang */}
+            {requests.length > 0 && (
+              <div className="relative">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setShowRequestsPopup((prev) => !prev)}
+                  className="w-full text-left bg-[#8FC2EE]/20 border border-[#8FC2EE]/50 rounded-2xl p-3 flex items-center justify-between text-[12px] text-ink active:opacity-85 transition-opacity cursor-pointer select-none"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-[#1A4F7C] shrink-0 animate-pulse" />
+                    <span className="truncate">
+                      Ada <b>{requests.length}</b> permintaan usulan barang dari keluarga
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowRequestsPopup((prev) => !prev);
+                    }}
+                    className="px-2.5 py-1 rounded-full bg-[#1A4F7C] text-white font-semibold text-[11px] shrink-0 ml-2 hover:bg-[#153D5E] transition-colors flex items-center gap-1 shadow-sm"
+                  >
+                    <span>Lihat</span>
+                    <span className="text-[9px]">{showRequestsPopup ? "▲" : "▼"}</span>
+                  </button>
                 </div>
-                <span className="font-semibold text-terra shrink-0 ml-2">Tinjau &rarr;</span>
-              </button>
+
+                {/* Kartu Daftar Permintaan Melayang */}
+                {showRequestsPopup && (
+                  <div className="mt-2 p-3 bg-surface border border-[#8FC2EE]/50 rounded-2xl shadow-md space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-150">
+                    <div className="flex items-center justify-between pb-1 border-b border-line/40">
+                      <span className="text-[12px] font-semibold text-ink">Daftar Usulan Menunggu</span>
+                      <span className="text-[11px] text-muted">{requests.length} usulan</span>
+                    </div>
+
+                    <div className="space-y-2 max-h-[260px] overflow-y-auto no-scrollbar pr-0.5">
+                      {requests.map((r) => {
+                        const requester = members.find((m) => m.id === r.member_id);
+                        const isBusy = busyId === r.id;
+                        return (
+                          <div key={r.id} className="p-2.5 bg-sand/30 rounded-xl border border-line/50 space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <span className="text-[13px] font-semibold text-ink block truncate">{r.title}</span>
+                                <span className="text-[11px] text-muted block mt-0.5">
+                                  Oleh <b>{requester?.name || "Anggota"}</b> · {r.category}
+                                </span>
+                              </div>
+                              <span className="font-bold text-[13px] text-terra shrink-0">{rp(r.amount)}</span>
+                            </div>
+
+                            {r.reason && (
+                              <p className="text-[11px] text-ink/80 bg-surface/80 p-1.5 rounded-lg italic">
+                                "{r.reason}"
+                              </p>
+                            )}
+
+                            <div className="flex items-center justify-end gap-2 pt-1 border-t border-line/30">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => rejectRequest(r.id)}
+                                className="px-2.5 py-1 text-[11px] font-medium text-muted hover:text-ink transition-colors"
+                              >
+                                Tolak
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => approveRequest(r)}
+                                className="px-3 py-1 text-[11px] font-semibold bg-terra text-white rounded-lg hover:bg-terra/90 transition-colors shadow-sm"
+                              >
+                                {isBusy ? "Memproses…" : "Setujui & Masuk Wishlist"}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
-            {/* Tab Pilihan Orang Tua */}
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-              <Chip active={tab === "wanted"} onClick={() => setTab("wanted")}>
+            {/* Tab Pilihan Orang Tua (Model Kapsul Rata Kanan-Kiri) */}
+            <div className="flex rounded-full bg-sand/60 p-1 border border-line/60">
+              <button
+                type="button"
+                onClick={() => setTab("wanted")}
+                className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
+                  tab === "wanted" ? "bg-terra text-white shadow-sm" : "text-muted hover:text-ink"
+                }`}
+              >
                 Ingin dibeli ({totals.wantedCount})
-              </Chip>
-              <Chip active={tab === "bought"} onClick={() => setTab("bought")}>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("bought")}
+                className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
+                  tab === "bought" ? "bg-terra text-white shadow-sm" : "text-muted hover:text-ink"
+                }`}
+              >
                 Sudah dibeli ({totals.boughtCount})
-              </Chip>
-              <Chip active={tab === "requests"} onClick={() => setTab("requests")}>
-                Permintaan
-                {requests.length > 0 && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8FC2EE] text-[#1A4F7C]">
-                    {requests.length}
-                  </span>
-                )}
-              </Chip>
+              </button>
             </div>
           </>
         )}
 
-        {/* ================= TAB PERMINTAAN (KHUSUS ORANG TUA) ================= */}
-        {isParent && tab === "requests" ? (
-          <div className="space-y-2.5">
-            {requests.length === 0 ? (
-              <Card className="p-8 text-center text-[13px] text-muted bg-surface border border-line">
-                Tidak ada permintaan usulan barang yang menunggu persetujuan.
-              </Card>
-            ) : (
-              requests.map((r) => {
-                const requester = members.find((m) => m.id === r.member_id);
-                const isBusy = busyId === r.id;
-                return (
-                  <Card key={r.id} className="p-4 bg-surface border border-line space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[15px] font-semibold text-ink">{r.title}</span>
-                          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-[#8FC2EE]/25 text-[#1A4F7C] border border-[#8FC2EE]/40">
-                            <Clock size={11} /> Menunggu Persetujuan
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-muted block mt-1">
-                          Diusulkan oleh: <b>{requester?.name || "Anggota"}</b> · {r.category}
+        {/* ================= DAFTAR BARANG (AKUN ORANG TUA & ANAK) ================= */}
+        <div className="space-y-2.5">
+          {isLoading ? (
+            <Card className="p-8 text-center text-[13px] text-muted bg-surface border border-line">Memuat daftar wishlist…</Card>
+          ) : isError ? (
+            <Card className="p-6 text-center text-[13px] text-terra bg-surface border border-line space-y-2">
+              <p>Wishlist belum bisa dimuat.</p>
+              <Btn onClick={() => refetch()} className="mx-auto !h-8 !px-3 text-xs">Coba lagi</Btn>
+            </Card>
+          ) : shown.length === 0 ? (
+            <Card className="p-8 text-center text-[13px] text-muted bg-surface border border-line">
+              {!isParent ? (
+                "Belum ada barang impian Anda. Usulkan barang baru lewat menu Keluarga › Permintaan."
+              ) : tab === "wanted" ? (
+                "Belum ada barang impian keluarga. Tekan tombol + Tambah di atas untuk mulai mencatat."
+              ) : (
+                "Belum ada barang yang ditandai sudah dibeli."
+              )}
+            </Card>
+          ) : (
+            shown.map((item) => {
+              const bought = isBought(item);
+              const isBusy = busyId === item.id;
+              const owner = nameOf(item.member_id);
+              const category = catName((item as any).category_id);
+              const wallet = walletName((item as any).transaction_id);
+
+              return (
+                <Card key={item.id} className="p-3.5 bg-surface border border-line flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-[14px] font-semibold leading-snug break-words ${bought ? "text-muted line-through" : "text-ink"}`}>
+                      {item.name}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-muted">
+                      {category && (
+                        <span className="bg-sand/60 px-1.5 py-0.5 rounded text-ink/80 font-medium">
+                          {category}
                         </span>
-                      </div>
-                      <span className="font-bold text-[15px] text-terra shrink-0">{rp(r.amount)}</span>
+                      )}
+                      {owner && isParent && (
+                        <span>oleh <b>{owner}</b></span>
+                      )}
+                      {bought && item.bought_at && (
+                        <span>· Beli {shortDate(new Date(item.bought_at))}</span>
+                      )}
+                      {bought && wallet && (
+                        <span>· via <b>{wallet}</b></span>
+                      )}
                     </div>
 
-                    {r.reason && (
-                      <p className="text-[12px] text-ink/80 bg-sand/40 p-2.5 rounded-xl italic">
-                        "{r.reason}"
-                      </p>
+                    {bought && item.price > 0 && (
+                      <p className="text-[13px] font-bold text-sage mt-1">{rp(item.price)}</p>
                     )}
+                  </div>
 
-                    {/* Tombol Keputusan Orang Tua */}
-                    <div className="flex items-center gap-2 pt-2 border-t border-line/50">
-                      <Btn
-                        disabled={isBusy}
-                        className="!h-9 !px-4 text-[12px] flex-1"
-                        onClick={() => void handleApproveRequest(r)}
-                      >
-                        <Check size={14} className="mr-1 inline" /> Setujui & Masukkan Wishlist
-                      </Btn>
-                      <Btn
-                        variant="secondary"
-                        disabled={isBusy}
-                        className="!h-9 !px-3 text-[12px] text-terra"
-                        onClick={() => void handleRejectRequest(r)}
-                      >
-                        <X size={14} className="mr-1 inline" /> Tolak
-                      </Btn>
+                  {/* AKSI HANYA MUNCUL JIKA AKUN ORANG TUA */}
+                  {isParent && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      {bought ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => undo(item)}
+                            title="Batal beli & pulihkan saldo"
+                            className="p-1.5 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
+                          >
+                            <Undo2 size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => remove(item)}
+                            title="Hapus"
+                            className="p-1.5 rounded-full text-muted hover:text-terra hover:bg-terra/10 transition-colors"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <Btn
+                            disabled={isBusy}
+                            onClick={() => setBuyingItem(item)}
+                            className="!h-8 !px-3 text-[12px] !bg-sage hover:!bg-sage/90"
+                          >
+                            <Check size={14} className="mr-1 inline" /> Beli
+                          </Btn>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => setEditing({ item })}
+                            title="Ubah"
+                            className="p-1.5 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => remove(item)}
+                            title="Hapus"
+                            className="p-1.5 rounded-full text-muted hover:text-terra hover:bg-terra/10 transition-colors"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </>
+                      )}
                     </div>
-                  </Card>
-                );
-              })
-            )}
-          </div>
-        ) : (
-          /* ================= DAFTAR BARANG WISHLIST ================= */
-          <>
-            {isLoading ? (
-              <p className="text-[13px] text-muted text-center py-6">Memuat…</p>
-            ) : isError ? (
-              <Card className="p-6 text-center bg-surface border border-line space-y-3">
-                <p className="text-[13px] text-muted">Wishlist belum bisa dimuat.</p>
-                <Btn variant="secondary" onClick={() => void refetch()}>Coba lagi</Btn>
-              </Card>
-            ) : shown.length === 0 ? (
-              <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">
-                {!isParent
-                  ? "Belum ada barang impianmu di sini. Kamu bisa mengajukan usulan baru melalui menu Keluarga."
-                  : tab === "wanted"
-                  ? "Belum ada barang impian. Sentuh Tambah untuk mencatat."
-                  : "Belum ada barang yang ditandai sudah dibeli."}
-              </Card>
-            ) : (
-              <ul className="space-y-2">
-                {shown.map((item) => {
-                  const bought = isBought(item);
-                  const by = nameOf(item.member_id);
-                  const cat = catName(item.category_id);
-                  const wallet = walletName(item.transaction_id);
+                  )}
+                </Card>
+              );
+            })
+          )}
+        </div>
 
-                  return (
-                    <li key={item.id}>
-                      <Card className="p-4 bg-surface border border-line space-y-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <span className={`text-[15px] font-semibold text-ink min-w-0 break-words ${bought ? "line-through decoration-ink/30" : ""}`}>
-                            {item.name}
-                          </span>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {cat && (
-                              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sand text-muted">
-                                {cat}
-                              </span>
-                            )}
-                            {/* Di akun anak, tampilkan lencana status barang yang bersih */}
-                            {!isParent && (
-                              <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${bought ? "bg-sage/15 text-sage" : "bg-[#8FC2EE]/25 text-[#1A4F7C]"}`}>
-                                {bought ? "Sudah Dibeli" : "Ingin Dibeli"}
-                              </span>
-                            )}
-                          </div>
-                        </div>
+        {/* Modal Tambah / Edit Barang (Nama + Kategori Saja) */}
+        {editing && (
+          <WishlistFormSheet
+            item={editing.item}
+            familyId={familyId ?? ""}
+            memberId={me?.id ?? ""}
+            categories={categories}
+            onClose={() => setEditing(null)}
+            onDone={refresh}
+          />
+        )}
 
-                        {/* Rincian bila sudah dibeli */}
-                        {bought && (
-                          <div className="pt-0.5">
-                            <div className="text-[16px] font-semibold text-terra">{rp(Number(item.price) || 0)}</div>
-                            <div className="text-[12px] text-muted mt-0.5 space-x-1.5">
-                              {wallet && <span>Dibayar via <b>{wallet}</b></span>}
-                              {item.bought_at && <span>· {shortDate(new Date(item.bought_at))}</span>}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Informasi penambah (hanya jika ada nama pemohon) */}
-                        {isParent && by && (
-                          <div className="text-[11px] text-muted">
-                            Dicatat untuk: {by}
-                          </div>
-                        )}
-
-                        {/* TOMBOL AKSI: HANYA MUNCUL DI AKUN ORANG TUA */}
-                        {isParent && (
-                          <div className="flex items-center gap-2 pt-1 border-t border-line/40">
-                            {bought ? (
-                              <Btn variant="secondary" disabled={busyId === item.id} className="!h-9 !px-4 text-[13px]" onClick={() => void handleUndoBought(item)}>
-                                <Undo2 size={15} className="mr-1.5 inline" />Batalkan Beli
-                              </Btn>
-                            ) : (
-                              <Btn className="!h-9 !px-4 text-[13px]" onClick={() => setBuyingItem(item)}>
-                                <Check size={15} className="mr-1.5 inline" />Tandai dibeli
-                              </Btn>
-                            )}
-                            {!bought && (
-                              <button type="button" onClick={() => setEditing({ item })} aria-label={`Ubah ${item.name}`} className="ml-auto w-9 h-9 rounded-full bg-sand/60 text-muted flex items-center justify-center">
-                                <Pencil size={15} />
-                              </button>
-                            )}
-                            <button type="button" disabled={busyId === item.id} onClick={() => void remove(item)} aria-label={`Hapus ${item.name}`} className={`${bought ? "ml-auto" : ""} w-9 h-9 rounded-full bg-sand/60 text-muted flex items-center justify-center`}>
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
-                        )}
-                      </Card>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </>
+        {/* Modal Beli Barang (Input Harga + Potong dari Dompet) */}
+        {buyingItem && (
+          <BuyWishlistSheet
+            item={buyingItem}
+            wallets={wallets}
+            categories={categories}
+            familyId={familyId ?? ""}
+            memberId={me?.id ?? ""}
+            onClose={() => setBuyingItem(null)}
+            onDone={refresh}
+          />
         )}
       </Screen>
-
-      {/* Sheet 1: Tambah / Ubah Barang (Khusus Orang Tua) */}
-      {isParent && editing && me && familyId && (
-        <ItemSheet
-          item={editing.item}
-          familyId={familyId}
-          memberId={me.id}
-          categories={categories}
-          onClose={() => setEditing(null)}
-          onDone={refresh}
-        />
-      )}
-
-      {/* Sheet 2: Konfirmasi Beli (Khusus Orang Tua) */}
-      {isParent && buyingItem && me && familyId && (
-        <ConfirmBuySheet
-          item={buyingItem}
-          familyId={familyId}
-          memberId={me.id}
-          wallets={wallets}
-          onClose={() => setBuyingItem(null)}
-          onDone={refresh}
-        />
-      )}
     </div>
   );
 }
 
-// Form Minimalis: Tambah/Ubah Barang
-function ItemSheet({
+// ================= MODAL TAMBAH / UBAH BARANG =================
+function WishlistFormSheet({
   item,
   familyId,
   memberId,
@@ -458,7 +502,7 @@ function ItemSheet({
   onDone: () => void;
 }) {
   const [name, setName] = useState(item?.name ?? "");
-  const [categoryId, setCategoryId] = useState(item?.category_id ?? categories[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState((item as any)?.category_id ?? "");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -468,8 +512,8 @@ function ItemSheet({
     setBusy(true);
 
     const res = item
-      ? await supabase.from("wishlist_items").update(values).eq("id", item.id).select("id")
-      : await supabase.from("wishlist_items").insert({ ...values, family_id: familyId, member_id: memberId }).select("id");
+      ? await (supabase.from("wishlist_items") as any).update(values).eq("id", item.id).select("id")
+      : await (supabase.from("wishlist_items") as any).insert({ ...values, family_id: familyId, member_id: memberId }).select("id");
 
     setBusy(false);
     if (res.error || !res.data?.length) { toast.error("Barang belum bisa disimpan."); return; }
@@ -481,81 +525,88 @@ function ItemSheet({
   return (
     <Sheet open onClose={onClose} title={item ? "Ubah Barang" : "Tambah Barang Impian"}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Nama barang">
-          <TextInput placeholder="mis. Kipas angin, Meja kerja" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+        <Field label="Nama Barang Impian">
+          <TextInput
+            placeholder="mis. Sepeda Listrik, Meja Belajar"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            autoFocus
+          />
         </Field>
 
         <div className="space-y-2">
-          <div className="text-[14px] text-muted select-none">Kategori Pengeluaran</div>
+          <div className="text-[14px] text-muted select-none">Kategori Pengeluaran (Opsional)</div>
           <CustomSelect
             value={categoryId}
             onChange={setCategoryId}
-            options={categories.map((c) => ({ value: c.id, label: c.name }))}
-            placeholder="Pilih Kategori..."
+            options={[
+              { value: "", label: "Tanpa Kategori" },
+              ...categories.map((c) => ({ value: String(c.id), label: c.name })),
+            ]}
+            placeholder="Pilih Kategori Pengeluaran..."
           />
         </div>
 
         <Btn type="submit" disabled={busy} className="w-full mt-2">
-          {busy ? "Menyimpan…" : "Simpan Barang"}
+          {busy ? "Menyimpan…" : item ? "Simpan Perubahan" : "Tambahkan"}
         </Btn>
       </form>
     </Sheet>
   );
 }
 
-// Modal Konfirmasi Beli: Input Harga + Pilih Dompet
-function ConfirmBuySheet({
+// ================= MODAL KONFIRMASI BELI & POTONG SALDO =================
+function BuyWishlistSheet({
   item,
+  wallets,
+  categories,
   familyId,
   memberId,
-  wallets,
   onClose,
   onDone,
 }: {
   item: WishlistItem;
+  wallets: { id: string; name: string; color?: string }[];
+  categories: { id: string; name: string }[];
   familyId: string;
   memberId: string;
-  wallets: { id: string | number; name: string; color?: string }[];
   onClose: () => void;
   onDone: () => void;
 }) {
-  const [price, setPrice] = useState("");
-  const [walletId, setWalletId] = useState(wallets[0] ? String(wallets[0].id) : "");
+  const [amountStr, setAmountStr] = useState(item.price > 0 ? fmtAmountInput(String(item.price)) : "");
+  const [walletId, setWalletId] = useState(wallets[0]?.id ? String(wallets[0].id) : "");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const amount = parseAmount(price);
-    if (amount <= 0) { toast.error("Masukkan harga beli yang valid."); return; }
-    if (!walletId) { toast.error("Pilih dompet pembayaran."); return; }
+    const amount = parseAmount(amountStr);
+    if (amount <= 0) { toast.error("Masukkan nominal harga pembelian."); return; }
+    if (!walletId) { toast.error("Pilih dompet sumber dana."); return; }
 
     setBusy(true);
-
     const today = toISODate(new Date());
-    const txRes = await supabase
-      .from("transactions")
-      .insert({
-        family_id: familyId,
-        wallet_id: walletId,
-        category_id: item.category_id || null,
-        member_id: memberId,
-        type: "expense",
-        amount,
-        fee: 0,
-        note: `Beli Wishlist: ${item.name}`,
-        date: today,
-      })
-      .select("id")
-      .single();
 
-    if (txRes.error || !txRes.data?.id) {
+    // 1. Catat transaksi pengeluaran otomatis
+    const txRes = await supabase.from("transactions").insert({
+      family_id: familyId,
+      member_id: memberId,
+      wallet_id: walletId,
+      category_id: (item as any).category_id || null,
+      type: "expense",
+      amount,
+      date: today,
+      note: `Beli Wishlist: ${item.name}`,
+    }).select("id").single();
+
+    if (txRes.error || !txRes.data) {
       setBusy(false);
       toast.error("Gagal mencatat transaksi pengeluaran.");
       return;
     }
 
-    const wlRes = await supabase
-      .from("wishlist_items")
+    // 2. Perbarui status barang menjadi 'bought'
+    const wishRes = await (supabase.from("wishlist_items") as any)
       .update({
         status: "bought",
         price: amount,
@@ -566,30 +617,32 @@ function ConfirmBuySheet({
 
     setBusy(false);
 
-    if (wlRes.error) {
-      toast.error("Gagal memperbarui status barang.");
+    if (wishRes.error) {
+      toast.error("Transaksi tercatat tapi status barang belum terupdate.");
       return;
     }
 
-    toast.success("Barang dibeli & pengeluaran tercatat!");
+    toast.success(`"${item.name}" ditandai sudah dibeli & saldo terpotong!`);
     onDone();
     onClose();
   }
 
   return (
-    <Sheet open onClose={onClose} title="Konfirmasi Pembelian">
+    <Sheet open onClose={onClose} title="Konfirmasi Pembelian Barang">
       <form onSubmit={submit} className="space-y-4">
-        <div className="p-3 rounded-2xl bg-sand/50 text-[13px] text-ink font-medium">
-          Membeli: <span className="font-semibold text-terra">{item.name}</span>
+        <div className="bg-sand/40 rounded-2xl p-3 border border-line">
+          <span className="text-[11px] text-muted block">Nama Barang</span>
+          <span className="text-[15px] font-semibold text-ink mt-0.5 block">{item.name}</span>
         </div>
 
-        <Field label="Harga Pembelian Riil (Rp)">
+        <Field label="Harga Beli Sebenarnya (Rp)">
           <TextInput
             inputMode="numeric"
             placeholder="0"
-            value={price}
-            onChange={(e) => setPrice(fmtAmountInput(e.target.value))}
-            className="bg-surface"
+            value={amountStr}
+            onChange={(e) => setAmountStr(fmtAmountInput(e.target.value))}
+            required
+            autoFocus
           />
         </Field>
 
@@ -601,7 +654,7 @@ function ConfirmBuySheet({
             options={wallets.map((w) => ({
               value: String(w.id),
               label: w.name,
-              color: w.color,
+              ...(w.color ? { color: w.color } : {}),
             }))}
             placeholder="Pilih Dompet..."
           />
