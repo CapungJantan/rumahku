@@ -57,6 +57,7 @@
   --surface: #FFFDF9;
   --ink: #2B211B;
   --lock: #000000;
+  --inactivity-countdown-theme: #000000;
   --chrome-dark: #202124;
   --muted: #8A7A6D;
   --line: #EADFD2;
@@ -150,6 +151,18 @@ body { color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing:
   ::-webkit-scrollbar-thumb:hover {
     background-color: rgba(196, 112, 75, 0.45);
   }
+
+  html[data-inactivity-active="countdown"],
+  html[data-inactivity-active="countdown"] body {
+    background-color: var(--inactivity-countdown-theme);
+  }
+  
+  html[data-inactivity-active="locked"],
+  html[data-inactivity-active="locked"] body {
+    background-color: var(--lock);
+    overflow: hidden;
+  }
+
 }
 
 @utility shadow-float { box-shadow: var(--shadow-float); }
