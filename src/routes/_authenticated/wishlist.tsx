@@ -653,33 +653,32 @@ function BuyWishlistPopover({
 
   return (
     <>
-      {/* Lapisan transparan di luar kartu untuk menutup saat disentuh */}
+      {/* Lapisan transparan untuk menutup saat sentuh luar */}
       <div className="fixed inset-0 z-30" onClick={onClose} />
 
-      {/* Kartu Melayang dengan Gaya & Radius yang Sama dengan Kartu Persetujuan */}
+      {/* Kartu Konfirmasi Melayang */}
       <div
         ref={popoverRef}
-        className={`absolute left-0 right-0 z-40 p-3 bg-surface border border-line rounded-2xl shadow-xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150 ${
+        className={`absolute left-0 right-0 z-40 p-3.5 bg-surface border border-line rounded-2xl shadow-xl space-y-3 animate-in fade-in zoom-in-95 duration-150 ${
           openUp ? "bottom-full mb-2" : "top-full mt-2"
         }`}
       >
-        <div className="flex items-center justify-between pb-1 border-b border-line/40">
-          <span className="text-[12px] font-semibold text-ink">Konfirmasi Pembelian</span>
+        {/* Header Bersih: Nama Barang Ditebalkan Tanpa Kotak Lingkaran */}
+        <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-line/40">
+          <div className="min-w-0 flex-1">
+            <span className="text-[11px] text-muted block">Konfirmasi Beli</span>
+            <span className="text-[14px] font-bold text-ink block truncate">{item.name}</span>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-full text-muted hover:text-ink transition-colors"
+            className="p-1 rounded-full text-muted hover:text-ink transition-colors shrink-0"
           >
-            <X size={14} />
+            <X size={15} />
           </button>
         </div>
 
         <form onSubmit={submit} className="space-y-2.5">
-          <div className="p-2 bg-sand/30 rounded-xl border border-line/50">
-            <span className="text-[10px] text-muted block">Nama Barang</span>
-            <span className="text-[13px] font-semibold text-ink block truncate">{item.name}</span>
-          </div>
-
           <div className="space-y-1">
             <label className="text-[11px] text-muted font-medium block">Harga Beli Sebenarnya (Rp)</label>
             <TextInput
@@ -688,7 +687,6 @@ function BuyWishlistPopover({
               value={amountStr}
               onChange={(e) => setAmountStr(fmtAmountInput(e.target.value))}
               required
-              autoFocus
               className="!h-9 text-[13px]"
             />
           </div>
@@ -707,7 +705,7 @@ function BuyWishlistPopover({
             />
           </div>
 
-          {/* Tombol Aksi di Kanan Bawah (Persis Tombol Persetujuan) */}
+          {/* Tombol Aksi */}
           <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-line/30">
             <button
               type="button"
