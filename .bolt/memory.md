@@ -15,8 +15,10 @@
 - Status bar theming (OS-level bar, so effect is color blending over content blur, not blur on the bar itself):
   - During active countdown: transparent black (~60%) so it blends with the countdown pop-up's backdrop blur.
   - When locked: solid black, per user preference.
+  - After unlock: reverts to the app's normal terracotta.
 - Countdown pop-up uses a strengthened backdrop blur.
 - Status bar colors are centralized as CSS style settings (single source of truth), separate from app logic — edit styling without touching logic.
+- The main page also sets a terracotta status bar color (also in the app manifest), so theme-color must be actively enforced, not set once.
 
 ## Decisions, constraints & rationale
 
@@ -27,6 +29,7 @@
 - Stale commented-out code was cleaned up during lock-screen/status-bar refactor.
 - Wishlist test initially failed because new feature didn't total wanted-item prices; fixed — all tests green.
 - Status bar blur limitation explained to user; true status bar blur would require a PWA install — offered as option.
+- Status bar color bug: page re-renders re-applied the terracotta theme-color, overriding the lock/countdown colors. Fix: the inactivity guard now *enforces* the color continuously — countdown → transparent black 60%, locked → solid black, and auto-corrects if the page re-applies terracotta mid-session. Verified on a real phone; desktop browsers show no status bar effect.
 
 ## Open questions & assumptions
 

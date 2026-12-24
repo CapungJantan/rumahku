@@ -47,29 +47,40 @@ export function InactivityGuard() {
 
   const isGuardActive = isWarningOpen || isAppClosed;
 
-  // Selaraskan warna area atas dengan lapisan redup atau layar terkunci
+  // Selaraskan warna area atas dengan lapisan redup atau layar terkunci.
+  // Tanpa guard: browser dapat memasang ulang meta theme-color terakota dari head()
+  // kapan saja (rerender/navigasi), menimpa warna guard.
   useEffect(() => {
     if (!isGuardActive) return;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const activeMeta = meta?.cloneNode(true) as HTMLMetaElement | undefined;
-    const themeMeta = activeMeta ?? document.createElement("meta");
-    themeMeta.name = "theme-color";
     const root = document.documentElement;
     root.setAttribute("data-inactivity-active", isAppClosed ? "locked" : "countdown");
+
     // Status bar milik OS sehingga blur nyata tidak mungkin; pakai tint translusen
     // yang sama dengan overlay countdown (bg-black/60) agar tampak menyatu.
-    const colors = getComputedStyle(root);
-    themeMeta.content = isAppClosed
-      ? colors.getPropertyValue("--lock").trim() || "#000000"
-      : colors.getPropertyValue("--inactivity-countdown-theme").trim() || "rgba(0, 0, 0, 0.6)";
+    const applyThemeColor = () => {
+      const colors = getComputedStyle(root);
+      const wanted = isAppClosed
+        ? colors.getPropertyValue("--lock").trim() || "#000000"
+        : colors.getPropertyValue("--inactivity-countdown-theme").trim() || "rgba(0, 0, 0, 0.6)";
+      for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+        meta.setAttribute("content", wanted);
+      }
+    };
 
-    if (meta) meta.replaceWith(themeMeta);
-    else document.head.append(themeMeta);
+    applyThemeColor();
+    // Browser dapat menambah meta baru setelah mount; paksa kepatuhan berkala.
+    const enforce = window.setInterval(applyThemeColor, 500);
+    const observer = new MutationObserver(applyThemeColor);
+    observer.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
 
     return () => {
+      window.clearInterval(enforce);
+      observer.disconnect();
       root.removeAttribute("data-inactivity-active");
-      if (meta) themeMeta.replaceWith(meta);
-      else themeMeta.remove();
+      // Kembalikan ke warna bawaan aplikasi
+      for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+        meta.setAttribute("content", "#C65A33");
+      }
     };
   }, [isGuardActive, isAppClosed]);
 
