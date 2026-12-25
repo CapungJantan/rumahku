@@ -30,7 +30,7 @@ import {
 } from "@/lib/security-auth";
 
 // Urutan tab dari kiri ke kanan
-const MAIN_TABS = ["/beranda", "/keuangan", "/kalender", "/keluarga", "/goals"] as const;
+const MAIN_TABS = ["/beranda", "/keuangan", "/kalender", "/keluarga", "/pengaturan"] as const;
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useLocation, Link as RouterLink } from "@tanstack/react-router";
 import { debtsQuery, debtTotals } from "@/lib/debts";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
@@ -66,8 +66,44 @@ export const Route = createFileRoute("/_authenticated/keuangan")({
     ],
   }),
   loader: ({ context }) => { void context.queryClient.prefetchQuery(financeQuery()); },
-  component: KeuanganPage,
+  component: KeuanganLayout,
 });
+
+// Wadah laman Keuangan: tab Ringkasan (indeks) & Goals/Arisan (anak rute)
+function KeuanganLayout() {
+  const pathname = useLocation({ select: (s) => s.pathname });
+  const showGoals = pathname.endsWith("/goals");
+  return (
+    <div className="min-h-screen mx-auto max-w-[440px]">
+      {showGoals ? (
+        <Outlet />
+      ) : (
+        <>
+          {/* Tab pilihan: Ringkasan vs Goals & Arisan */}
+          <div className="px-5 pt-3">
+            <div className="flex gap-1.5">
+              <RouterLink
+                to="/keuangan"
+                preload="intent"
+                className="flex-1 h-9 rounded-full bg-surface border border-line text-[12px] font-semibold text-terra grid place-items-center active:scale-95 transition-transform"
+              >
+                Ringkasan
+              </RouterLink>
+              <RouterLink
+                to="/keuangan/goals"
+                preload="intent"
+                className="flex-1 h-9 rounded-full text-[12px] font-medium text-muted grid place-items-center hover:text-ink transition-colors"
+              >
+                Goals & Arisan
+              </RouterLink>
+            </div>
+          </div>
+          <KeuanganPage />
+        </>
+      )}
+    </div>
+  );
+}
 
 function KeuanganPage() {
   const qc = useQueryClient();
@@ -385,7 +421,7 @@ function KeuanganPage() {
     }
   }
   return (
-    <div className="min-h-screen mx-auto max-w-[440px]">
+    <div>
       <Screen className="space-y-6 pt-2">
         {/* Kartu Utama: Kekayaan Keluarga */}
         <Card className="bg-surface border border-line shadow-float p-5 space-y-4">

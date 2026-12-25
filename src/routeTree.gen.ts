@@ -17,13 +17,13 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAnggaranRouteImport } from './routes/_authenticated/anggaran'
 import { Route as AuthenticatedBerandaRouteImport } from './routes/_authenticated/beranda'
 import { Route as AuthenticatedDompetRouteImport } from './routes/_authenticated/dompet'
-import { Route as AuthenticatedGoalsRouteImport } from './routes/_authenticated/goals'
 import { Route as AuthenticatedKalenderRouteImport } from './routes/_authenticated/kalender'
 import { Route as AuthenticatedKeluargaRouteImport } from './routes/_authenticated/keluarga'
 import { Route as AuthenticatedKeuanganRouteImport } from './routes/_authenticated/keuangan'
 import { Route as AuthenticatedTransaksiRouteImport } from './routes/_authenticated/transaksi'
 import { Route as AuthenticatedUtangRouteImport } from './routes/_authenticated/utang'
 import { Route as AuthenticatedWishlistRouteImport } from './routes/_authenticated/wishlist'
+import { Route as AuthenticatedKeuanganGoalsRouteImport } from './routes/_authenticated/keuangan/goals'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,11 +64,6 @@ const AuthenticatedDompetRoute = AuthenticatedDompetRouteImport.update({
   path: '/dompet',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedGoalsRoute = AuthenticatedGoalsRouteImport.update({
-  id: '/goals',
-  path: '/goals',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedKalenderRoute = AuthenticatedKalenderRouteImport.update({
   id: '/kalender',
   path: '/kalender',
@@ -99,6 +94,12 @@ const AuthenticatedWishlistRoute = AuthenticatedWishlistRouteImport.update({
   path: '/wishlist',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedKeuanganGoalsRoute =
+  AuthenticatedKeuanganGoalsRouteImport.update({
+    id: '/goals',
+    path: '/goals',
+    getParentRoute: () => AuthenticatedKeuanganRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -108,13 +109,13 @@ export interface FileRoutesByFullPath {
   '/anggaran': typeof AuthenticatedAnggaranRoute
   '/beranda': typeof AuthenticatedBerandaRoute
   '/dompet': typeof AuthenticatedDompetRoute
-  '/goals': typeof AuthenticatedGoalsRoute
   '/kalender': typeof AuthenticatedKalenderRoute
   '/keluarga': typeof AuthenticatedKeluargaRoute
-  '/keuangan': typeof AuthenticatedKeuanganRoute
+  '/keuangan': typeof AuthenticatedKeuanganRouteWithChildren
   '/transaksi': typeof AuthenticatedTransaksiRoute
   '/utang': typeof AuthenticatedUtangRoute
   '/wishlist': typeof AuthenticatedWishlistRoute
+  '/keuangan/goals': typeof AuthenticatedKeuanganGoalsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -124,13 +125,13 @@ export interface FileRoutesByTo {
   '/anggaran': typeof AuthenticatedAnggaranRoute
   '/beranda': typeof AuthenticatedBerandaRoute
   '/dompet': typeof AuthenticatedDompetRoute
-  '/goals': typeof AuthenticatedGoalsRoute
   '/kalender': typeof AuthenticatedKalenderRoute
   '/keluarga': typeof AuthenticatedKeluargaRoute
-  '/keuangan': typeof AuthenticatedKeuanganRoute
+  '/keuangan': typeof AuthenticatedKeuanganRouteWithChildren
   '/transaksi': typeof AuthenticatedTransaksiRoute
   '/utang': typeof AuthenticatedUtangRoute
   '/wishlist': typeof AuthenticatedWishlistRoute
+  '/keuangan/goals': typeof AuthenticatedKeuanganGoalsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -142,13 +143,13 @@ export interface FileRoutesById {
   '/_authenticated/anggaran': typeof AuthenticatedAnggaranRoute
   '/_authenticated/beranda': typeof AuthenticatedBerandaRoute
   '/_authenticated/dompet': typeof AuthenticatedDompetRoute
-  '/_authenticated/goals': typeof AuthenticatedGoalsRoute
   '/_authenticated/kalender': typeof AuthenticatedKalenderRoute
   '/_authenticated/keluarga': typeof AuthenticatedKeluargaRoute
-  '/_authenticated/keuangan': typeof AuthenticatedKeuanganRoute
+  '/_authenticated/keuangan': typeof AuthenticatedKeuanganRouteWithChildren
   '/_authenticated/transaksi': typeof AuthenticatedTransaksiRoute
   '/_authenticated/utang': typeof AuthenticatedUtangRoute
   '/_authenticated/wishlist': typeof AuthenticatedWishlistRoute
+  '/_authenticated/keuangan/goals': typeof AuthenticatedKeuanganGoalsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -160,13 +161,13 @@ export interface FileRouteTypes {
     | '/anggaran'
     | '/beranda'
     | '/dompet'
-    | '/goals'
     | '/kalender'
     | '/keluarga'
     | '/keuangan'
     | '/transaksi'
     | '/utang'
     | '/wishlist'
+    | '/keuangan/goals'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -176,13 +177,13 @@ export interface FileRouteTypes {
     | '/anggaran'
     | '/beranda'
     | '/dompet'
-    | '/goals'
     | '/kalender'
     | '/keluarga'
     | '/keuangan'
     | '/transaksi'
     | '/utang'
     | '/wishlist'
+    | '/keuangan/goals'
   id:
     | '__root__'
     | '/'
@@ -193,13 +194,13 @@ export interface FileRouteTypes {
     | '/_authenticated/anggaran'
     | '/_authenticated/beranda'
     | '/_authenticated/dompet'
-    | '/_authenticated/goals'
     | '/_authenticated/kalender'
     | '/_authenticated/keluarga'
     | '/_authenticated/keuangan'
     | '/_authenticated/transaksi'
     | '/_authenticated/utang'
     | '/_authenticated/wishlist'
+    | '/_authenticated/keuangan/goals'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -268,13 +269,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDompetRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/goals': {
-      id: '/_authenticated/goals'
-      path: '/goals'
-      fullPath: '/goals'
-      preLoaderRoute: typeof AuthenticatedGoalsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/kalender': {
       id: '/_authenticated/kalender'
       path: '/kalender'
@@ -317,17 +311,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWishlistRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/keuangan/goals': {
+      id: '/_authenticated/keuangan/goals'
+      path: '/goals'
+      fullPath: '/keuangan/goals'
+      preLoaderRoute: typeof AuthenticatedKeuanganGoalsRouteImport
+      parentRoute: typeof AuthenticatedKeuanganRoute
+    }
   }
 }
+
+interface AuthenticatedKeuanganRouteChildren {
+  AuthenticatedKeuanganGoalsRoute: typeof AuthenticatedKeuanganGoalsRoute
+}
+
+const AuthenticatedKeuanganRouteChildren: AuthenticatedKeuanganRouteChildren = {
+  AuthenticatedKeuanganGoalsRoute: AuthenticatedKeuanganGoalsRoute,
+}
+
+const AuthenticatedKeuanganRouteWithChildren =
+  AuthenticatedKeuanganRoute._addFileChildren(
+    AuthenticatedKeuanganRouteChildren,
+  )
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAnggaranRoute: typeof AuthenticatedAnggaranRoute
   AuthenticatedBerandaRoute: typeof AuthenticatedBerandaRoute
   AuthenticatedDompetRoute: typeof AuthenticatedDompetRoute
-  AuthenticatedGoalsRoute: typeof AuthenticatedGoalsRoute
   AuthenticatedKalenderRoute: typeof AuthenticatedKalenderRoute
   AuthenticatedKeluargaRoute: typeof AuthenticatedKeluargaRoute
-  AuthenticatedKeuanganRoute: typeof AuthenticatedKeuanganRoute
+  AuthenticatedKeuanganRoute: typeof AuthenticatedKeuanganRouteWithChildren
   AuthenticatedTransaksiRoute: typeof AuthenticatedTransaksiRoute
   AuthenticatedUtangRoute: typeof AuthenticatedUtangRoute
   AuthenticatedWishlistRoute: typeof AuthenticatedWishlistRoute
@@ -337,10 +350,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAnggaranRoute: AuthenticatedAnggaranRoute,
   AuthenticatedBerandaRoute: AuthenticatedBerandaRoute,
   AuthenticatedDompetRoute: AuthenticatedDompetRoute,
-  AuthenticatedGoalsRoute: AuthenticatedGoalsRoute,
   AuthenticatedKalenderRoute: AuthenticatedKalenderRoute,
   AuthenticatedKeluargaRoute: AuthenticatedKeluargaRoute,
-  AuthenticatedKeuanganRoute: AuthenticatedKeuanganRoute,
+  AuthenticatedKeuanganRoute: AuthenticatedKeuanganRouteWithChildren,
   AuthenticatedTransaksiRoute: AuthenticatedTransaksiRoute,
   AuthenticatedUtangRoute: AuthenticatedUtangRoute,
   AuthenticatedWishlistRoute: AuthenticatedWishlistRoute,
