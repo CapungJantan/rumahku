@@ -354,16 +354,24 @@ function KeluargaPage() {
             </div>
           </div>
 
-          <div className="pt-2 border-t border-line/60 flex items-center justify-between">
+          <div className="pt-2 border-t border-line/60 flex items-center justify-start">
             <div className="text-[12px]">
               <span className="text-muted block text-[10px]">Kode Undangan</span>
-              <span className="font-mono font-bold tracking-widest text-terra text-[14px]">
-                {family.invite_code}
-              </span>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className="font-mono font-bold tracking-widest text-terra text-[14px]">
+                  {family.invite_code}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyInviteCode}
+                  aria-label="Salin Kode Undangan"
+                  title="Salin Kode"
+                  className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-sand/60 transition-colors active:scale-95"
+                >
+                  <IconCopy size={14} />
+                </button>
+              </div>
             </div>
-            <button onClick={handleCopyInviteCode} className="inline-flex items-center gap-1.5 ...">
-              <IconCopy size={14} /> Salin Kode
-            </button>
           </div>
         </Card>
 
