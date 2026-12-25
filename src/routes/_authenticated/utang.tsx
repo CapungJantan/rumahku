@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Plus, Wallet as WalletIcon, Trash2, Users, ChevronDown, CalendarClock } from "lucide-react";
+import { ArrowLeft, Plus, Wallet as WalletIcon, Trash2, Users, ChevronDown, CalendarClock, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, type getFinance } from "@/lib/finance.functions";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/utang")({
   component: UtangPage,
 });
 
-const dateClass = "block appearance-none text-left leading-[3rem] min-w-0";
+const dateClass = "block appearance-none min-w-0";
 
 function UtangPage() {
   const qc = useQueryClient();
@@ -288,7 +288,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
 
   return (
     <Sheet open onClose={onClose} hideClose>
-      <form onSubmit={submit} className="space-y-3.5 pt-1">
+      <form onSubmit={submit} className="space-y-1.5 pt-1">
         {/* Pilihan Chip Utang / Piutang */}
         <div className="flex rounded-full bg-sand/60 p-1 border border-line/60">
           <button
@@ -316,40 +316,43 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
         </div>
     
         <Field label="Nama pihak">
-          <TextInput placeholder="nama pihak" value={party} onChange={(e) => setParty(e.target.value)} />
+          <TextInput placeholder="Nama orang / bank" value={party} onChange={(e) => setParty(e.target.value)} />
         </Field>
-    
-        <div className="grid grid-cols-2 gap-2.5">
-          <Field label="Total (Rp)">
-            <TextInput inputMode="numeric" placeholder="0" value={total} onChange={(e) => setTotal(fmtAmountInput(e.target.value))} />
-          </Field>
-          <Field label={isP ? "Sudah diterima" : "Sudah terbayar"}>
-            <TextInput inputMode="numeric" placeholder="0" value={paid} onChange={(e) => setPaid(e.target.value)} />
-          </Field>
-        </div>
-    
-        <div className="grid grid-cols-3 gap-2">
-          <Field label="Cicilan/bln">
-            <TextInput inputMode="numeric" placeholder="0" value={inst} onChange={(e) => setInst(e.target.value)} />
-          </Field>
-          <Field label="Total cicilan">
-            <TextInput inputMode="numeric" placeholder="20" value={instCount} onChange={(e) => setInstCount(e.target.value)} />
-          </Field>
-          <Field label="Sudah dibayar">
-            <TextInput inputMode="numeric" placeholder="0" value={instPaid} onChange={(e) => setInstPaid(e.target.value)} />
-          </Field>
-        </div>
-    
-        <div className="grid grid-cols-2 gap-2.5">
-          <Field label={isP ? "Jatuh tempo tagih" : "Jatuh tempo bayar"}>
-            <TextInput type="date" className={dateClass} value={due} onChange={(e) => setDue(e.target.value)} />
-          </Field>
-          <Field label="Ingatkan H-">
-            <TextInput inputMode="numeric" value={remind} onChange={(e) => setRemind(e.target.value)} />
-          </Field>
-        </div>
-    
-        <Field label={isP ? "Uang dipinjamkan dari" : "Uang pinjaman masuk ke"}>
+
+        <Field label="Total">
+          <span className="flex items-center justify-end gap-1.5">
+            <span aria-hidden className="text-[13px] text-muted">Rp</span>
+            <TextInput inputMode="numeric" placeholder="0" className="!text-[17px] font-semibold" value={total} onChange={(e) => setTotal(fmtAmountInput(e.target.value))} />
+          </span>
+        </Field>
+
+        <Field label={isP ? "Sudah diterima" : "Sudah terbayar"}>
+          <TextInput inputMode="numeric" placeholder="0" value={paid} onChange={(e) => setPaid(e.target.value)} />
+        </Field>
+
+        <Field label="Cicilan per bulan">
+          <TextInput inputMode="numeric" placeholder="0" value={inst} onChange={(e) => setInst(e.target.value)} />
+        </Field>
+
+        <Field as="div" label="Cicilan ke" icon={ListChecks}>
+          <span className="flex items-center justify-end gap-2">
+            <span className="w-12"><TextInput aria-label="Cicilan yang sudah dibayar" inputMode="numeric" placeholder="0" value={instPaid} onChange={(e) => setInstPaid(e.target.value)} /></span>
+            <span className="text-[13px] text-muted">dari</span>
+            <span className="w-12"><TextInput aria-label="Total cicilan" inputMode="numeric" placeholder="20" value={instCount} onChange={(e) => setInstCount(e.target.value)} /></span>
+          </span>
+        </Field>
+
+        <Field as="div" label="Jatuh tempo">
+          <span className="flex items-center justify-end gap-2">
+            <TextInput aria-label={isP ? "Jatuh tempo tagih" : "Jatuh tempo bayar"} type="date" className={dateClass} value={due} onChange={(e) => setDue(e.target.value)} />
+            <span className="flex shrink-0 items-center rounded-full bg-surface px-2.5 text-[12px] font-medium text-terra">
+              H-
+              <input aria-label="Ingatkan berapa hari sebelumnya" inputMode="numeric" value={remind} onChange={(e) => setRemind(e.target.value)} className="h-7 w-6 bg-transparent !text-[12px] outline-none" />
+            </span>
+          </span>
+        </Field>
+
+        <Field label={isP ? "Dari dompet" : "Masuk ke"}>
           <Select value={wallet} onChange={(e) => setWallet(e.target.value)}>
             <option value="">Pilih dulu</option>
             <option value="none">Tidak (pinjaman lama / sudah dicatat)</option>
@@ -361,12 +364,12 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
           </Select>
         </Field>
     
-        <p className="text-[11px] text-muted -mt-1.5">
+        <p className="px-4 text-[11px] text-muted">
           Pilih "Tidak" untuk pinjaman lama supaya saldo tidak tercatat dua kali.
         </p>
     
         <Field label="Catatan (opsional)">
-          <TextInput value={note} onChange={(e) => setNote(e.target.value)} />
+          <TextInput placeholder="Tulis di sini" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
     
         {/* Tombol Batal & Simpan Berdampingan */}
@@ -375,11 +378,11 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="w-full py-2.5 rounded-xl border border-line bg-sand/50 text-ink text-[13px] font-semibold hover:bg-sand transition-colors disabled:opacity-50"
+            className="w-full h-11 rounded-full border border-line bg-sand/50 text-ink text-[13px] font-semibold hover:bg-sand transition-colors disabled:opacity-50"
           >
             Batal
           </button>
-          <Btn type="submit" disabled={busy} className="w-full">
+          <Btn type="submit" disabled={busy} className="w-full !h-11">
             {busy ? "Menyimpan…" : "Simpan"}
           </Btn>
         </div>
