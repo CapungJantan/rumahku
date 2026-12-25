@@ -659,7 +659,6 @@ function AuthenticatedLayout() {
               inputMode="numeric"
               pattern="[0-9]*"
               maxLength={6}
-              autoFocus
               required
               placeholder="••••••"
               value={pinStep === "input" ? pinInput : pinConfirm}
