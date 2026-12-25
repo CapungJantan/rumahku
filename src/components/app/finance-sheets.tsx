@@ -206,9 +206,10 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
         <Field
           as="div"
           label="Kategori"
-          action={
+          className={isAddingCat || isEditingCat ? "py-2 [&>div]:basis-full" : ""}
+          action={isAddingCat || isEditingCat ? null : (
             <div className="flex items-center gap-3">
-              {!isAddingCat && !isEditingCat && txCatId && (
+              {txCatId && (
                 <button
                   type="button"
                   onClick={() => {
@@ -224,21 +225,15 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
               <button
                 type="button"
                 onClick={() => {
-                  if (isAddingCat) {
-                    setIsAddingCat(false);
-                    setNewCatName("");
-                  } else {
-                    setIsAddingCat(true);
-                    setIsEditingCat(false);
-                    setNewCatName("");
-                  }
+                  setIsAddingCat(true);
+                  setNewCatName("");
                 }}
                 className="text-[12px] font-medium text-terra"
               >
-                {isAddingCat ? "Batal" : "Tambah"}
+                Tambah
               </button>
             </div>
-          }
+          )}
         >
 
           {isAddingCat ? (
@@ -247,8 +242,16 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
                 placeholder="Nama kategori baru"
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
-                className={inputClass}
+                className="!text-left"
               />
+              <Btn
+                type="button"
+                variant="ghost"
+                onClick={() => setIsAddingCat(false)}
+                className="shrink-0 h-8 px-2 text-[13px]"
+              >
+                Batal
+              </Btn>
               <Btn
                 type="button"
                 disabled={creatingCat || !newCatName.trim()}
@@ -264,7 +267,7 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
                 placeholder="Nama kategori"
                 value={editCatName}
                 onChange={(e) => setEditCatName(e.target.value)}
-                className={inputClass}
+                className="!text-left"
               />
               <Btn
                 type="button"
