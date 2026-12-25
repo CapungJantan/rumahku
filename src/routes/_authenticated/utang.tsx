@@ -106,28 +106,30 @@ function UtangPage() {
           {isParent && <Btn className="!h-10 !px-4 text-[13px] shrink-0" onClick={() => setOpen(true)}><Plus size={15} className="mr-1 inline" />Tambah</Btn>}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => setFilter((cur) => (cur === "hutang" ? "all" : "hutang"))}
-            className="text-left w-full transition-transform active:scale-[0.98]"
+            className="text-left w-full focus:outline-none"
           >
             <Card
-              className={`p-3.5 bg-surface border transition-colors ${
+              className={`p-3.5 border ring-2 transition-colors ${
                 filter === "hutang"
-                  ? "border-terra ring-2 ring-terra/30 bg-terra/5"
-                  : "border-line"
+                  ? "border-terra ring-terra/30 bg-terra/5"
+                  : "border-line ring-transparent bg-surface"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-muted font-semibold uppercase block">
+              <div className="flex items-center justify-between h-5 gap-1">
+                <span className="text-[10px] text-muted font-semibold uppercase leading-none whitespace-nowrap">
                   Sisa Hutang Kita
                 </span>
-                {filter === "hutang" && (
-                  <span className="text-[9px] font-semibold text-terra bg-terra/15 px-1.5 py-0.5 rounded-full">
-                    Aktif ✕
-                  </span>
-                )}
+                <span
+                  className={`text-[9px] font-semibold text-terra bg-terra/15 px-1.5 py-0.5 rounded-full leading-none shrink-0 transition-opacity ${
+                    filter === "hutang" ? "opacity-100" : "opacity-0 pointer-events-none"
+                  }`}
+                >
+                  Aktif ✕
+                </span>
               </div>
               <span className="text-[17px] font-semibold text-terra mt-1 block">
                 {rp(totals.hutang)}
@@ -138,24 +140,26 @@ function UtangPage() {
           <button
             type="button"
             onClick={() => setFilter((cur) => (cur === "piutang" ? "all" : "piutang"))}
-            className="text-left w-full transition-transform active:scale-[0.98]"
+            className="text-left w-full focus:outline-none"
           >
             <Card
-              className={`p-3.5 bg-surface border transition-colors ${
+              className={`p-3.5 border ring-2 transition-colors ${
                 filter === "piutang"
-                  ? "border-sage ring-2 ring-sage/30 bg-sage/5"
-                  : "border-line"
+                  ? "border-sage ring-sage/30 bg-sage/5"
+                  : "border-line ring-transparent bg-surface"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-muted font-semibold uppercase block">
+              <div className="flex items-center justify-between h-5 gap-1">
+                <span className="text-[10px] text-muted font-semibold uppercase leading-none whitespace-nowrap">
                   Sisa Piutang
                 </span>
-                {filter === "piutang" && (
-                  <span className="text-[9px] font-semibold text-sage bg-sage/15 px-1.5 py-0.5 rounded-full">
-                    Aktif ✕
-                  </span>
-                )}
+                <span
+                  className={`text-[9px] font-semibold text-sage bg-sage/15 px-1.5 py-0.5 rounded-full leading-none shrink-0 transition-opacity ${
+                    filter === "piutang" ? "opacity-100" : "opacity-0 pointer-events-none"
+                  }`}
+                >
+                  Aktif ✕
+                </span>
               </div>
               <span className="text-[17px] font-semibold text-sage mt-1 block">
                 {rp(totals.piutang)}
