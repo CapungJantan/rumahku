@@ -322,7 +322,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
         <Field label="Total">
           <span className="flex items-center justify-end gap-1.5">
             <span aria-hidden className="text-[13px] text-muted">Rp</span>
-            <TextInput inputMode="numeric" placeholder="0" className="!text-[17px] font-semibold" value={total} onChange={(e) => setTotal(fmtAmountInput(e.target.value))} />
+            <TextInput inputMode="numeric" placeholder="0" className="!text-[17px] placeholder:!text-[17px] font-semibold" value={total} onChange={(e) => setTotal(fmtAmountInput(e.target.value))} />
           </span>
         </Field>
 
@@ -355,7 +355,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
         <Field label={isP ? "Dari dompet" : "Masuk ke"}>
           <Select value={wallet} onChange={(e) => setWallet(e.target.value)}>
             <option value="">Pilih dulu</option>
-            <option value="none">Tidak (sudah dicatat)</option>
+            <option value="none">Tidak (pinjaman lama / sudah dicatat)</option>
             {fin.walletBalances.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name}
