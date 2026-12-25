@@ -483,22 +483,41 @@ export function Loading() {
   return <div className="space-y-3 pt-2" aria-busy="true" aria-label="Memuat">{[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-[28px] bg-surface/70 animate-pulse" />)}</div>;
 }
 
-// Ganti baris 442-488 dengan kode ini:
-/** Modal melayang di tengah layar dengan latar belakang blur */
-export function Sheet({ open, onClose, title, children, className }: { open: boolean; onClose: () => void; title: string; children: ReactNode; className?: string; }) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  hideClose = false,
+  children,
+  className,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: string;
+  hideClose?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
   const [show, setShow] = useState(open);
-  useEffect(() => { if (open) { setShow(true); return undefined; } const t = setTimeout(() => setShow(false), 200); return () => clearTimeout(t); }, [open]);
+  useEffect(() => {
+    if (open) {
+      setShow(true);
+      return undefined;
+    }
+    const t = setTimeout(() => setShow(false), 200);
+    return () => clearTimeout(t);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const prevBodyOverflow = document.body.style.overflow;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevTouch = document.body.style.touchAction;
-    
+
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
     document.body.style.touchAction = "none";
-  
+
     return () => {
       document.body.style.overflow = prevBodyOverflow;
       document.documentElement.style.overflow = prevHtmlOverflow;
@@ -512,20 +531,54 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [open, onClose]);
+
   if (!show) return null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-label={title}>
-            {/* Latar belakang redup murni tanpa beban GPU blur */}
-      <button aria-label="Tutup" onClick={onClose} onTouchMove={(e) => e.preventDefault()} className={cn("absolute inset-0 bg-black/60 transition-opacity duration-200", open ? "opacity-100" : "opacity-0")} />
-      
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      {/* Latar belakang redup murni tanpa beban GPU blur */}
+      <button
+        aria-label="Tutup"
+        onClick={onClose}
+        onTouchMove={(e) => e.preventDefault()}
+        className={cn(
+          "absolute inset-0 bg-black/60 transition-opacity duration-200",
+          open ? "opacity-100" : "opacity-0"
+        )}
+      />
+
       {/* Kotak kartu melayang di tengah */}
-      <div className={cn("relative w-full max-w-[420px] bg-surface rounded-[26px] max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl transition-all duration-200 flex flex-col", className, open ? "scale-100 opacity-100" : "scale-95 opacity-0")}>
-        <div className="sticky top-0 bg-surface pt-4 pb-3 px-5 z-10 flex items-center justify-between border-b border-line/40">
-          <h2 className="font-display font-semibold text-[20px] text-ink">{title}</h2>
-          <button onClick={onClose} aria-label="Tutup" className="w-8 h-8 rounded-full bg-sand/60 grid place-items-center text-muted hover:text-ink transition-colors">
-            <X size={18} />
-          </button>
-        </div>
+      <div
+        className={cn(
+          "relative w-full max-w-[420px] bg-surface rounded-[26px] max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl transition-all duration-200 flex flex-col",
+          className,
+          open ? "scale-100 opacity-100" : "scale-95 opacity-0"
+        )}
+      >
+        {(title || !hideClose) && (
+          <div className="sticky top-0 bg-surface pt-4 pb-3 px-5 z-10 flex items-center justify-between border-b border-line/40">
+            {title ? (
+              <h2 className="font-display font-semibold text-[20px] text-ink">{title}</h2>
+            ) : (
+              <span />
+            )}
+            {!hideClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Tutup"
+                className="w-8 h-8 rounded-full bg-sand/60 grid place-items-center text-muted hover:text-ink transition-colors"
+              >
+                <X size={18} />
+              </button>
+            )}
+          </div>
+        )}
         <div className="p-5 flex-1">{children}</div>
       </div>
     </div>
