@@ -355,7 +355,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
         <Field label={isP ? "Dari dompet" : "Masuk ke"}>
           <Select value={wallet} onChange={(e) => setWallet(e.target.value)}>
             <option value="">Pilih dulu</option>
-            <option value="none">Tidak (pinjaman lama / sudah dicatat)</option>
+            <option value="none">Tidak (sudah dicatat)</option>
             {fin.walletBalances.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name}
