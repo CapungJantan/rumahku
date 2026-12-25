@@ -106,7 +106,7 @@ function UtangPage() {
           {isParent && <Btn className="!h-10 !px-4 text-[13px] shrink-0" onClick={() => setOpen(true)}><Plus size={15} className="mr-1 inline" />Tambah</Btn>}
         </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => setFilter((cur) => (cur === "hutang" ? "all" : "hutang"))}
@@ -193,7 +193,7 @@ function UtangPage() {
           </Card>
         )}
 
-                {isLoading ? (
+        {isLoading ? (
           <p className="text-[13px] text-muted text-center py-6">Memuat…</p>
         ) : list.length === 0 ? (
           <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">
@@ -287,7 +287,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
   }
 
   return (
-    <Sheet open onClose={onClose} hideClose>
+    <Sheet open onClose={onClose} title="Utang Piutang">
       <form onSubmit={submit} className="space-y-1.5 pt-1">
         {/* Pilihan Chip Utang / Piutang */}
         <div className="flex rounded-full bg-sand/60 p-1 border border-line/60">
