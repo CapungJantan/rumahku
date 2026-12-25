@@ -709,4 +709,121 @@ function BuyWishlistInline({
   );
 }
 
+// ================= FORM UBAH BARANG (MENEMPEL DI BAWAH KARTU BARANG) =================
+function EditWishlistInline({
+  item,
+  familyId,
+  categories,
+  onClose,
+  onDone,
+  onDelete,
+}: {
+  item: WishlistItem;
+  familyId: string;
+  categories: { id: string; name: string }[];
+  onClose: () => void;
+  onDone: () => void;
+  onDelete: (item: WishlistItem) => void;
+}) {
+  const [name, setName] = useState(item.name ?? "");
+  const [categoryId, setCategoryId] = useState((item as any)?.category_id ?? "");
+  const [busy, setBusy] = useState(false);
 
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast.error("Isi nama barang dulu.");
+      return;
+    }
+    setBusy(true);
+
+    const { error } = await (supabase.from("wishlist_items") as any)
+      .update({ name: name.trim(), category_id: categoryId || null })
+      .eq("id", item.id);
+
+    setBusy(false);
+    if (error) {
+      toast.error("Gagal memperbarui barang.");
+      return;
+    }
+
+    toast.success("Barang berhasil diperbarui!");
+    onDone();
+    onClose();
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      className="pt-2.5 border-t border-line/60 space-y-2.5 animate-in fade-in duration-150"
+    >
+      <div className="flex items-center justify-between text-[11px] text-muted">
+        <span className="font-semibold text-ink">Ubah Barang</span>
+        <button
+          type="button"
+          onClick={onClose}
+          className="hover:text-terra transition-colors"
+        >
+          Tutup ✕
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="space-y-1">
+          <label className="text-[11px] text-muted font-medium block">Nama Barang</label>
+          <TextInput
+            placeholder="mis. Sepeda Listrik"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            className="!h-8 text-[12px]"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label className="text-[11px] text-muted font-medium block">Kategori Pengeluaran</label>
+          <CustomSelect
+            value={categoryId}
+            onChange={setCategoryId}
+            options={[
+              { value: "", label: "Tanpa Kategori" },
+              ...categories.map((c) => ({ value: String(c.id), label: c.name })),
+            ]}
+            placeholder="Pilih Kategori..."
+            buttonClassName="!h-8 text-[12px]"
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between pt-1">
+        {/* Tombol Hapus berada di dalam form sebelah kiri */}
+        <button
+          type="button"
+          onClick={() => onDelete(item)}
+          className="h-8 px-2.5 text-[12px] font-medium text-terra hover:bg-terra/10 rounded-full transition-colors flex items-center gap-1"
+        >
+          <Trash2 size={13} />
+          <span>Hapus</span>
+        </button>
+
+        {/* Tombol Batal & Simpan di sebelah kanan */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 px-3 text-[12px] font-medium text-muted hover:text-ink rounded-full border border-line bg-surface transition-colors"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-8 px-4 text-[12px] font-semibold text-white bg-terra hover:bg-terra/90 rounded-full transition-colors disabled:opacity-50"
+          >
+            {busy ? "Menyimpan…" : "Simpan"}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
