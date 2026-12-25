@@ -7,36 +7,26 @@ import { applyOptimisticTx } from "@/lib/finance-optimistic";
 import { rpShort, toISODate, parseAmount, fmtAmountInput } from "@/lib/format";
 import type { Category, Tx, Wallet } from "@/lib/data";
 import type { ReactNode } from "react";
-import { Btn, CustomSelect, Select, TextInput } from "@/components/app/ui";
+import { Btn, CustomSelect, Select, TextInput, Field } from "@/components/app/ui";
 
 type NewTx = Omit<Tx, "id" | "created_at"> & Partial<Pick<Tx, "id" | "created_at">>;
 type Me = { id: string; family_id: string };
 type WalletBalance = { id: string; balance: number };
 
 // Gaya ringkas & seragam untuk formulir di menu catat cepat
-const labelClass = "block select-none text-[12px] font-medium text-ink/60";
 const inputClass = "h-10 bg-surface px-3.5 text-[13px]";
 const dateClass = `${inputClass} block appearance-none text-left leading-[2.5rem] min-w-0 [&::-webkit-date-and-time-value]:text-left`;
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block space-y-1">
-      <span className={labelClass}>{label}</span>
-      {children}
-    </label>
-  );
-}
-
 function AmountInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <span className="relative block">
-      <span aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-medium text-ink/50">Rp</span>
+    <span className="flex items-center justify-end gap-1.5">
+      <span aria-hidden className="pointer-events-none text-[13px] font-medium text-ink/50">Rp</span>
       <TextInput
         placeholder="0"
         value={value}
         inputMode="numeric"
         onChange={(e) => onChange(fmtAmountInput(e.target.value))}
-        className="h-12 bg-surface pl-10 pr-3.5 text-[20px] font-semibold tabular-nums tracking-[-0.01em]"
+        className="!text-[18px] font-semibold tabular-nums tracking-[-0.01em]"
       />
     </span>
   );
@@ -194,13 +184,12 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-2">
         <Field label="Nominal">
           <AmountInput value={txAmount} onChange={setTxAmount} />
         </Field>
 
-        <div className="space-y-1.5">
-          <div className={labelClass}>Dompet</div>
+        <Field label="Dompet">
           <CustomSelect
             value={txWalletId}
             onChange={setTxWalletId}
@@ -212,11 +201,12 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
               color: w.color,
             }))}
           />
-        </div>
+        </Field>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className={labelClass}>Kategori</span>
+        <Field
+          as="div"
+          label="Kategori"
+          action={
             <div className="flex items-center gap-3">
               {!isAddingCat && !isEditingCat && txCatId && (
                 <button
@@ -248,7 +238,8 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
                 {isAddingCat ? "Batal" : "Tambah"}
               </button>
             </div>
-          </div>
+          }
+        >
 
           {isAddingCat ? (
             <div className="flex gap-2">
@@ -262,7 +253,7 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
                 type="button"
                 disabled={creatingCat || !newCatName.trim()}
                 onClick={handleAddCategory}
-                className="shrink-0 h-11 px-4 text-[13px]"
+                className="shrink-0 h-8 px-4 text-[13px]"
               >
                 {creatingCat ? "..." : "Simpan"}
               </Btn>
@@ -279,7 +270,7 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
                 type="button"
                 variant="ghost"
                 onClick={() => setIsEditingCat(false)}
-                className="shrink-0 h-11 px-2 text-[13px]"
+                className="shrink-0 h-8 px-2 text-[13px]"
               >
                 Batal
               </Btn>
@@ -287,7 +278,7 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
                 type="button"
                 disabled={updatingCat || !editCatName.trim()}
                 onClick={handleUpdateCategory}
-                className="shrink-0 h-11 px-4 text-[13px]"
+                className="shrink-0 h-8 px-4 text-[13px]"
               >
                 {updatingCat ? "..." : "Simpan"}
               </Btn>
@@ -306,7 +297,7 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
                 }))}
             />
           )}
-        </div>
+        </Field>
 
         <Field label="Tanggal">
           <TextInput
@@ -367,7 +358,7 @@ export function TransferForm({ onDone, me, wallets, walletBalances }: {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-2">
         <Field label="Nominal">
           <AmountInput value={trAmount} onChange={setTrAmount} />
         </Field>
