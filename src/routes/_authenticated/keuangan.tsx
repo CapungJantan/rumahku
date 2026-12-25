@@ -483,7 +483,7 @@ function KeuanganPage() {
                   <rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10.5h18M7 15h4" />
                 </svg>
               </span>
-              <span className="text-[11px] font-medium text-ink text-center leading-tight">Kelola Utang</span>
+              <span className="text-[11px] font-medium text-ink text-center leading-tight">Pinjaman</span>
             </Link>
 
             <Link
@@ -495,7 +495,7 @@ function KeuanganPage() {
                   <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
                 </svg>
               </span>
-              <span className="text-[11px] font-medium text-ink text-center leading-tight">Wishlist Barang</span>
+              <span className="text-[11px] font-medium text-ink text-center leading-tight">Wishlist</span>
             </Link>
           </div>
         </div>
