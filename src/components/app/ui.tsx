@@ -238,14 +238,17 @@ export function TextInput({ className, ...p }: InputHTMLAttributes<HTMLInputElem
   );
 }
 
-// Ganti baris 241-245 dengan kode ini:
+export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  placeholder?: string;
+}
+
 export function Select({
   className,
   children,
   value,
   onChange,
   placeholder = "Pilih...",
-}: React.SelectHTMLAttributes<HTMLSelectElement>) {
+}: SelectProps) {
   const options: DropdownOption[] = useMemo(() => {
     const opts: DropdownOption[] = [];
     Children.forEach(children, (child) => {
@@ -274,7 +277,7 @@ export function Select({
       }}
       options={options}
       placeholder={placeholder}
-      buttonClassName={className}
+      buttonClassName={className ?? undefined}
     />
   );
 }
@@ -319,8 +322,8 @@ export function CustomSelect({
   value: string;
   onChange: (val: string) => void;
   options: DropdownOption[];
-  placeholder?: string;
-  buttonClassName?: string;
+  placeholder?: string | undefined;
+  buttonClassName?: string | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [dropUp, setDropUp] = useState(false);
@@ -332,20 +335,21 @@ export function CustomSelect({
     if (!open && btnRef.current) {
       const rect = btnRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
-      // Gunakan batas 190px (setara tinggi 4 pilihan)
-      setDropUp(spaceBelow < 190 && rect.top > spaceBelow);
+      setDropUp(spaceBelow < 200 && rect.top > spaceBelow);
     }
     setOpen((prev) => !prev);
   };
 
   return (
     <div className="relative w-full">
+      {/* Tombol Kolom Dropdown */}
       <button
         ref={btnRef}
         type="button"
         onClick={handleToggle}
         className={cn(
           "w-full h-12 rounded-full bg-sand px-5 text-[15px] flex items-center justify-between outline-none transition-all focus:ring-2 focus:ring-terra/40 text-left",
+          open && "relative z-50 ring-2 ring-terra/40",
           buttonClassName
         )}
       >
@@ -379,20 +383,25 @@ export function CustomSelect({
         </svg>
       </button>
 
+      {/* Menu Pilihan Melayang & Penutup Luar */}
       {open && (
         <>
-          <div
-            className="fixed inset-0 z-40"
+          {/* Latar transparan penutup instan untuk sentuhan HP */}
+          <button
+            type="button"
+            aria-label="Tutup pilihan"
             onClick={() => setOpen(false)}
+            onTouchStart={() => setOpen(false)}
+            className="fixed inset-0 z-40 cursor-default bg-transparent"
           />
 
+          {/* Kotak daftar opsi */}
           <ul
             className={cn(
-              "absolute left-0 right-0 z-50 max-h-[188px] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-1.5 shadow-float space-y-1",
+              "absolute left-0 right-0 z-50 max-h-[210px] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-1.5 shadow-2xl space-y-1",
               dropUp ? "bottom-full mb-2" : "top-full mt-2"
             )}
           >
-
             {options.map((opt) => {
               const isSelected = opt.value === value;
               return (
@@ -403,10 +412,10 @@ export function CustomSelect({
                       onChange(opt.value);
                       setOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[14px] transition-colors text-left ${
+                    className={`w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-xl text-[14px] transition-colors text-left active:scale-[0.99] ${
                       isSelected
                         ? "bg-terra/10 text-terra font-semibold"
-                        : "hover:bg-sand/60 text-ink"
+                        : "hover:bg-sand/60 active:bg-sand text-ink"
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -416,7 +425,7 @@ export function CustomSelect({
                           style={{ backgroundColor: getDisplayColor(opt.color) }}
                         />
                       )}
-                      <span>{opt.label}</span>
+                      <span className="truncate">{opt.label}</span>
                     </span>
                     {opt.sublabel && (
                       <span className="text-[12px] text-muted shrink-0 ml-2">
@@ -433,7 +442,6 @@ export function CustomSelect({
     </div>
   );
 }
-
 
 export function Chip({ active, children, onClick, className }: { active?: boolean; children: ReactNode; onClick?: () => void; className?: string }) {
   return (
