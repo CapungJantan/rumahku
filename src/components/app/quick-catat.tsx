@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Plus, X } from "lucide-react";
 import { financeQuery } from "@/lib/finance.functions";
-import { nextCatatMode, type CatatMode } from "@/lib/quick-catat";
+import { CATAT_ORDER, nextCatatMode, type CatatMode } from "@/lib/quick-catat";
 import { cn } from "@/lib/utils";
 import { CatatForm, TransferForm } from "./finance-sheets";
 import { Btn } from "./ui";
@@ -14,32 +14,30 @@ const META: Record<CatatMode, { label: string; title: string; bg: string }> = {
   transfer: { label: "Transfer", title: "Transfer Antar Dompet", bg: "bg-catat-transfer" },
 };
 
-// Tombol melayang di kiri bawah, tepat di atas menu utama; menu terbuka persis di sebelah kanannya.
+// Tombol + tetap di kiri bawah; formulir terbuka di tengah, tepat di atasnya.
 const BUTTON_BOTTOM = "bottom-[calc(var(--app-tab-height)_+_var(--app-tab-bottom)_+_10px)]";
-const CARD_MAX_H = "max-h-[calc(100dvh_-_var(--app-tab-height)_-_var(--app-tab-bottom)_-_112px)]";
+const PANEL_BOTTOM = "bottom-[calc(var(--app-tab-height)_+_var(--app-tab-bottom)_+_74px)]";
+const CARD_MAX_H = "max-h-[calc(100dvh_-_var(--app-tab-height)_-_var(--app-tab-bottom)_-_134px)]";
 
-// Lembar belakang: digeser diagonal ke kiri-atas (tanpa miring) dengan tab indeks di sisi kiri,
-// di atas tombol +. Tinggi tab dijaga agar tidak menimpa tombol saat lembar setinggi minimum.
-const SHEET = "rounded-[20px] border border-ink/15 transition-colors duration-300";
-const BACK_SHIFT = { second: "-translate-x-2 -translate-y-2", third: "-translate-x-4 -translate-y-4" } as const;
-const TAB_TOP = { third: "top-5", second: "top-[116px]" } as const;
-
-function BackSheet({ mode, place, onPick }: { mode: CatatMode; place: "second" | "third"; onPick: (m: CatatMode) => void }) {
-  const m = META[mode];
+// Tab map folder: lembar aktif lebih tinggi dan menyatu dengan formulir di bawahnya.
+function FolderTabs({ active, onPick }: { active: CatatMode; onPick: (m: CatatMode) => void }) {
   return (
-    <div className={cn("absolute inset-0", SHEET, BACK_SHIFT[place], m.bg)}>
-      <button
-        type="button"
-        onClick={() => onPick(mode)}
-        aria-label={`Buka ${m.label}`}
-        className={cn(
-          "absolute right-full -mr-px w-6 h-[92px] grid place-items-center rounded-l-[10px] border border-r-0 border-ink/15 bg-inherit",
-          "text-[10.5px] font-semibold tracking-[0.04em] text-ink/80 select-none active:text-ink",
-          TAB_TOP[place],
-        )}
-      >
-        <span className="[writing-mode:vertical-rl] rotate-180 whitespace-nowrap">{m.label}</span>
-      </button>
+    <div className="flex items-end gap-1">
+      {CATAT_ORDER.map((m) => (
+        <button
+          key={m}
+          type="button"
+          onClick={() => onPick(m)}
+          aria-pressed={m === active}
+          className={cn(
+            "flex-1 min-w-0 truncate rounded-t-[14px] px-1 text-[13px] text-ink select-none transition-[height]",
+            m === active ? "h-11 font-semibold" : "h-9 font-medium text-ink/70",
+            META[m].bg,
+          )}
+        >
+          {META[m].label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -52,7 +50,6 @@ export function QuickCatat() {
 
   const front = mode ?? "income";
   const second = nextCatatMode(front);
-  const third = nextCatatMode(second);
   const close = () => setMode(null);
 
   // Kunci gulir halaman & tombol Escape selama menu terbuka
@@ -75,8 +72,8 @@ export function QuickCatat() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.animate(
       [
-        { transform: "translate(-8px, -8px)", opacity: 0.6 },
-        { transform: "translate(0, 0)", opacity: 1 },
+        { transform: "translateY(8px)", opacity: 0.6 },
+        { transform: "translateY(0)", opacity: 1 },
       ],
       { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
     );
@@ -102,20 +99,18 @@ export function QuickCatat() {
             <div
               role="dialog"
               aria-label={meta.title}
-              className={cn("pointer-events-auto absolute left-[100px] right-4", BUTTON_BOTTOM)}
+              className={cn("pointer-events-auto absolute left-4 right-4", PANEL_BOTTOM)}
             >
-              {/* Tumpukan diagonal menghadap kiri: dua lembar belakang dan tab indeksnya di sisi tombol + */}
               <div className="relative">
-                <BackSheet mode={third} place="third" onPick={setMode} />
-                <BackSheet mode={second} place="second" onPick={setMode} />
+                <FolderTabs active={front} onPick={setMode} />
 
-                {/* Lembar depan: formulir aktif */}
+                {/* Formulir aktif. Kapsul isian dibuat putih agar kontras di atas warna lembar */}
                 <div
                   ref={frontRef}
-                  className={cn("relative min-h-[272px] shadow-float overflow-y-auto overscroll-contain", SHEET, CARD_MAX_H, meta.bg)}
+                  className={cn("relative min-h-[272px] shadow-float overflow-y-auto overscroll-contain rounded-b-[20px] [&_.bg-sand]:!bg-surface", CARD_MAX_H, meta.bg)}
                 >
-                  <div className="sticky top-0 z-10 bg-inherit rounded-t-[20px] flex items-center justify-between gap-2 pl-3.5 pr-1 pt-1.5 pb-0.5">
-                    <h2 className="text-[15px] font-semibold leading-tight tracking-[-0.01em] min-w-0 truncate">{meta.label}</h2>
+                  <div className="sticky top-0 z-10 bg-inherit flex items-center justify-between gap-2 pl-3.5 pr-1 pt-1">
+                    <h2 className="text-[13px] font-medium text-ink/70 min-w-0 truncate">{meta.title}</h2>
                     <button type="button" onClick={close} aria-label="Tutup" className="w-10 h-10 shrink-0 grid place-items-center text-ink/60">
                       <X size={16} />
                     </button>
