@@ -431,7 +431,6 @@ function KeuanganPage() {
 
         {/* Menu Keuangan: catat & transfer ada di menu catat cepat melayang */}
         <div>
-          <SectionTitle>Menu Keuangan</SectionTitle>
           <div className="grid grid-cols-5 gap-2">
             <Link
               to="/transaksi"
