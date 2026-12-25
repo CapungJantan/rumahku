@@ -470,18 +470,40 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
     return () => window.removeEventListener("keydown", k);
   }, [open, onClose]);
   if (!show) return null;
-  return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
-      <button aria-label="Tutup" onClick={onClose} onTouchMove={(e) => e.preventDefault()} className={cn("absolute inset-0 bg-ink/40 transition-opacity", open ? "opacity-100" : "opacity-0")} />
-      <div className={cn("absolute bottom-0 inset-x-0 mx-auto max-w-[440px] bg-surface rounded-t-[28px] max-h-[88vh] overflow-y-auto overscroll-contain pb-3 shadow-[0_500px_0_500px_var(--surface)] transition-transform duration-200", className, open ? "translate-y-0" : "translate-y-full")} >
-        <div className="sticky top-0 bg-surface pt-3 pb-2 px-5 z-10">
-          <div className="w-10 h-1.5 rounded-full bg-line mx-auto mb-3" />
-          <div className="flex items-center justify-between">
-            <h2 className="font-display font-semibold text-[24px]">{title}</h2>
-            <button onClick={onClose} aria-label="Tutup" className="w-10 h-10 grid place-items-center text-muted"><X size={20} /></button>
-          </div>
+    return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
+      {/* Latar belakang gelap redup dengan efek blur kaca seperti countdown */}
+      <button
+        type="button"
+        aria-label="Tutup"
+        onClick={onClose}
+        onTouchMove={(e) => e.preventDefault()}
+        className={cn(
+          "absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200",
+          open ? "opacity-100" : "opacity-0"
+        )}
+      />
+
+      {/* Kartu menu melayang di tengah layar */}
+      <div
+        className={cn(
+          "relative w-full max-w-[420px] bg-surface rounded-[26px] max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl transition-all duration-200",
+          open ? "scale-100 opacity-100" : "scale-95 opacity-0",
+          className
+        )}
+      >
+        <div className="sticky top-0 bg-surface pt-4 pb-2 px-5 z-10 flex items-center justify-between border-b border-line/40">
+          <h2 className="font-display font-semibold text-[20px] text-ink truncate pr-2">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="w-9 h-9 shrink-0 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-sand/60 transition-colors"
+          >
+            <X size={18} />
+          </button>
         </div>
-        <div className="px-5">{children}</div>
+        <div className="p-5">{children}</div>
       </div>
     </div>
   );
