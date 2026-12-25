@@ -33,6 +33,7 @@ function WishlistPage() {
   const [showRequestsPopup, setShowRequestsPopup] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [buyingItem, setBuyingItem] = useState<WishlistItem | null>(null);
+  const [editingItem, setEditingItem] = useState<WishlistItem | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const me = home?.me;
@@ -376,8 +377,9 @@ function WishlistPage() {
               const category = catName((item as any).category_id);
               const wallet = walletName((item as any).transaction_id);
               const isBuyingThis = buyingItem?.id === item.id;
+              const isEditingThis = editingItem?.id === item.id;
             
-                            return (
+              return (
                 <Card key={item.id} className="p-3.5 bg-surface border border-line space-y-3">
                   {/* Baris Informasi Barang & Tombol Aksi */}
                   <div className="flex items-center justify-between gap-3">
@@ -436,7 +438,10 @@ function WishlistPage() {
                           <>
                             <Btn
                               disabled={isBusy}
-                              onClick={() => setBuyingItem(isBuyingThis ? null : item)}
+                              onClick={() => {
+                                setEditingItem(null);
+                                setBuyingItem(isBuyingThis ? null : item);
+                              }}
                               className="!h-8 !px-3 text-[12px] !bg-sage hover:!bg-sage/90"
                             >
                               <Check size={14} className="mr-1 inline" /> Beli
@@ -444,20 +449,18 @@ function WishlistPage() {
                             <button
                               type="button"
                               disabled={isBusy}
-                              onClick={() => setEditing({ item })}
-                              title="Ubah"
-                              className="p-1.5 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
+                              onClick={() => {
+                                setBuyingItem(null);
+                                setEditingItem(isEditingThis ? null : item);
+                              }}
+                              title="Ubah & Hapus"
+                              className={`p-1.5 rounded-full transition-colors ${
+                                isEditingThis
+                                  ? "text-ink bg-sand"
+                                  : "text-muted hover:text-ink hover:bg-sand/40"
+                              }`}
                             >
                               <Pencil size={15} />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => remove(item)}
-                              title="Hapus"
-                              className="p-1.5 rounded-full text-muted hover:text-terra hover:bg-terra/10 transition-colors"
-                            >
-                              <Trash2 size={15} />
                             </button>
                           </>
                         )}
@@ -465,7 +468,6 @@ function WishlistPage() {
                     )}
                   </div>
 
-                  {/* Form Konfirmasi Beli Menempel Langsung di Bawah Barang (Seperti Ubah Warna Dompet) */}
                   {isBuyingThis && (
                     <BuyWishlistInline
                       item={item}
@@ -474,6 +476,20 @@ function WishlistPage() {
                       memberId={me?.id ?? ""}
                       onClose={() => setBuyingItem(null)}
                       onDone={refresh}
+                    />
+                  )}
+
+                  {isEditingThis && (
+                    <EditWishlistInline
+                      item={item}
+                      familyId={familyId ?? ""}
+                      categories={categories}
+                      onClose={() => setEditingItem(null)}
+                      onDone={refresh}
+                      onDelete={(targetItem) => {
+                        setEditingItem(null);
+                        void remove(targetItem);
+                      }}
                     />
                   )}
                 </Card>
