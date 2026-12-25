@@ -26,7 +26,7 @@ function AmountInput({ value, onChange }: { value: string; onChange: (v: string)
         value={value}
         inputMode="numeric"
         onChange={(e) => onChange(fmtAmountInput(e.target.value))}
-        className="!text-[18px] font-semibold tabular-nums tracking-[-0.01em]"
+        className="!text-[18px] placeholder:!text-[18px] font-semibold tabular-nums tracking-[-0.01em]"
       />
     </span>
   );
