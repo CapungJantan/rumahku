@@ -238,9 +238,45 @@ export function TextInput({ className, ...p }: InputHTMLAttributes<HTMLInputElem
   );
 }
 
-export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...p} className={cn("w-full h-12 rounded-full bg-sand px-5 text-[15px] outline-none appearance-none focus:ring-2 focus:ring-terra/40", className)}
-    style={{ backgroundSize: "16px", backgroundRepeat: "no-repeat", backgroundPosition: "right 1rem center", backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A7A6D' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")" }}>{children}</select>;
+// Ganti baris 241-245 dengan kode ini:
+export function Select({
+  className,
+  children,
+  value,
+  onChange,
+  placeholder = "Pilih...",
+}: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const options: DropdownOption[] = useMemo(() => {
+    const opts: DropdownOption[] = [];
+    Children.forEach(children, (child) => {
+      if (isValidElement<{ value?: string | number; children?: ReactNode }>(child) && child.type === "option") {
+        const val = String(child.props.value ?? "");
+        const label = typeof child.props.children === "string"
+          ? child.props.children
+          : String(child.props.children ?? val);
+        opts.push({ value: val, label });
+      }
+    });
+    return opts;
+  }, [children]);
+
+  return (
+    <CustomSelect
+      value={String(value ?? "")}
+      onChange={(val) => {
+        if (onChange) {
+          const synth = {
+            target: { value: val },
+            currentTarget: { value: val },
+          } as unknown as React.ChangeEvent<HTMLSelectElement>;
+          onChange(synth);
+        }
+      }}
+      options={options}
+      placeholder={placeholder}
+      buttonClassName={className}
+    />
+  );
 }
 
 export interface DropdownOption {
@@ -439,19 +475,18 @@ export function Loading() {
   return <div className="space-y-3 pt-2" aria-busy="true" aria-label="Memuat">{[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-[28px] bg-surface/70 animate-pulse" />)}</div>;
 }
 
-/** Bottom sheet, kit style: surface, rounded top, grab handle, title + close. */
+// Ganti baris 442-488 dengan kode ini:
+/** Modal melayang di tengah layar dengan latar belakang blur */
 export function Sheet({ open, onClose, title, children, className }: { open: boolean; onClose: () => void; title: string; children: ReactNode; className?: string; }) {
   const [show, setShow] = useState(open);
   useEffect(() => { if (open) { setShow(true); return undefined; } const t = setTimeout(() => setShow(false), 200); return () => clearTimeout(t); }, [open]);
 
-  // Di dalam export function Sheet({ open, onClose, title, children }: ...)
-    useEffect(() => {
+  useEffect(() => {
     if (!open) return;
     const prevBodyOverflow = document.body.style.overflow;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevTouch = document.body.style.touchAction;
     
-    // Kunci scroll body dan html sekaligus
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
     document.body.style.touchAction = "none";
@@ -470,40 +505,20 @@ export function Sheet({ open, onClose, title, children, className }: { open: boo
     return () => window.removeEventListener("keydown", k);
   }, [open, onClose]);
   if (!show) return null;
-    return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
-      {/* Latar belakang gelap redup dengan efek blur kaca seperti countdown */}
-      <button
-        type="button"
-        aria-label="Tutup"
-        onClick={onClose}
-        onTouchMove={(e) => e.preventDefault()}
-        className={cn(
-          "absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200",
-          open ? "opacity-100" : "opacity-0"
-        )}
-      />
-
-      {/* Kartu menu melayang di tengah layar */}
-      <div
-        className={cn(
-          "relative w-full max-w-[420px] bg-surface rounded-[26px] max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl transition-all duration-200",
-          open ? "scale-100 opacity-100" : "scale-95 opacity-0",
-          className
-        )}
-      >
-        <div className="sticky top-0 bg-surface pt-4 pb-2 px-5 z-10 flex items-center justify-between border-b border-line/40">
-          <h2 className="font-display font-semibold text-[20px] text-ink truncate pr-2">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="w-9 h-9 shrink-0 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-sand/60 transition-colors"
-          >
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-label={title}>
+      {/* Latar belakang redup + blur seperti countdown */}
+      <button aria-label="Tutup" onClick={onClose} onTouchMove={(e) => e.preventDefault()} className={cn("absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200", open ? "opacity-100" : "opacity-0")} />
+      
+      {/* Kotak kartu melayang di tengah */}
+      <div className={cn("relative w-full max-w-[420px] bg-surface rounded-[26px] max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl transition-all duration-200 flex flex-col", className, open ? "scale-100 opacity-100" : "scale-95 opacity-0")}>
+        <div className="sticky top-0 bg-surface/95 backdrop-blur-xs pt-4 pb-3 px-5 z-10 flex items-center justify-between border-b border-line/40">
+          <h2 className="font-display font-semibold text-[20px] text-ink">{title}</h2>
+          <button onClick={onClose} aria-label="Tutup" className="w-8 h-8 rounded-full bg-sand/60 grid place-items-center text-muted hover:text-ink transition-colors">
             <X size={18} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-5 flex-1">{children}</div>
       </div>
     </div>
   );
