@@ -255,7 +255,7 @@ export function Field({ label, children, className, icon, action, as: Tag = "lab
     >
       <span className="flex shrink-0 items-center gap-2">
         <Icon size={16} aria-hidden="true" className="shrink-0 text-terra" />
-        <span className="select-none text-[13px] text-muted-foreground">{label}</span>
+        <span className="select-none text-[12px] text-muted-foreground">{label}</span>
       </span>
       <div className="min-w-[5.5rem] flex-1">
         <InField.Provider value={true}>{children}</InField.Provider>
@@ -271,7 +271,7 @@ export function TextInput({ className, ...p }: InputHTMLAttributes<HTMLInputElem
     <input
       {...p}
       className={cn(
-        "w-full placeholder:text-muted",
+        "w-full placeholder:text-muted placeholder:text-[14px]",
         PILL_CONTROL,
         className,
         inField && FIELD_CONTROL,
@@ -406,7 +406,7 @@ export function CustomSelect({
               style={{ backgroundColor: getDisplayColor(selected.color) }}
             />
           )}
-          <span className={selected ? "text-ink font-medium" : "text-muted"}>
+          <span className={selected ? "text-ink font-medium" : "text-muted text-[14px]"}>
             {selected ? selected.label : placeholder}
           </span>
           {selected?.sublabel && (
