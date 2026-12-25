@@ -65,17 +65,16 @@ export function QuickCatat() {
     };
   }, [open]);
 
-  // Gerakan "membalik kertas" setiap kali giliran berganti
   useEffect(() => {
     const el = frontRef.current;
     if (!el || !mode) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.animate(
       [
-        { transform: "translateY(8px)", opacity: 0.6 },
-        { transform: "translateY(0)", opacity: 1 },
+        { opacity: 0.6 },
+        { opacity: 1 },
       ],
-      { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+      { duration: 200, easing: "ease-out" },
     );
   }, [mode]);
 
