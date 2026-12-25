@@ -92,7 +92,7 @@ export function QuickCatat() {
           type="button"
           aria-label="Tutup menu catat"
           onClick={close}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+          className="fixed inset-0 z-40 bg-black/60 animate-in fade-in duration-150"
         />
       )}
 
