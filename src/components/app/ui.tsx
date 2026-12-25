@@ -1,6 +1,9 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Children, isValidElement, useEffect, useMemo, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
-import { ArrowLeft, Bell, ChevronRight, LogOut, X } from "lucide-react";
+import { Children, createContext, isValidElement, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
+import {
+  ArrowLeft, Banknote, Bell, CalendarDays, ChevronRight, Clock, KeyRound, LogOut, Mail, Pencil,
+  Shapes, User, Wallet, X, type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -217,22 +220,62 @@ export function BackRow({ to, title, sub, children }: { to: string; title?: stri
   );
 }
 
-export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+// Kolom isian tipe A ringkas: kapsul satu baris berisi ikon, label di kiri, isian di kanan.
+const InField = createContext(false);
+const PILL_CONTROL = "h-11 rounded-full bg-sand px-4 text-[15px] outline-none focus:ring-2 focus:ring-terra/40";
+const FIELD_CONTROL = "h-8 w-full rounded-none bg-transparent px-0 py-0 text-right text-[15px] leading-8 focus:ring-0";
+
+// Ikon dipilih otomatis dari teks label; bisa diganti lewat prop `icon`.
+function iconFor(label: string): LucideIcon {
+  const t = label.toLowerCase();
+  if (/tanggal|jatuh tempo|deadline|tahun/.test(t)) return CalendarDays;
+  if (/jam/.test(t)) return Clock;
+  if (/dompet|masuk ke|dari mana|dipinjamkan/.test(t)) return Wallet;
+  if (/nominal|total|biaya|cicilan|setoran|terkumpul|terbayar|diterima|dibayar/.test(t)) return Banknote;
+  if (/kategori|jenis|tipe|periode|warna/.test(t)) return Shapes;
+  if (/email/.test(t)) return Mail;
+  if (/sandi|kode/.test(t)) return KeyRound;
+  if (/pihak|nama kamu|lengkap|peserta|pemilik|kepada|penanggung|peran|hubungan|posisi/.test(t)) return User;
+  return Pencil;
+}
+
+export function Field({ label, children, className, icon, action, as: Tag = "label" }: {
+  label: string; children: ReactNode; className?: string; icon?: LucideIcon; action?: ReactNode; as?: "label" | "div";
+}) {
+  const Icon = icon ?? iconFor(label);
   return (
-    <label className={cn("block space-y-2", className)}>
-      <span className="block select-none text-[14px] text-muted">{label}</span>
-      {children}
-    </label>
+    <Tag
+      className={cn(
+        "relative flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-[22px] bg-sand px-4 py-1.5 focus-within:ring-2 focus-within:ring-terra/40",
+        // Isian tinggi (cerita, pilihan warna) disusun ke bawah
+        "has-[textarea]:flex-col has-[textarea]:items-stretch has-[textarea]:py-3 has-[>div>.grid]:flex-col has-[>div>.grid]:items-stretch has-[>div>.grid]:py-3",
+        "[&_textarea]:!border-0 [&_textarea]:!bg-transparent [&_textarea]:!p-0 [&_textarea]:!ring-0 [&_textarea]:!outline-none",
+        className
+      )}
+    >
+      <span className="flex shrink-0 items-center gap-2">
+        <Icon size={16} aria-hidden="true" className="shrink-0 text-terra" />
+        <span className="select-none text-[13px] text-muted-foreground">{label}</span>
+      </span>
+      <div className="min-w-[5.5rem] flex-1">
+        <InField.Provider value={true}>{children}</InField.Provider>
+      </div>
+      {action}
+    </Tag>
   );
 }
 
 export function TextInput({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
+  const inField = useContext(InField);
   return (
     <input
       {...p}
       className={cn(
-        "w-full h-12 rounded-full bg-sand px-5 text-[15px] placeholder:text-muted outline-none focus:ring-2 focus:ring-terra/40",
-        className
+        "w-full placeholder:text-muted",
+        PILL_CONTROL,
+        className,
+        inField && FIELD_CONTROL,
+        inField && "[&::-webkit-date-and-time-value]:text-right"
       )}
     />
   );
@@ -254,9 +297,8 @@ export function Select({
     Children.forEach(children, (child) => {
       if (isValidElement<{ value?: string | number; children?: ReactNode }>(child) && child.type === "option") {
         const val = String(child.props.value ?? "");
-        const label = typeof child.props.children === "string"
-          ? child.props.children
-          : String(child.props.children ?? val);
+        // Isi <option> bisa berupa beberapa potongan teks: gabungkan tanpa koma
+        const label = Children.toArray(child.props.children).join("") || val;
         opts.push({ value: val, label });
       }
     });
@@ -325,6 +367,7 @@ export function CustomSelect({
   placeholder?: string | undefined;
   buttonClassName?: string | undefined;
 }) {
+  const inField = useContext(InField);
   const [open, setOpen] = useState(false);
   const [dropUp, setDropUp] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -341,19 +384,22 @@ export function CustomSelect({
   };
 
   return (
-    <div className="relative w-full">
+    <div className={cn("w-full", !inField && "relative")}>
       {/* Tombol Kolom Dropdown */}
       <button
         ref={btnRef}
         type="button"
         onClick={handleToggle}
         className={cn(
-          "w-full h-12 rounded-full bg-sand px-5 text-[15px] flex items-center justify-between outline-none transition-all focus:ring-2 focus:ring-terra/40 text-left",
+          "w-full flex items-center justify-between gap-2 transition-all text-left",
+          PILL_CONTROL,
           open && "relative z-50 ring-2 ring-terra/40",
-          buttonClassName
+          buttonClassName,
+          inField && FIELD_CONTROL,
+          inField && "justify-end"
         )}
       >
-        <span className="flex items-center gap-2.5 truncate">
+        <span className="flex min-w-0 items-center gap-2 truncate">
           {selected?.color && (
             <span
               className="w-3.5 h-3.5 rounded-full shrink-0"
