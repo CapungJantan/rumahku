@@ -81,61 +81,122 @@ function AnggaranPage() {
               </Card>
             </div>
 
-            {editCatId ? (
-              <form onSubmit={handleSaveBudget} className="p-4 bg-surface rounded-[20px] border border-line space-y-3">
-                <div className="text-[13px] font-semibold text-ink">Ubah Batas Anggaran</div>
-                <Field label="Nama Kategori">
-                  <TextInput value={editCatName} onChange={(e) => setEditCatName(e.target.value)} required />
-                </Field>
-                <Field label="Limit Bulanan (Rp)">
-                  <TextInput
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Contoh: 1.500.000 (0 jika tanpa limit)"
-                    value={editBudgetAmount}
-                    onChange={(e) => setEditBudgetAmount(fmtAmountInput(e.target.value))}
-                  />
-                </Field>
-                <div className="flex gap-2 pt-2">
-                  <Btn type="button" variant="ghost" className="flex-1" onClick={() => setEditCatId(null)}>Batal</Btn>
-                  <Btn type="submit" disabled={busy} className="flex-1">{busy ? "Menyimpan…" : "Simpan"}</Btn>
-                </div>
-              </form>
-            ) : (
-              <p className="text-[12px] text-muted">Sentuh kategori untuk mengubah limitnya.</p>
-            )}
+            <p className="text-[12px] text-muted">
+              Sentuh kategori untuk mengatur atau mengubah batas anggarannya.
+            </p>
 
-            <div className="space-y-2.5">
-              {categoryBudgets.map((cat) => (
-                <Card
-                  key={cat.id}
-                  onClick={() => {
-                    setEditCatId(cat.id);
-                    setEditCatName(cat.name);
-                    setEditBudgetAmount(cat.budget ? fmtAmountInput(String(cat.budget)) : "");
-                  }}
-                  className="p-4 bg-surface border border-line space-y-2 cursor-pointer active:scale-[0.99] transition-transform"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-[14px] font-semibold text-ink truncate">{cat.name}</span>
-                    <div className="text-right shrink-0">
-                      <span className={`text-[13px] font-semibold ${cat.status.over ? "text-terra" : "text-ink"}`}>{rp(cat.spent)}</span>
-                      <span className="text-[11px] text-muted block">dari {cat.budget > 0 ? rp(cat.budget) : "Rp0"}</span>
-                    </div>
-                  </div>
-                  {cat.budget > 0 ? (
-                    <div className="space-y-1">
-                      <ProgressBar pct={cat.status.pct} tone={cat.status.over ? "terra" : "sage"} />
-                      <div className="flex justify-between text-[10px] text-muted">
-                        <span>{Math.round(cat.status.pct)}% terpakai</span>
-                        <span>{cat.status.over ? `Lewat ${rp(cat.spent - cat.budget)}` : `Sisa ${rp(cat.status.remaining)}`}</span>
+                        <div className="space-y-2.5">
+              {categoryBudgets.map((cat) => {
+                const isEditing = editCatId === cat.id;
+
+                return (
+                  <Card
+                    key={cat.id}
+                    onClick={() => {
+                      if (isEditing) {
+                        setEditCatId(null);
+                      } else {
+                        setEditCatId(cat.id);
+                        setEditCatName(cat.name);
+                        setEditBudgetAmount(cat.budget ? fmtAmountInput(String(cat.budget)) : "");
+                      }
+                    }}
+                    className="p-3.5 bg-surface border border-line space-y-3 cursor-pointer transition-colors"
+                  >
+                    {/* Ringkasan Informasi Kategori */}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[14px] font-semibold text-ink truncate">{cat.name}</span>
+                      <div className="text-right shrink-0">
+                        <span className={`text-[13px] font-semibold ${cat.status.over ? "text-terra" : "text-ink"}`}>
+                          {rp(cat.spent)}
+                        </span>
+                        <span className="text-[11px] text-muted block">
+                          dari {cat.budget > 0 ? rp(cat.budget) : "Rp0"}
+                        </span>
                       </div>
                     </div>
-                  ) : (
-                    <div className="text-[11px] text-terra font-medium">Belum ada batas anggaran</div>
-                  )}
-                </Card>
-              ))}
+
+                    {cat.budget > 0 ? (
+                      <div className="space-y-1">
+                        <ProgressBar pct={cat.status.pct} tone={cat.status.over ? "terra" : "sage"} />
+                        <div className="flex justify-between text-[10px] text-muted">
+                          <span>{Math.round(cat.status.pct)}% terpakai</span>
+                          <span>{cat.status.over ? `Lewat ${rp(cat.spent - cat.budget)}` : `Sisa ${rp(cat.status.remaining)}`}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-terra font-medium">Belum ada batas anggaran</div>
+                    )}
+
+                    {/* Formulir Ubah Anggaran Menempel di Bawah (Gaya Wishlist) */}
+                    {isEditing && (
+                      <form
+                        onSubmit={handleSaveBudget}
+                        onClick={(e) => e.stopPropagation()}
+                        className="pt-2.5 border-t border-line/60 space-y-2.5 animate-in fade-in duration-150"
+                      >
+                        <div className="flex items-center justify-between text-[11px] text-muted">
+                          <span className="font-semibold text-ink">Ubah Batas Anggaran</span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditCatId(null);
+                            }}
+                            className="hover:text-terra transition-colors"
+                          >
+                            Tutup ✕
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="space-y-1">
+                            <label className="text-[11px] text-muted font-medium block">Nama Kategori</label>
+                            <TextInput
+                              value={editCatName}
+                              onChange={(e) => setEditCatName(e.target.value)}
+                              required
+                              className="!h-8 text-[12px]"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] text-muted font-medium block">Limit Bulanan (Rp)</label>
+                            <TextInput
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="0 (tanpa limit)"
+                              value={editBudgetAmount}
+                              onChange={(e) => setEditBudgetAmount(fmtAmountInput(e.target.value))}
+                              className="!h-8 text-[12px]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditCatId(null);
+                            }}
+                            className="h-8 px-3 text-[12px] font-medium text-muted hover:text-ink rounded-full border border-line bg-surface transition-colors"
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={busy}
+                            className="h-8 px-4 text-[12px] font-semibold text-white bg-terra hover:bg-terra/90 rounded-full transition-colors disabled:opacity-50"
+                          >
+                            {busy ? "Menyimpan…" : "Simpan"}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </Card>
+                );
+              })}
             </div>
           </>
         )}
