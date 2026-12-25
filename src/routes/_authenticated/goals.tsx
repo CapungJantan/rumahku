@@ -449,10 +449,10 @@ function GoalsPage() {
       {/* Sheet Buat Target Baru */}
       <Sheet open={sheetMode === "new_goal"} onClose={() => setSheetMode("none")} title="Target Tabungan Baru">
         <form onSubmit={handleCreateGoal} className="space-y-4">
-          <Field label="Nama Impian / Goal">
+          <Field label="Nama Impian">
             <TextInput
               required
-              placeholder="Contoh: Liburan ke Bali, Mobil Baru, Renovasi Dapur"
+              placeholder="Contoh: Liburan, Mobil Baru"
               value={goalName}
               onChange={(e) => setGoalName(e.target.value)}
             />
@@ -471,7 +471,7 @@ function GoalsPage() {
           </Field>
 
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Target Nominal (Rp)">
+            <Field label="Target Nominal">
               <TextInput
                 required
                 type="number"
@@ -481,7 +481,7 @@ function GoalsPage() {
               />
             </Field>
 
-            <Field label="Terkumpul Awal (Rp)">
+            <Field label="Terkumpul Awal">
               <TextInput
                 type="number"
                 placeholder="0"
@@ -492,7 +492,7 @@ function GoalsPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Rencana Setoran / Bln (Rp)">
+            <Field label="Rencana Setoran / Bln">
               <TextInput
                 type="number"
                 placeholder="0"
@@ -510,7 +510,7 @@ function GoalsPage() {
             </Field>
           </div>
 
-          <Field label="Penanggung Jawab (PIC)">
+          <Field label="Penanggung Jawab">
             <Select value={goalOwnerId} onChange={(e) => setGoalOwnerId(e.target.value)}>
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -529,7 +529,7 @@ function GoalsPage() {
       {/* Sheet Setor Tabungan */}
       <Sheet open={sheetMode === "deposit"} onClose={() => setSheetMode("none")} title="Setor Saldo Tabungan">
         <form onSubmit={handleDeposit} className="space-y-4">
-          <Field label="Nominal Setoran (Rp)">
+          <Field label="Nominal Setoran">
             <TextInput
               required
               type="number"
@@ -558,7 +558,7 @@ function GoalsPage() {
           </Field>
 
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Nominal per Putaran (Rp)">
+            <Field label="Nominal per Putaran">
               <TextInput
                 required
                 type="number"
@@ -587,7 +587,7 @@ function GoalsPage() {
 
           <Field label="Daftar Peserta (Pisahkan dengan koma)">
             <TextInput
-              placeholder="Contoh: Ayah, Ibu, Kakak, Tante Lina, Om Dedi"
+              placeholder="Contoh: Ayah, Ibu, Kakak, Tante"
               value={arisanParticipantsText}
               onChange={(e) => setArisanParticipantsText(e.target.value)}
             />
