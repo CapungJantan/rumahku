@@ -32,6 +32,7 @@ function UtangPage() {
   const [open, setOpen] = useState(false);
   const [payFor, setPayFor] = useState<Debt | null>(null);
   const [showParty, setShowParty] = useState(false);
+  const [filter, setFilter] = useState<"all" | "hutang" | "piutang">("all");
   const totals = useMemo(() => debtTotals(list), [list]);
   const hutang = list.filter((d) => d.direction !== "piutang");
   const piutang = list.filter((d) => d.direction === "piutang");
@@ -106,14 +107,61 @@ function UtangPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <Card className="p-3.5 bg-surface border border-line">
-            <span className="text-[10px] text-muted font-semibold uppercase block">Sisa Hutang Kita</span>
-            <span className="text-[17px] font-semibold text-terra mt-1 block">{rp(totals.hutang)}</span>
-          </Card>
-          <Card className="p-3.5 bg-surface border border-line">
-            <span className="text-[10px] text-muted font-semibold uppercase block">Sisa Piutang</span>
-            <span className="text-[17px] font-semibold text-sage mt-1 block">{rp(totals.piutang)}</span>
-          </Card>
+          <button
+            type="button"
+            onClick={() => setFilter((cur) => (cur === "hutang" ? "all" : "hutang"))}
+            className="text-left w-full transition-transform active:scale-[0.98]"
+          >
+            <Card
+              className={`p-3.5 bg-surface border transition-colors ${
+                filter === "hutang"
+                  ? "border-terra ring-2 ring-terra/30 bg-terra/5"
+                  : "border-line"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-muted font-semibold uppercase block">
+                  Sisa Hutang Kita
+                </span>
+                {filter === "hutang" && (
+                  <span className="text-[9px] font-semibold text-terra bg-terra/15 px-1.5 py-0.5 rounded-full">
+                    Aktif ✕
+                  </span>
+                )}
+              </div>
+              <span className="text-[17px] font-semibold text-terra mt-1 block">
+                {rp(totals.hutang)}
+              </span>
+            </Card>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilter((cur) => (cur === "piutang" ? "all" : "piutang"))}
+            className="text-left w-full transition-transform active:scale-[0.98]"
+          >
+            <Card
+              className={`p-3.5 bg-surface border transition-colors ${
+                filter === "piutang"
+                  ? "border-sage ring-2 ring-sage/30 bg-sage/5"
+                  : "border-line"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-muted font-semibold uppercase block">
+                  Sisa Piutang
+                </span>
+                {filter === "piutang" && (
+                  <span className="text-[9px] font-semibold text-sage bg-sage/15 px-1.5 py-0.5 rounded-full">
+                    Aktif ✕
+                  </span>
+                )}
+              </div>
+              <span className="text-[17px] font-semibold text-sage mt-1 block">
+                {rp(totals.piutang)}
+              </span>
+            </Card>
+          </button>
         </div>
         <p className="text-[12px] text-muted leading-relaxed px-1">
           Saat menambah, pilih dompet supaya uang pinjaman yang diterima (atau dipinjamkan) langsung tercatat. Tombol Bayar dan Terima juga ikut menggerakkan saldo dompet.
@@ -141,12 +189,47 @@ function UtangPage() {
           </Card>
         )}
 
-        {isLoading ? <p className="text-[13px] text-muted text-center py-6">Memuat…</p> : list.length === 0 ? (
-          <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">Belum ada catatan hutang atau piutang.</Card>
+                {isLoading ? (
+          <p className="text-[13px] text-muted text-center py-6">Memuat…</p>
+        ) : list.length === 0 ? (
+          <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">
+            Belum ada catatan hutang atau piutang.
+          </Card>
         ) : (
           <>
-            {hutang.length > 0 && <div className="space-y-2"><h2 className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">Hutang (kita berutang)</h2>{hutang.map((d) => <Item key={d.id} d={d} />)}</div>}
-            {piutang.length > 0 && <div className="space-y-2"><h2 className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">Piutang (orang berutang ke kita)</h2>{piutang.map((d) => <Item key={d.id} d={d} />)}</div>}
+            {(filter === "all" || filter === "hutang") && (
+              hutang.length > 0 ? (
+                <div className="space-y-2">
+                  <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">
+                    Hutang (kita berutang)
+                  </h2>
+                  {hutang.map((d) => (
+                    <Item key={d.id} d={d} />
+                  ))}
+                </div>
+              ) : filter === "hutang" ? (
+                <Card className="p-5 text-center text-[13px] text-muted bg-surface border border-line">
+                  Tidak ada catatan hutang.
+                </Card>
+              ) : null
+            )}
+
+            {(filter === "all" || filter === "piutang") && (
+              piutang.length > 0 ? (
+                <div className="space-y-2">
+                  <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted px-1">
+                    Piutang (orang berutang ke kita)
+                  </h2>
+                  {piutang.map((d) => (
+                    <Item key={d.id} d={d} />
+                  ))}
+                </div>
+              ) : filter === "piutang" ? (
+                <Card className="p-5 text-center text-[13px] text-muted bg-surface border border-line">
+                  Tidak ada catatan piutang.
+                </Card>
+              ) : null
+            )}
           </>
         )}
       </Screen>
@@ -200,15 +283,34 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
   }
 
   return (
-    <Sheet open onClose={onClose} title="Utang Piutang">
-      <form onSubmit={submit} className="space-y-3.5">
-        <Field label="Arah">
-          <Select value={dir} onChange={(e) => setDir(e.target.value as "hutang" | "piutang")}>
-            <option value="hutang">Utang</option>
-            <option value="piutang">Piutang</option>
-          </Select>
-        </Field>
-        <Field label="Nama pihak"><TextInput placeholder="mis. Bank BCA, Om Jaya" value={party} onChange={(e) => setParty(e.target.value)} /></Field>
+    <Sheet open onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3.5 pt-1">
+        {/* Pilihan Chip Utang / Piutang */}
+        <div className="flex rounded-full bg-sand/60 p-1 border border-line/60">
+          <button
+            type="button"
+            onClick={() => setDir("hutang")}
+            className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
+              dir === "hutang"
+                ? "bg-terra text-white shadow-sm"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            Utang
+          </button>
+          <button
+            type="button"
+            onClick={() => setDir("piutang")}
+            className={`flex-1 py-2 text-[13px] font-semibold rounded-full transition-colors ${
+              dir === "piutang"
+                ? "bg-terra text-white shadow-sm"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            Piutang
+          </button>
+        </div>
+        <Field label="Nama pihak"><TextInput placeholder="nama pihak" value={party} onChange={(e) => setParty(e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-2.5">
           <Field label="Total (Rp)"><TextInput inputMode="numeric" placeholder="0" value={total} onChange={(e) => setTotal(fmtAmountInput(e.target.value))} /></Field>
           <Field label={isP ? "Sudah diterima" : "Sudah terbayar"}><TextInput inputMode="numeric" placeholder="0" value={paid} onChange={(e) => setPaid(e.target.value)} /></Field>
