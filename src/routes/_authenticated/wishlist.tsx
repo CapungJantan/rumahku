@@ -436,16 +436,6 @@ function WishlistPage() {
                           </>
                         ) : (
                           <>
-                            <Btn
-                              disabled={isBusy}
-                              onClick={() => {
-                                setEditingItem(null);
-                                setBuyingItem(isBuyingThis ? null : item);
-                              }}
-                              className="!h-8 !px-3 text-[12px] !bg-sage hover:!bg-sage/90"
-                            >
-                              <Check size={14} className="mr-1 inline" /> Beli
-                            </Btn>
                             <button
                               type="button"
                               disabled={isBusy}
@@ -462,6 +452,16 @@ function WishlistPage() {
                             >
                               <Pencil size={15} />
                             </button>
+                            <Btn
+                              disabled={isBusy}
+                              onClick={() => {
+                                setEditingItem(null);
+                                setBuyingItem(isBuyingThis ? null : item);
+                              }}
+                              className="!h-8 !px-3 text-[12px] !bg-sage hover:!bg-sage/90"
+                            >
+                              <Check size={14} className="mr-1 inline" /> Beli
+                            </Btn>
                           </>
                         )}
                       </div>
