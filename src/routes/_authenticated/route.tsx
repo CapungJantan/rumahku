@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect, Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, Link, useRouter, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,25 +9,11 @@ import { homeQuery } from "@/lib/home.functions";
 import { toast } from "sonner";
 import { 
   Settings, 
-  Download, 
-  Upload, 
   RefreshCw, 
   LogOut,
-  KeyRound,
-  Fingerprint,
-  ChevronLeft,
   Lock,
   Check
 } from "lucide-react";
-import {
-  checkBiometricAvailability,
-  hasPinRegistered,
-  hasBiometricRegistered,
-  savePin,
-  registerBiometric,
-  removeBiometric,
-  syncPinFromCloud,
-} from "@/lib/security-auth";
 
 // Urutan tab dari kiri ke kanan
 const MAIN_TABS = ["/beranda", "/keuangan", "/kalender", "/keluarga", "/pengaturan"] as const;
@@ -51,23 +37,9 @@ function AuthenticatedLayout() {
   
   // State panel & tampilan profil
   const [profileOpen, setProfileOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"menu" | "settings">("menu");
   const [alertOpen, setAlertOpen] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [isRestoring, setIsRestoring] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // State Keamanan PIN & Biometrik
-  const [bioSupported, setBioSupported] = useState(false);
-  const [pinRegistered, setPinRegistered] = useState(false);
-  const [bioRegistered, setBioRegistered] = useState(false);
-
-  // Modal Input PIN 6 Digit
-  const [pinModalOpen, setPinModalOpen] = useState(false);
-  const [pinInput, setPinInput] = useState("");
-  const [pinConfirm, setPinConfirm] = useState("");
-  const [pinStep, setPinStep] = useState<"input" | "confirm">("input");
 
   // Posisi sentuhan geser layar (swipe tab)
   const touchRef = useRef<{ startX: number; startY: number; ignore: boolean }>({
@@ -77,10 +49,8 @@ function AuthenticatedLayout() {
   });
 
   const meId = data?.me?.user_id || data?.me?.id;
-  const meEmail = "";
   const meName = data?.me?.name || "Saya";
   const familyName = data?.family?.name || "Keluarga";
-  const myRole = data?.me?.role === "parent" ? "Orang Tua" : "Anggota";
   const familyId = data?.family?.id;
 
   // Cek ketersediaan sensor perangkat & data tersimpan saat menu dibuka
