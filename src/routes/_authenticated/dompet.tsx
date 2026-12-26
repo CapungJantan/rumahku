@@ -202,7 +202,7 @@ function DompetPage() {
             <Field label="Nama Dompet / Bank">
               <TextInput placeholder="Contoh: BCA Utama, Gopay, Kas Tunai" value={wName} onChange={(e) => setWName(e.target.value)} required />
             </Field>
-            <div className="grid grid-cols-2 gap-2">
+            <div className={isCardForm ? "grid gap-2" : "grid grid-cols-2 gap-2"}>
               <Field label="Tipe Dompet">
                 <Select value={wKind} onChange={(e) => setWKind(e.target.value as WalletGroup)}>
                   {WALLET_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
