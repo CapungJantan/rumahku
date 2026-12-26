@@ -142,8 +142,17 @@ export function hasBiometricRegistered(userId: string): boolean {
   return false;
 }
 
-export async function removePin(userId: string): Promise<void> {
-  if (typeof window === "undefined") return;
+/** Hapus PIN dari akun lalu dari perangkat. False bila akun gagal diperbarui. */
+export async function removePin(userId: string): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  // Akun dulu: bila gagal, PIN di perangkat tetap ada agar keduanya tidak berbeda.
+  try {
+    const { error } = await supabase.auth.updateUser({ data: { pin_hash: null } });
+    if (error) return false;
+  } catch (err) {
+    console.warn("Gagal menghapus PIN dari akun cloud:", err);
+    return false;
+  }
   if (userId) localStorage.removeItem(`${PIN_STORAGE_KEY}${userId}`);
   const keysToRemove: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
@@ -151,15 +160,7 @@ export async function removePin(userId: string): Promise<void> {
     if (key && key.startsWith(PIN_STORAGE_KEY)) keysToRemove.push(key);
   }
   keysToRemove.forEach((k) => localStorage.removeItem(k));
-
-  // Hapus juga dari metadata akun cloud
-  try {
-    await supabase.auth.updateUser({
-      data: { pin_hash: null },
-    });
-  } catch (err) {
-    console.warn("Gagal menghapus PIN dari akun cloud:", err);
-  }
+  return true;
 }
 
 export function removeBiometric(userId: string): void {

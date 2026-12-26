@@ -11,9 +11,9 @@ import {
   verifyPin,
   verifyBiometric,
 } from "@/lib/security-auth";
+import { getAutoLockMs } from "@/lib/auto-lock";
 
-// Batas waktu tidak aktif (30 detik) & hitung mundur (10 detik)
-const INACTIVITY_TIMEOUT_MS = 30 * 1000;
+// Hitung mundur 10 detik; batas tidak aktif diatur pengguna di menu Keamanan
 const COUNTDOWN_SECONDS = 10;
 
 // Daftar rute publik (tidak perlu penghitung waktu saat belum login)
@@ -199,6 +199,8 @@ useEffect(() => {
   // Memulai hitung mundur 10 detik
   const startCountdown = () => {
     if (isAppClosedRef.current || isWarningOpenRef.current) return;
+    // Tanpa PIN atau biometrik layar kunci tidak bisa dibuka, jadi jangan kunci.
+    if (!hasPinRegistered("") && !hasBiometricRegistered("")) return;
 
     if (idleTimerRef.current) {
       clearTimeout(idleTimerRef.current);
@@ -228,7 +230,7 @@ useEffect(() => {
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     idleTimerRef.current = setTimeout(() => {
       startCountdown();
-    }, INACTIVITY_TIMEOUT_MS);
+    }, getAutoLockMs());
   };
 
   // Melanjutkan sesi dari pop-up countdown
@@ -240,7 +242,7 @@ useEffect(() => {
 
     idleTimerRef.current = setTimeout(() => {
       startCountdown();
-    }, INACTIVITY_TIMEOUT_MS);
+    }, getAutoLockMs());
   };
 
   // Bangunkan capung saat diketuk
