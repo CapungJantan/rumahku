@@ -73,7 +73,9 @@ function LaporanPage() {
           <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink">
             <ArrowLeft size={18} />
           </Link>
-          <h1 className="text-[18px] font-semibold text-ink">Laporan</h1>
+  
+          <h1 className="text-[18px] font-semibold text-ink leading-tight">Laporan</h1>
+          <p className="text-[12px] text-muted truncate">Rekapitulasi & rincian seluruh transaksi</p>
         </div>
 
         <div className="flex items-center justify-between rounded-full border border-line bg-surface px-1">
