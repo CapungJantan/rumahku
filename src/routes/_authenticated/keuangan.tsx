@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useLocation, Link as RouterLink } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useLocation, Link } from "@tanstack/react-router";
 import { debtsQuery, debtTotals } from "@/lib/debts";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
@@ -82,20 +82,20 @@ function KeuanganLayout() {
           {/* Tab pilihan: Ringkasan vs Goals & Arisan */}
           <div className="px-5 pt-3">
             <div className="flex gap-1.5">
-              <RouterLink
+              <Link
                 to="/keuangan"
                 preload="intent"
                 className="flex-1 h-9 rounded-full bg-surface border border-line text-[12px] font-semibold text-terra grid place-items-center active:scale-95 transition-transform"
               >
                 Ringkasan
-              </RouterLink>
-              <RouterLink
+              </Link>
+              <Link
                 to="/keuangan/goals"
                 preload="intent"
                 className="flex-1 h-9 rounded-full text-[12px] font-medium text-muted grid place-items-center hover:text-ink transition-colors"
               >
                 Goals & Arisan
-              </RouterLink>
+              </Link>
             </div>
           </div>
           <KeuanganPage />

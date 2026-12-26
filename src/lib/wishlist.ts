@@ -6,8 +6,9 @@ export type WishlistItem = {
   id: string;
   family_id: string;
   member_id: string | null;
-  category_id: string | null;
-  transaction_id: string | null;
+  // Belum ada di skema database; terisi setelah kolomnya ditambahkan lewat Lovable.
+  category_id?: string | null;
+  transaction_id?: string | null;
   name: string;
   price: number;
   status: "wanted" | "bought";

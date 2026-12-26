@@ -130,7 +130,7 @@ function WishlistPage() {
       price: 0,
       note: req.reason ? `Usulan: ${req.reason}` : "",
       status: "wanted",
-      category_id: matchedCategory?.id || null,
+      ...(matchedCategory ? { category_id: matchedCategory.id } : {}),
     });
 
     setBusyId(null);
@@ -538,7 +538,11 @@ function WishlistFormSheet({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) { toast.error("Isi nama barang dulu."); return; }
-    const values = { name: name.trim(), category_id: categoryId || null };
+    const values = {
+      name: name.trim(),
+      // Kirim kategori hanya bila dipilih atau sebelumnya sudah ada.
+      ...(categoryId || item?.category_id ? { category_id: categoryId || null } : {}),
+    };
     setBusy(true);
 
     const res = item
@@ -645,7 +649,13 @@ function BuyWishlistInline({
     setBusy(false);
 
     if (wishRes.error) {
-      toast.error("Transaksi tercatat tapi status barang belum terupdate.");
+      // Batalkan transaksi agar saldo tidak terpotong tanpa status "dibeli".
+      const rollback = await supabase.from("transactions").delete().eq("id", txRes.data.id).select("id");
+      toast.error(
+        rollback.error || !rollback.data?.length
+          ? "Status barang gagal diperbarui. Hapus transaksinya di menu Transaksi."
+          : "Pembelian gagal disimpan. Saldo tidak dipotong.",
+      );
       return;
     }
 
@@ -738,7 +748,10 @@ function EditWishlistInline({
     setBusy(true);
 
     const { error } = await (supabase.from("wishlist_items") as any)
-      .update({ name: name.trim(), category_id: categoryId || null })
+      .update({
+        name: name.trim(),
+        ...(categoryId || item.category_id ? { category_id: categoryId || null } : {}),
+      })
       .eq("id", item.id);
 
     setBusy(false);
