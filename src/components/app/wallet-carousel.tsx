@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Wallet as WalletIcon } from "lucide-react";
+import { Plus, Wallet as WalletIcon } from "lucide-react";
 import { BULAN, parseDate, rp } from "@/lib/format";
 import { cardStatus, isCard, nextDueDate, type WalletWithBalance } from "@/lib/wallet";
 
@@ -27,11 +27,14 @@ const WALLET_BG: Record<string, string> = {
   mauve: "bg-[#6D4968]",
 };
 
-export function WalletCarousel({ wallets, onSelect, label = "Daftar kartu dompet" }: {
+export function WalletCarousel({ wallets, onSelect, onAdd, addLabel = "Tambah dompet", label = "Daftar kartu dompet" }: {
   wallets: WalletWithBalance[];
   /** Tanpa onSelect, kartu membuka halaman Keuangan. */
   onSelect?: (wallet: WalletWithBalance) => void;
   label?: string;
+  /** Menampilkan kotak + di urutan terakhir. */
+  onAdd?: () => void;
+  addLabel?: string;
 }) {
   return (
     <div role="region" aria-label={label} tabIndex={0} className="flex gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar py-1">
@@ -49,7 +52,12 @@ export function WalletCarousel({ wallets, onSelect, label = "Daftar kartu dompet
           </Link>
         );
       })}
-      {!wallets.length && <p className="text-muted text-[13px] py-3">Belum ada dompet.</p>}
+      {onAdd && (
+        <button type="button" onClick={onAdd} aria-label={addLabel} className="w-[85%] min-h-[176px] shrink-0 snap-start rounded-[22px] border-2 border-dashed border-ink/25 text-muted grid place-items-center active:scale-95 transition-transform">
+          <Plus size={32} strokeWidth={1.5} />
+        </button>
+      )}
+      {!wallets.length && !onAdd && <p className="text-muted text-[13px] py-3">Belum ada dompet.</p>}
     </div>
   );
 }

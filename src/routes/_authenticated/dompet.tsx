@@ -170,13 +170,13 @@ function DompetPage() {
                 <h2 className="text-[15px] font-semibold text-ink">{group.title}</h2>
                 <span className="text-[12px] text-muted">{list.length}</span>
               </div>
-              {list.length ? (
-                <WalletCarousel wallets={list} label={`Dompet ${group.title}`} onSelect={(w) => setSelectedId(w.id)} />
-              ) : (
-                <button type="button" onClick={() => { setWKind(group.id); setShowAdd(true); }} className="w-full rounded-[22px] border border-dashed border-line py-4 text-[13px] text-muted">
-                  + Tambah {group.title}
-                </button>
-              )}
+              <WalletCarousel
+                wallets={list}
+                label={`Dompet ${group.title}`}
+                onSelect={(w) => setSelectedId(w.id)}
+                onAdd={() => { setWKind(group.id); setShowAdd(true); }}
+                addLabel={`Tambah ${group.title}`}
+              />
             </section>
           );
         })}
