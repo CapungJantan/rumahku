@@ -386,14 +386,12 @@ function AuthenticatedLayout() {
           <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Rumahku</span>
         </Link>
 
-        {/* Tombol Profil & Wadah Popover Melayang */}
+                {/* Tombol Profil & Wadah Popover Melayang */}
         <div className="relative">
-          {/* 1. Tombol Profil Asli di Header - z-[80] agar SELALU di atas kartu */}
           <button
             type="button"
             onClick={() => {
               setProfileOpen((prev) => !prev);
-              setViewMode("menu");
               setConfirmOut(false);
             }}
             aria-label={profileOpen ? "Tutup profil" : "Buka profil"}
@@ -402,184 +400,86 @@ function AuthenticatedLayout() {
             <Avatar name={meName} size={36} ring />
           </button>
 
-          {/* 2. Kartu Popover Melayang */}
+          {/* Kartu Popover Melayang */}
           {profileOpen && (
             <>
-              {/* Latar Belakang Transparan untuk Menutup Saat Diklik di Luar */}
               <div 
                 className="fixed inset-0 z-[65]" 
                 onClick={() => { setProfileOpen(false); setConfirmOut(false); }} 
               />
 
-              {/* Kontainer Kartu dengan z-[70] */}
               <div className="absolute top-0 right-0 z-[70] w-[220px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2 pt-0 animate-in fade-in zoom-in-95 duration-150">
-                
-                {/* Tampilan 1: Menu Utama Profil */}
-                {viewMode === "menu" ? (
-                  <div>
-                    {/* Baris Atas: Nama Saja di Kiri, Ruang Kanan Kosong untuk Avatar Header */}
-                    <div className="h-11 flex items-center pr-11 pl-1 text-left">
-                      <p className="font-semibold text-[13px] leading-tight truncate">{meName}</p>
-                    </div>
-
-                    <div className="h-px bg-line/60 -mx-2 mb-1" />
-
-                    {/* Daftar Menu Cepat */}
-                    <div className="space-y-0.5">
-                      <button
-                        type="button"
-                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
-                        onClick={() => setViewMode("settings")}
-                      >
-                        <span className="flex items-center gap-2">
-                          <Settings size={15} className="text-muted" />
-                          Pengaturan
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
-                        disabled={busy}
-                        onClick={handleRefresh}
-                      >
-                        <span className="flex items-center gap-2">
-                          <RefreshCw size={14} className={`text-muted ${busy ? "animate-spin" : ""}`} />
-                          Refresh
-                        </span>
-                      </button>
-                    </div>
-
-                    <div className="border-t border-line/70 my-1" />
-
-                    {/* Konfirmasi Keluar */}
-                    {confirmOut ? (
-                      <div className="bg-destructive/10 rounded-xl p-2 text-center">
-                        <p className="text-[11px] text-destructive font-medium">Yakin keluar?</p>
-                        <div className="flex gap-1 mt-1.5">
-                          <button
-                            type="button"
-                            className="flex-1 h-7 rounded-lg bg-surface border border-line text-[10.5px] font-medium"
-                            onClick={() => setConfirmOut(false)}
-                          >
-                            Batal
-                          </button>
-                          <button
-                            type="button"
-                            className="flex-1 h-7 rounded-lg bg-destructive text-destructive-foreground text-[10.5px] font-medium"
-                            disabled={busy}
-                            onClick={signOut}
-                          >
-                            {busy ? "…" : "Keluar"}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[12.5px] text-destructive hover:bg-destructive/10 active:bg-destructive/15 transition-colors font-medium"
-                        onClick={() => setConfirmOut(true)}
-                      >
-                        <LogOut size={15} />
-                        Keluar
-                      </button>
-                    )}
+                <div>
+                  <div className="h-11 flex items-center pr-11 pl-1 text-left">
+                    <p className="font-semibold text-[13px] leading-tight truncate">{meName}</p>
                   </div>
-                ) : (
-                  /* Tampilan 2: Menu Pengaturan (Cadangkan, Pulihkan & Keamanan PIN/Biometrik) */
-                  <div>
-                    {/* Baris Atas dengan Tombol Kembali ke Menu Profil */}
-                    <div className="h-11 flex items-center justify-between pr-11 pl-0 text-left">
-                      <button
-                        type="button"
-                        onClick={() => setViewMode("menu")}
-                        className="flex items-center gap-1 text-[12px] font-medium text-muted hover:text-ink transition-colors p-1"
-                      >
-                        <ChevronLeft size={16} />
-                        <span>Pengaturan</span>
-                      </button>
-                    </div>
 
-                    <div className="h-px bg-line/60 -mx-2 mb-1.5" />
+                  <div className="h-px bg-line/60 -mx-2 mb-1" />
 
-                    {/* Cadangkan & Pulihkan */}
-                    <div className="space-y-1">
-                      <button
-                        type="button"
-                        disabled={busy || isRestoring}
-                        onClick={handleBackup}
-                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-sand/60 hover:bg-sand border border-line/60 text-[11.5px] font-medium text-ink active:scale-98 transition-all"
-                      >
-                        <span className="flex items-center gap-2">
-                          <Download size={13} className="text-terra" />
-                          Cadangkan Data
-                        </span>
-                      </button>
+                  {/* Menu Navigasi ke /pengaturan & Refresh */}
+                  <div className="space-y-0.5">
+                    <button
+                      type="button"
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        router.navigate({ to: "/pengaturan" });
+                      }}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Settings size={15} className="text-muted" />
+                        Pengaturan
+                      </span>
+                    </button>
 
-                      <button
-                        type="button"
-                        disabled={busy || isRestoring}
-                        onClick={() => fileInputRef.current?.click()}
-                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-sand/60 hover:bg-sand border border-line/60 text-[11.5px] font-medium text-ink active:scale-98 transition-all"
-                      >
-                        <span className="flex items-center gap-2">
-                          <Upload size={13} className="text-terra" />
-                          {isRestoring ? "Memulihkan…" : "Pulihkan Data"}
-                        </span>
-                      </button>
-                    </div>
-
-                    {/* Seksi Keamanan Kunci: PIN & Biometrik */}
-                    <div className="pt-2 pb-1 space-y-1 border-t border-line/50 mt-1.5">
-                      <p className="text-[10px] font-semibold text-muted uppercase tracking-wider px-1">Kunci & Keamanan</p>
-
-                      {/* Tombol Pengaturan PIN 6 Digit */}
-                      <button
-                        type="button"
-                        onClick={handleOpenPinModal}
-                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-sand/40 hover:bg-sand border border-line/50 text-[11.5px] font-medium text-ink transition-all active:scale-98"
-                      >
-                        <span className="flex items-center gap-2">
-                          <KeyRound size={13} className="text-terra" />
-                          {pinRegistered ? "Ubah PIN (6 Digit)" : "Pasang PIN (Wajib)"}
-                        </span>
-                        <span className="text-[10px] text-muted">{pinRegistered ? "Aktif" : "Nihil"}</span>
-                      </button>
-
-                      {/* Tombol Biometrik: Otomatis Terkunci jika tidak didukung perangkat */}
-                      <button
-                        type="button"
-                        disabled={!bioSupported}
-                        onClick={handleToggleBiometric}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border text-[11.5px] font-medium transition-all active:scale-98 ${
-                          bioSupported
-                            ? "bg-sand/40 hover:bg-sand border-line/50 text-ink cursor-pointer"
-                            : "bg-surface/40 border-line/30 text-muted/50 cursor-not-allowed opacity-50"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <Fingerprint size={13} className={bioSupported ? "text-terra" : "text-muted/40"} />
-                          {bioRegistered ? "Hapus Biometrik" : "Daftar Face ID / Jari"}
-                        </span>
-                        <span className="text-[10px]">
-                          {!bioSupported ? "Terkunci" : bioRegistered ? "Aktif" : "Mati"}
-                        </span>
-                      </button>
-                    </div>
-
-                    {/* Ringkasan Akun */}
-                    <div className="p-2 bg-sand/40 rounded-xl border border-line/50 text-[10px] space-y-0.5 mt-1">
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted">Peran</span>
-                        <span className="font-medium text-ink">{myRole}</span>
-                      </div>
-                      <div className="flex justify-between items-center border-t border-line/40 pt-0.5">
-                        <span className="text-muted">Keluarga</span>
-                        <span className="font-medium text-ink truncate max-w-[100px]">{familyName}</span>
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
+                      disabled={busy}
+                      onClick={handleRefresh}
+                    >
+                      <span className="flex items-center gap-2">
+                        <RefreshCw size={14} className={`text-muted ${busy ? "animate-spin" : ""}`} />
+                        Refresh
+                      </span>
+                    </button>
                   </div>
-                )}
+
+                  <div className="border-t border-line/70 my-1" />
+
+                  {/* Tombol Keluar */}
+                  {confirmOut ? (
+                    <div className="bg-destructive/10 rounded-xl p-2 text-center">
+                      <p className="text-[11px] text-destructive font-medium">Yakin keluar?</p>
+                      <div className="flex gap-1 mt-1.5">
+                        <button
+                          type="button"
+                          className="flex-1 h-7 rounded-lg bg-surface border border-line text-[10.5px] font-medium"
+                          onClick={() => setConfirmOut(false)}
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          className="flex-1 h-7 rounded-lg bg-destructive text-destructive-foreground text-[10.5px] font-medium"
+                          disabled={busy}
+                          onClick={signOut}
+                        >
+                          {busy ? "…" : "Keluar"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[12.5px] text-destructive hover:bg-destructive/10 active:bg-destructive/15 transition-colors font-medium"
+                      onClick={() => setConfirmOut(true)}
+                    >
+                      <LogOut size={15} />
+                      Keluar
+                    </button>
+                  )}
+                </div>
               </div>
             </>
           )}
