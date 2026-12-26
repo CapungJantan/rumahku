@@ -199,12 +199,17 @@ function LaporanPage() {
   );
 }
 
-const WEEK_STARTS = [1, 8, 15, 22]; // Minggu 4 mencakup tanggal 22 sampai akhir bulan.
+// Tanggal setiap hari Minggu pada bulan itu (bisa 4 atau 5).
+function sundaysOf(year: number, month: number) {
+  const first = 1 + ((7 - new Date(year, month - 1, 1).getDay()) % 7);
+  const count = new Date(year, month, 0).getDate();
+  return Array.from({ length: Math.floor((count - first) / 7) + 1 }, (_, i) => first + i * 7);
+}
 
-function WeekTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: number } }) {
+function WeekTick({ x, y, index = 0 }: { x?: number; y?: number; index?: number }) {
   return (
-    <text x={(x ?? 0) + 4} y={(y ?? 0) + 10} fontSize={11} fill="#8A7A6D">
-      Minggu {WEEK_STARTS.indexOf(payload?.value ?? 1) + 1}
+    <text x={(x ?? 0) + 3} y={(y ?? 0) + 10} fontSize={10} fill="#8A7A6D">
+      Minggu {index + 1}
     </text>
   );
 }
@@ -213,6 +218,7 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
   const [kind, setKind] = useState<"expense" | "income">("expense");
   const [y = 0, m = 1] = report.month.split("-").map(Number);
   const count = new Date(y, m, 0).getDate();
+  const sundays = sundaysOf(y, m);
   const today = toISODate(new Date());
   const name = kind === "income" ? "Pemasukan" : "Pengeluaran";
   const color = kind === "income" ? INCOME : EXPENSE;
@@ -240,13 +246,13 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
         aria-label={`Grafik ${name.toLowerCase()} harian ${monthName(report.month)}`}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <LineChart data={points} margin={{ top: 8, right: 40, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="#EADFD2" />
             <XAxis
               dataKey="day"
               type="number"
               domain={[1, count]}
-              ticks={WEEK_STARTS}
+              ticks={sundays}
               interval={0}
               tickLine={false}
               axisLine={false}
