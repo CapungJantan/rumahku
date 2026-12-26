@@ -267,7 +267,7 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
               axisLine={false}
               fontSize={11}
               width={42}
-              // Jarak bawah agar titik bernilai 0 tidak menempel di garis dasar.
+              // Jarak bawah agar garis bernilai 0 tidak menempel di garis dasar.
               padding={{ bottom: 8 }}
             />
             <Tooltip
@@ -279,7 +279,7 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
               name="Masuk"
               stroke={INCOME}
               strokeWidth={2.5}
-              dot={{ r: 3 }}
+              dot={false}
               isAnimationActive={false}
             />
             <Line
@@ -287,7 +287,7 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
               name="Keluar"
               stroke={EXPENSE}
               strokeWidth={2.5}
-              dot={{ r: 3 }}
+              dot={false}
               isAnimationActive={false}
             />
           </LineChart>
