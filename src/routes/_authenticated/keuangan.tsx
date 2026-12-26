@@ -512,6 +512,18 @@ function KeuanganPage() {
             </Link>
 
             <Link
+              to="/cicilan"
+              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+            >
+              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18M8 15l3 3 5-5" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-medium text-ink text-center leading-tight">Cicilan</span>
+            </Link>
+
+            <Link
               to="/laporan"
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
