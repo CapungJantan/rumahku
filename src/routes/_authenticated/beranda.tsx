@@ -163,7 +163,7 @@ function Page() {
         </div>
         <div className="mt-5 rounded-[22px] bg-surface/15 border border-surface/20 grid grid-cols-2 p-4 gap-4">
           <Weather />
-          <Link to="/goals" className="border-l border-surface/20 pl-4 min-w-0">
+          <Link to="/keuangan/goals" className="border-l border-surface/20 pl-4 min-w-0">
             <p className="text-[10px] uppercase opacity-75">Goals</p>
             <p className="text-[25px] mt-1">{summary.goalProgress}% <span className="text-[10px] opacity-75">tercapai</span></p>
             <p className="text-[11px] opacity-85 mt-1">{summary.activeGoals.length} aktif · {summary.completedGoals} selesai</p>
@@ -181,7 +181,7 @@ function Page() {
           {summary.overdueBills.slice(0, 2).map((b) => <Link key={b.id} to="/keuangan" className="block bg-terra/10 rounded-r-xl border-l-2 border-terra p-3 text-terra text-[12px]">Terlewat: {b.name}</Link>)}
           {!reminders.length && <p className="text-muted text-[13px] flex items-center gap-2 py-2"><CircleCheck size={18} className="text-sage" />Tidak ada pengingat hari ini.</p>}
         </div></section>
-        <section className="bg-surface rounded-[28px] p-5"><p className="text-[11px] text-muted uppercase">Goal Terdekat</p><div className="space-y-2 mt-3">{summary.activeGoals.slice(0, 3).map((g) => <Link key={g.id} to="/goals" className="flex items-center gap-3 rounded-2xl bg-sand p-3"><Ring pct={goalPct(g.saved, g.target)} size={42}><span className="text-[10px] font-bold">{goalPct(g.saved, g.target)}%</span></Ring><div className="min-w-0"><p className="text-[12px] font-semibold break-words">{g.name}</p><p className="text-[11px] text-muted mt-1">kurang {rpShort(Math.max(0, g.target - g.saved))}</p></div></Link>)}{!summary.activeGoals.length && <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} action={<Link to="/goals" className="text-terra text-sm">Lihat Goals →</Link>} />}</div></section>
+        <section className="bg-surface rounded-[28px] p-5"><p className="text-[11px] text-muted uppercase">Goal Terdekat</p><div className="space-y-2 mt-3">{summary.activeGoals.slice(0, 3).map((g) => <Link key={g.id} to="/keuangan/goals" className="flex items-center gap-3 rounded-2xl bg-sand p-3"><Ring pct={goalPct(g.saved, g.target)} size={42}><span className="text-[10px] font-bold">{goalPct(g.saved, g.target)}%</span></Ring><div className="min-w-0"><p className="text-[12px] font-semibold break-words">{g.name}</p><p className="text-[11px] text-muted mt-1">kurang {rpShort(Math.max(0, g.target - g.saved))}</p></div></Link>)}{!summary.activeGoals.length && <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} action={<Link to="/keuangan/goals" className="text-terra text-sm">Lihat Goals →</Link>} />}</div></section>
         <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><p className="font-display text-[30px] break-all">{rp(summary.balance)}</p></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
           <WalletCarousel wallets={summary.balances} />
         </section>

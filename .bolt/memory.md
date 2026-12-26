@@ -2,37 +2,41 @@
 
 ## Product intent & audience
 
-- Vite + React app with a lock-screen style experience: an active countdown state and a "screen locked" state.
-- Includes a wishlist feature ("items wanted to buy") that tracks and totals item prices.
-- Uses Supabase as backend via environment variables (see `.env`); never store actual keys/values in memory.
+- Vite + React app (Lovable export) with a lock-screen style experience: active countdown state and a "screen locked" state; unlock reverts theme.
+- Family finance / household app for Indonesian users: financial summary (Keuangan), wishlist ("items wanted to buy") that tracks and totals item prices, savings goals & arisan (rotating savings), calendar, family members.
+- Backend: Supabase via environment variables (see `.env`); never store actual keys/values in memory.
 
 ## Brand personality & voice
 
 - Dark, immersive UI (deep black backgrounds); polished, app-like feel.
+- Assistant responses to user are in Indonesian.
 
 ## Visual design & UX direction
 
-- Status bar theming (OS-level bar, so effect is color blending over content blur, not blur on the bar itself):
-  - During active countdown: transparent black (~60%) so it blends with the countdown pop-up's backdrop blur.
-  - When locked: solid black, per user preference.
-  - After unlock: reverts to the app's normal terracotta.
-- Countdown pop-up uses a strengthened backdrop blur.
-- Status bar colors are centralized as CSS style settings (single source of truth), separate from app logic — edit styling without touching logic.
-- The main page also sets a terracotta status bar color (also in the app manifest), so theme-color must be actively enforced, not set once.
+- Status bar theming (OS-level bar; effect is color blending over content blur, not blur on the bar itself):
+  - Active countdown: transparent black (~60%), blending with the countdown pop-up's strengthened backdrop blur.
+  - Locked: solid black (user preference).
+  - After unlock: app's normal terracotta.
+- Status bar colors centralized as CSS style settings (single source of truth), separate from app logic.
+- Main page also sets terracotta theme-color (also in manifest), so theme-color must be actively enforced, not set once.
+- Bottom navigation bar with 5 items, now ordered: Beranda → Keuangan → Kalender → Keluarga → Pengaturan; swipe left/right follows this order.
+- Tabs pattern used inside Keuangan: "Ringkasan" (financial summary) and "Goals & Arisan" (savings targets, deposits, arisan).
+- Pengaturan page (gear icon) contains: account summary (name, role Orang Tua/Anggota, family), Data & Sinkronisasi (reload, backup, restore), Kunci & Keamanan (6-digit PIN set/change, biometric enroll/remove), Akun (logout with confirmation). Replaces previously hidden settings in the avatar popover; layout is spacious and touch-friendly.
+- Home page links (goal progress card, upcoming-goal list) deep-link into the new Goals & Arisan tab location.
 
 ## Decisions, constraints & rationale
 
-- Project is exported from Lovable and uses `@lovable.dev/vite-tanstack-config` in `vite.config.ts`; that import is expected, not an error.
-- `npm install` fails on this lockfile setup; dependencies are installed with `bun` (`npx bun`).
-- Past deployment failure was missing `node_modules`, not a code error; install with bun then build (build succeeds; 53 tests pass).
-- Past "page won't open" in preview = stale preview session (server started before deps/env restored). Remedy: restart/reload preview, hard refresh if needed. Diagnostics: old dependency cache in error trace, verify `.env` readable, confirm build/tests healthy.
-- Stale commented-out code was cleaned up during lock-screen/status-bar refactor.
-- Wishlist test initially failed because new feature didn't total wanted-item prices; fixed — all tests green.
-- Status bar blur limitation explained to user; true status bar blur would require a PWA install — offered as option.
-- Status bar color bug: page re-renders re-applied the terracotta theme-color, overriding the lock/countdown colors. Fix: the inactivity guard now *enforces* the color continuously — countdown → transparent black 60%, locked → solid black, and auto-corrects if the page re-applies terracotta mid-session. Verified on a real phone; desktop browsers show no status bar effect.
+- Exported from Lovable; uses `@lovable.dev/vite-tanstack-config` in `vite.config.ts` — expected, not an error.
+- `npm install` fails on this lockfile; dependencies installed with `bun` (`npx bun`). Past deployment failure was missing `node_modules`, not a code error; install with bun then build (build succeeds; 53 tests pass).
+- "Page won't open" in preview = stale preview session (server started before deps/env restored). Remedy: restart/reload preview, hard refresh if needed. Diagnostics: old dependency cache in error trace, verify `.env` readable, confirm build/tests healthy.
+- Status bar color bug fixed: page re-renders re-applied terracotta theme-color; the inactivity guard now *enforces* the color continuously (countdown → transparent black 60%, locked → solid black) and auto-corrects mid-session. Verified on a real phone; desktop browsers show no status bar effect.
+- True status-bar blur would require a PWA install — offered to user as an option.
+- Stale commented-out code cleaned up during lock-screen/status-bar refactor.
+- Auth: 6-digit PIN and biometric unlock are supported; never store actual PINs, codes, or tokens in memory.
+- Recent restructure: Goals moved into Keuangan as a tab; nav item 5 replaced with Pengaturan; swipe order and old Goals links updated accordingly.
 
 ## Open questions & assumptions
 
 - Assumption: restarting preview resolves the stale-session error; awaiting user confirmation.
-- Unconfirmed whether the missing-deps/stale-session issue recurs on fresh environments.
+- Unconfirmed whether missing-deps/stale-session issue recurs on fresh environments.
 - User has not yet responded to the PWA-install option for genuine status bar blur.
