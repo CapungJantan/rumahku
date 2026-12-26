@@ -66,7 +66,7 @@ export const Route = createFileRoute("/_authenticated/keuangan")({
     ],
   }),
   loader: ({ context }) => { void context.queryClient.prefetchQuery(financeQuery()); },
-  component: KeuanganLayout,
+  component: KeuanganPage,
 });
 
 // Wadah laman Keuangan: tab Ringkasan (indeks) & Goals/Arisan (anak rute)
