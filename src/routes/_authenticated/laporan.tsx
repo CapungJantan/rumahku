@@ -69,15 +69,15 @@ function LaporanPage() {
   return (
     <div className="mx-auto max-w-[440px]">
       <Screen className="space-y-3">
-        
-
-        <div className="flex items-center gap-3">
-          <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink">
-            <ArrowLeft size={18} />
-          </Link>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-[18px] font-semibold text-ink leading-tight">Laporan</h1>
-            <p className="text-[12px] text-muted truncate">Rekapitulasi & rincian seluruh transaksi</p>
+        <div className="sticky top-16 z-20 -mx-5 px-5 pt-2 pb-2.5 bg-bg space-y-2 border-b border-line/40">
+          <div className="flex items-center gap-3">
+            <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink">
+              <ArrowLeft size={18} />
+            </Link>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-[18px] font-semibold text-ink leading-tight">Laporan</h1>
+              <p className="text-[12px] text-muted truncate">Rekapitulasi & rincian seluruh transaksi</p>
+            </div>
           </div>
         </div>
 
