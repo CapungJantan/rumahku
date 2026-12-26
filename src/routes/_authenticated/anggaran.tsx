@@ -74,11 +74,11 @@ function AnggaranPage() {
             <div className="grid grid-cols-2 gap-2.5">
               <Card className="p-3.5 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Dialokasikan</span>
-                <span className="text-[15px] font-semibold text-ink mt-1 block"><Money value={totalBudgeted} /></span>
+                <span className="text-[14px] font-semibold text-ink mt-1 block"><Money value={totalBudgeted} /></span>
               </Card>
               <Card className="p-3.5 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Terpakai</span>
-                <span className="text-[15px] font-semibold text-terra mt-1 block"><Money value={totalSpent} /></span>
+                <span className="text-[14px] font-semibold text-terra mt-1 block"><Money value={totalSpent} /></span>
               </Card>
             </div>
 

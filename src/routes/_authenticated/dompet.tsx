@@ -155,11 +155,11 @@ function DompetPage() {
         <div className="grid grid-cols-2 gap-2.5">
           <Card className="p-3.5 bg-surface border border-line">
             <span className="text-[10px] text-muted font-semibold uppercase block">Total Saldo</span>
-            <span className="text-[15px] font-semibold text-ink mt-1 block"><Money value={total} /></span>
+            <span className="text-[14px] font-semibold text-ink mt-1 block"><Money value={total} /></span>
           </Card>
           <Card className="p-3.5 bg-surface border border-line">
             <span className="text-[10px] text-muted font-semibold uppercase block">Tagihan Kartu</span>
-            <span className="text-[15px] font-semibold text-terra mt-1 block"><Money value={cardDebt} /></span>
+            <span className="text-[14px] font-semibold text-terra mt-1 block"><Money value={cardDebt} /></span>
           </Card>
         </div>
 

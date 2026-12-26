@@ -133,7 +133,7 @@ function UtangPage() {
                   Aktif ✕
                 </span>
               </div>
-              <span className="text-[15px] font-semibold text-terra mt-1 block">
+              <span className="text-[14px] font-semibold text-terra mt-1 block">
                 <Money value={totals.hutang} />
               </span>
             </Card>
@@ -163,7 +163,7 @@ function UtangPage() {
                   Aktif ✕
                 </span>
               </div>
-              <span className="text-[15px] font-semibold text-sage mt-1 block">
+              <span className="text-[14px] font-semibold text-sage mt-1 block">
                 <Money value={totals.piutang} />
               </span>
             </Card>
@@ -184,8 +184,8 @@ function UtangPage() {
                   <div key={name} className="flex justify-between px-3.5 py-2.5 text-[13px]">
                     <span className="text-ink">{name}</span>
                     <span className="text-right">
-                      {v.hutang > 0 && <span className="text-terra block"><Money column sign="−" value={v.hutang} /></span>}
-                      {v.piutang > 0 && <span className="text-sage block"><Money column sign="+" value={v.piutang} /></span>}
+                      {v.hutang > 0 && <span className="text-terra block"><Money sign="−" value={v.hutang} /></span>}
+                      {v.piutang > 0 && <span className="text-sage block"><Money sign="+" value={v.piutang} /></span>}
                       {v.hutang === 0 && v.piutang === 0 && <span className="text-muted">Lunas</span>}
                     </span>
                   </div>

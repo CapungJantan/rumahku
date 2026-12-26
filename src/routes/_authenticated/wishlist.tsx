@@ -228,7 +228,7 @@ function WishlistPage() {
               </Card>
               <Card className="p-3.5 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Sudah dibeli ({totals.boughtCount})</span>
-                <span className="text-[15px] font-semibold text-sage mt-1 block"><Money value={totals.boughtTotal} /></span>
+                <span className="text-[14px] font-semibold text-sage mt-1 block"><Money value={totals.boughtTotal} /></span>
               </Card>
             </div>
 

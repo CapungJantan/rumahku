@@ -258,7 +258,7 @@ function TransaksiPage() {
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className={`text-[13px] font-semibold ${isIncome ? "text-sage" : "text-ink"}`}><Money column sign={isIncome ? "+" : "−"} value={t.amount} /></div>
+                        <div className={`text-[13px] font-semibold ${isIncome ? "text-sage" : "text-ink"}`}><Money sign={isIncome ? "+" : "−"} value={t.amount} /></div>
                         {isTransfer && t.fee ? <div className="text-[10px] text-muted">Biaya: <Money value={t.fee} /></div> : null}
                       </div>
                     </TransactionSpotlight>

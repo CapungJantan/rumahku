@@ -29,7 +29,7 @@ const monthArrow = "w-11 h-11 rounded-full grid place-items-center text-ink disa
 const HEAT_ALPHA = [0, 0.14, 0.28, 0.42, 0.82, 1];
 const HEAT_RGB = { expense: "179, 38, 30", income: "46, 107, 56" };
 const heatColor = (kind: "expense" | "income", level: number) => (level ? `rgba(${HEAT_RGB[kind]}, ${HEAT_ALPHA[level]})` : undefined);
-const compact = (n: number) => rpShort(n).replace("Rp", "");
+const compact = (n: number) => rpShort(n).replace(/Rp\s/, "");
 
 function LaporanPage() {
   const current = toISODate(new Date()).slice(0, 7);
@@ -310,7 +310,7 @@ function CalendarCard({
             {group.items.map((item) => (
               <div key={item.id} className="flex justify-between gap-3 text-[12px] font-light text-ink/80">
                 <span className="min-w-0 truncate">{item.title}</span>
-                <span className="shrink-0"><Money column sign={group.sign} value={item.amount} /></span>
+                <span className="shrink-0"><Money sign={group.sign} value={item.amount} widest={Math.max(...group.items.map((i) => i.amount))} /></span>
               </div>
             ))}
           </section>

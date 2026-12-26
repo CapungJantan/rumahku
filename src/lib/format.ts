@@ -4,16 +4,16 @@ export const HARI = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 
 export function rp(n: number): string {
   const s = Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${n < 0 ? "−" : ""}Rp${s}`;
+  return `${n < 0 ? "−" : ""}Rp\u00a0${s}`;
 }
-/** Compact rupiah: Rp42,9jt / Rp1,4jt / Rp320rb */
+/** Compact rupiah: Rp 42,9jt / Rp 1,4jt / Rp 320rb. Spasinya tak terpisah agar tidak pindah baris. */
 export function rpShort(n: number): string {
   const a = Math.abs(n);
   const sign = n < 0 ? "−" : "";
-  if (a >= 1e9) return `${sign}Rp${(a / 1e9).toFixed(1).replace(".", ",").replace(",0", "")}M`;
-  if (a >= 1e6) return `${sign}Rp${(a / 1e6).toFixed(1).replace(".", ",").replace(",0", "")}jt`;
-  if (a >= 1e3) return `${sign}Rp${Math.round(a / 1e3)}rb`;
-  return `${sign}Rp${a}`;
+  if (a >= 1e9) return `${sign}Rp\u00a0${(a / 1e9).toFixed(1).replace(".", ",").replace(",0", "")}M`;
+  if (a >= 1e6) return `${sign}Rp\u00a0${(a / 1e6).toFixed(1).replace(".", ",").replace(",0", "")}jt`;
+  if (a >= 1e3) return `${sign}Rp\u00a0${Math.round(a / 1e3)}rb`;
+  return `${sign}Rp\u00a0${a}`;
 }
 export function parseAmount(s: string): number {
   return Number(s.replace(/[^\d]/g, "")) || 0;

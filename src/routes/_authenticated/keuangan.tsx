@@ -668,7 +668,7 @@ function KeuanganPage() {
                       isIncome ? "text-sage" : isTransfer ? "text-ink" : "text-ink"
                     }`}
                   >
-                    <Money column sign={isIncome ? "+" : "−"} value={t.amount} />
+                    <Money sign={isIncome ? "+" : "−"} value={t.amount} />
                   </span>
                 </div>
               );
