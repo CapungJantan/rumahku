@@ -4,9 +4,11 @@ import { CloudSun, CloudFog, CloudLightning, MapPin, Search, LocateFixed, CloudR
 import { z } from "zod";
 import { Btn, Sheet, TextInput } from "./ui";
 
-const placeSchema = z.object({ name: z.string(), latitude: z.number(), longitude: z.number(), admin1: z.string().optional(), country: z.string().optional() });
+const placeSchema = z.object({ name: z.string(), latitude: z.number(), longitude: z.number(), admin1: z.string().optional(), admin2: z.string().optional(), country: z.string().optional() });
 type Place = z.infer<typeof placeSchema>;
-const weatherSchema = z.object({ current: z.object({ temperature_2m: z.number(), apparent_temperature: z.number(), relative_humidity_2m: z.number(), weather_code: z.number(), wind_speed_10m: z.number(), time: z.string() }), hourly: z.object({ time: z.array(z.string()), temperature_2m: z.array(z.number()), weather_code: z.array(z.number()), precipitation_probability: z.array(z.number().nullable()) }) });
+const weatherSchema = z.object({ timezone: z.string(), current: z.object({ temperature_2m: z.number(), apparent_temperature: z.number(), relative_humidity_2m: z.number(), weather_code: z.number(), wind_speed_10m: z.number(), time: z.string() }), hourly: z.object({ time: z.array(z.string()), temperature_2m: z.array(z.number()), weather_code: z.array(z.number()) }) });
+const areaSchema = z.object({ principalSubdivision: z.string().optional(), city: z.string().optional(), localityInfo: z.object({ administrative: z.array(z.object({ name: z.string(), adminLevel: z.number().optional() })).optional() }).optional() });
+const zones: Record<string, string> = { "Asia/Jakarta": "WIB", "Asia/Pontianak": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT" };
 function description(code: number) { return code === 0 ? "Cerah" : code <= 3 ? "Cerah berawan" : code <= 48 ? "Berkabut" : code >= 95 ? "Hujan petir" : code >= 71 && code <= 86 ? "Salju" : "Hujan"; }
 function WeatherIcon({ code, size = 24 }: { code: number; size?: number }) { const Icon = code === 0 ? Sun : code <= 3 ? CloudSun : code <= 48 ? CloudFog : code >= 95 ? CloudLightning : CloudRain; return <Icon size={size} strokeWidth={1.5} />; }
 
@@ -30,7 +32,7 @@ export function Weather() {
     queryKey: ["weather", place?.latitude, place?.longitude], enabled: !!place, staleTime: 300_000, refetchInterval: 300_000, retry: 1,
     queryFn: async ({ signal }) => {
       if (!place) throw new Error("Pilih daerah");
-      const params = new URLSearchParams({ latitude: String(place.latitude), longitude: String(place.longitude), current: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m", hourly: "temperature_2m,weather_code,precipitation_probability", forecast_days: "2", timezone: "auto" });
+      const params = new URLSearchParams({ latitude: String(place.latitude), longitude: String(place.longitude), current: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m", hourly: "temperature_2m,weather_code", forecast_days: "2", timezone: "auto" });
       const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal });
       if (!res.ok) throw new Error("Cuaca belum tersedia");
       return weatherSchema.parse(await res.json());
@@ -41,25 +43,41 @@ export function Weather() {
     if (!res.ok) throw new Error("Pencarian gagal");
     return z.object({ results: z.array(placeSchema).optional() }).parse(await res.json()).results ?? [];
   } });
+  // Nama kabupaten dan provinsi untuk lokasi GPS; hasil pencarian sudah membawanya.
+  const area = useQuery({
+    queryKey: ["weather-area", place?.latitude, place?.longitude], enabled: place?.name === "Lokasimu", staleTime: Infinity, retry: 1,
+    queryFn: async ({ signal }) => {
+      const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${place?.latitude}&longitude=${place?.longitude}&localityLanguage=id`, { signal });
+      if (!res.ok) throw new Error("Nama daerah belum tersedia");
+      return areaSchema.parse(await res.json());
+    },
+  });
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 15_000); return () => clearInterval(timer); }, []);
+  const timeZone = weather.data?.timezone;
+  const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(now);
+  const isGps = place?.name === "Lokasimu";
+  const regency = isGps ? area.data?.localityInfo?.administrative?.find((a) => a.adminLevel === 5)?.name ?? area.data?.city : place?.admin2 ?? place?.name;
+  const province = isGps ? area.data?.principalSubdivision : place?.admin1;
+  const region = [regency, province].filter(Boolean).join(" - ");
   const current = weather.data?.current;
   const nextHours = weather.data?.hourly.time.map((time, i) => ({ time, temp: weather.data?.hourly.temperature_2m[i], code: weather.data?.hourly.weather_code[i] })).filter((h) => current && h.time >= current.time).slice(0, 5) ?? [];
   const hourly = weather.data?.hourly;
   // 04.00 sampai 20.00 hari ini, lalu 00.00 besok (indeks 24).
   const slots = [4, 8, 12, 16, 20, 24].map((i) => ({ hour: `${String(i % 24).padStart(2, "0")}.00`, time: hourly?.time[i], temp: hourly?.temperature_2m[i], code: hourly?.weather_code[i] }));
-  const nowIndex = hourly && current ? hourly.time.findIndex((t) => t.slice(0, 13) === current.time.slice(0, 13)) : -1;
-  const rain = hourly?.precipitation_probability[nowIndex];
   return <>
     <div className="flex items-stretch gap-2.5">
-    <Btn variant="ghost" onClick={() => setOpen(true)} aria-label="Lihat cuaca dan pilih daerah" className="!h-auto !p-2.5 !rounded-[16px] !bg-surface !text-terra flex-col !items-start !justify-start !gap-1 text-left flex-1 min-w-0">
-      <span className="text-[10px] uppercase truncate max-w-full">{place?.name ?? "Cuaca lokal"}{current ? ` · ${current.time.slice(11, 16)}` : ""}</span>
+    <Btn variant="ghost" onClick={() => setOpen(true)} aria-label="Lihat cuaca dan pilih daerah" className="!h-auto !p-0 !pr-2 !rounded-none !bg-transparent !text-surface border-r border-surface/20 flex-col !items-start !justify-start !gap-1 text-left w-[112px] shrink-0 min-w-0">
+      <span className="text-[11px] font-normal">Pukul {parts} {zones[timeZone ?? ""] ?? ""}</span>
       <span className="text-[34px] leading-none font-semibold flex items-center gap-2">{current ? `${Math.round(current.temperature_2m)}°` : "—"}{current && <span role="img" aria-label={description(current.weather_code)}><WeatherIcon code={current.weather_code} size={28} /></span>}</span>
-      {current ? <span className="text-[11px] font-normal leading-relaxed">Terasa {Math.round(current.apparent_temperature)}°<br />Lembap {current.relative_humidity_2m}%<br />Hujan {rain ?? "—"}%</span>
-        : <span className="text-[11px] font-normal whitespace-normal">{weather.isError ? "Cuaca belum tersedia" : place ? "Memuat cuaca…" : locationMessage}</span>}
+      <span className="text-[11px] font-normal">{isGps ? "Lokasimu:" : "Lokasi:"}</span>
+      <span className="text-[11px] font-semibold whitespace-normal leading-snug break-words">{region || (weather.isError ? "Cuaca belum tersedia" : place ? "Memuat lokasi…" : locationMessage)}</span>
     </Btn>
-    <ul aria-label="Cuaca setiap 4 jam" className="w-[128px] shrink-0 flex flex-col justify-between text-[10px]">
-      {slots.map((h) => <li key={h.hour} className={`flex items-center justify-between whitespace-nowrap ${current && h.time && h.time < current.time ? "opacity-50" : ""}`}>
-        <span>{h.hour}</span><span aria-hidden="true">→</span><span>Temp</span><span>{h.temp == null ? "—" : `${Math.round(h.temp)}°`}</span>
-        {h.code == null ? <span className="w-3" /> : <span role="img" aria-label={description(h.code)}><WeatherIcon code={h.code} size={12} /></span>}
+    <ul aria-label="Cuaca setiap 4 jam" className="flex-1 min-w-0 grid grid-cols-3 gap-y-2 content-between text-center text-[10px]">
+      {slots.map((h, i) => <li key={i} className={`flex flex-col items-center gap-0.5 whitespace-nowrap ${current && h.time && h.time < current.time ? "opacity-50" : ""}`}>
+        <span>{h.hour} <span aria-hidden="true">→</span></span>
+        <span>Temp {h.temp == null ? "—" : `${Math.round(h.temp)}°`}</span>
+        {h.code == null ? <span className="h-3" /> : <span role="img" aria-label={description(h.code)}><WeatherIcon code={h.code} size={12} /></span>}
       </li>)}
     </ul>
     </div>
