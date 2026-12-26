@@ -78,7 +78,7 @@ function PengaturanPage() {
     void syncPinFromCloud(meId).then((hasCloudPin) => {
       if (active && hasCloudPin) setPinRegistered(true);
     });
-    ) => { active = false; };
+    return () => { active = false; };
   }, [meId]);
 
   // --- Aksi Keamanan PIN ---
