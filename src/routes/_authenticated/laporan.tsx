@@ -247,26 +247,18 @@ function CalendarCard({
     title: `${t.note || categories.find((c) => c.id === t.category_id)?.name || "Transaksi"} · ${walletName(t.wallet_id)}`,
     amount: Number(t.amount),
   });
-  const transfers = list.filter((t) => t.type === "transfer");
-  const groups = [
-    { title: "Pemasukan", sign: "+" as const, color: INCOME, items: list.filter((t) => t.type === "income").map(entry) },
-    {
-      title: "Pengeluaran",
-      sign: "−" as const,
-      color: EXPENSE,
-      // Biaya transfer ikut di sini agar totalnya sama dengan angka di kalender.
-      items: [
-        ...list.filter((t) => t.type === "expense").map(entry),
-        ...transfers.filter((t) => Number(t.fee) > 0).map((t) => ({ id: `fee-${t.id}`, title: `Biaya transfer · ${walletName(t.wallet_id)}`, amount: Number(t.fee) })),
-      ],
-    },
-    {
-      title: "Transfer",
-      sign: "" as const,
-      color: undefined,
-      items: transfers.map((t) => ({ id: t.id, title: `${walletName(t.wallet_id)} → ${walletName(t.to_wallet_id)}`, amount: Number(t.amount) })),
-    },
-  ];
+  // Rincian mengikuti pilihan kalender; biaya transfer termasuk pengeluaran agar totalnya sama.
+  const group = kind === "income"
+    ? { title: "Pemasukan", sign: "+" as const, color: INCOME, items: list.filter((t) => t.type === "income").map(entry) }
+    : {
+        title: "Pengeluaran",
+        sign: "−" as const,
+        color: EXPENSE,
+        items: [
+          ...list.filter((t) => t.type === "expense").map(entry),
+          ...list.filter((t) => t.type === "transfer" && Number(t.fee) > 0).map((t) => ({ id: `fee-${t.id}`, title: `Biaya transfer · ${walletName(t.wallet_id)}`, amount: Number(t.fee) })),
+        ],
+      };
 
   return (
     <Card className="px-1.5 py-3 bg-surface border border-line">
@@ -307,22 +299,21 @@ function CalendarCard({
       </div>
       <div className="mx-2 mt-2.5 pt-2.5 border-t border-line text-[13px] space-y-1.5">
         <p className="font-semibold">{dayLong(parseDate(day))}</p>
-        {list.length === 0 && <p className="text-muted text-[12px]">Tidak ada transaksi.</p>}
-        {groups.map((group) =>
-          group.items.length ? (
-            <section key={group.title} className="space-y-1.5 pt-1">
-              <div className="flex justify-between gap-3 text-[12px] font-semibold" style={{ color: group.color }}>
-                <h3 className="uppercase">{group.title}</h3>
-                <span><Money value={group.items.reduce((sum, item) => sum + item.amount, 0)} /></span>
+        {group.items.length === 0 ? (
+          <p className="text-muted text-[12px]">Tidak ada {group.title.toLowerCase()}.</p>
+        ) : (
+          <section className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between gap-3 text-[16px] font-bold" style={{ color: group.color }}>
+              <h3 className="uppercase">{group.title}</h3>
+              <span><Money value={group.items.reduce((sum, item) => sum + item.amount, 0)} /></span>
+            </div>
+            {group.items.map((item) => (
+              <div key={item.id} className="flex justify-between gap-3 text-[12px] font-light text-ink/80">
+                <span className="min-w-0 truncate">{item.title}</span>
+                <span className="shrink-0"><Money column sign={group.sign} value={item.amount} /></span>
               </div>
-              {group.items.map((item) => (
-                <div key={item.id} className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate">{item.title}</span>
-                  <b className="shrink-0"><Money column sign={group.sign} value={item.amount} /></b>
-                </div>
-              ))}
-            </section>
-          ) : null,
+            ))}
+          </section>
         )}
       </div>
     </Card>
