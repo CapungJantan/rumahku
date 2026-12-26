@@ -264,6 +264,8 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
               axisLine={false}
               fontSize={11}
               width={42}
+              // Jarak bawah agar titik bernilai 0 tidak menempel di garis dasar.
+              padding={{ bottom: 8 }}
             />
             <Tooltip
               labelFormatter={(day) => `${day} ${monthName(report.month).split(" ")[0]}`}
@@ -273,8 +275,8 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
               dataKey="value"
               name={name}
               stroke={color}
-              strokeWidth={2}
-              dot={{ r: 2.5, fill: color }}
+              strokeWidth={2.5}
+              dot={{ r: 3 }}
               activeDot={{ r: 5 }}
               isAnimationActive={false}
             />
