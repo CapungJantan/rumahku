@@ -21,7 +21,7 @@ import {
   Select,
 } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/keuangan/goals")({
+export const Route = createFileRoute("/_authenticated/goals")({
   head: () => ({
     meta: [
       { title: "Goals & Arisan · Rumahku" },
