@@ -199,54 +199,63 @@ function LaporanPage() {
   );
 }
 
-const WEEK_STARTS = [1, 8, 15, 22]; // Minggu 4 mencakup tanggal 22 sampai akhir bulan.
+// Tanggal setiap hari Minggu pada bulan itu (bisa 4 atau 5).
+function sundaysOf(year: number, month: number) {
+  const first = 1 + ((7 - new Date(year, month - 1, 1).getDay()) % 7);
+  const count = new Date(year, month, 0).getDate();
+  return Array.from({ length: Math.floor((count - first) / 7) + 1 }, (_, i) => first + i * 7);
+}
 
-function WeekTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: number } }) {
+function WeekTick({ x, y, index = 0 }: { x?: number; y?: number; index?: number }) {
   return (
-    <text x={(x ?? 0) + 4} y={(y ?? 0) + 10} fontSize={11} fill="#8A7A6D">
-      Minggu {WEEK_STARTS.indexOf(payload?.value ?? 1) + 1}
+    <text x={(x ?? 0) + 3} y={(y ?? 0) + 10} fontSize={10} fill="#8A7A6D">
+      Minggu {index + 1}
     </text>
   );
 }
 
 function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) {
-  const [kind, setKind] = useState<"expense" | "income">("expense");
   const [y = 0, m = 1] = report.month.split("-").map(Number);
   const count = new Date(y, m, 0).getDate();
+  const sundays = sundaysOf(y, m);
   const today = toISODate(new Date());
-  const name = kind === "income" ? "Pemasukan" : "Pengeluaran";
-  const color = kind === "income" ? INCOME : EXPENSE;
   const points = Array.from({ length: count }, (_, i) => {
     const date = `${report.month}-${String(i + 1).padStart(2, "0")}`;
-    const value = report.days.get(date)?.[kind] ?? 0;
-    // Hari yang belum tiba dikosongkan agar tidak terbaca sebagai nol.
-    return { day: i + 1, value: date > today && value === 0 ? null : value };
+    const totals = report.days.get(date);
+    // Hari yang belum tiba dan belum ada transaksinya dikosongkan agar tidak terbaca sebagai nol.
+    const empty = !totals && date > today;
+    return {
+      day: i + 1,
+      income: empty ? null : (totals?.income ?? 0),
+      expense: empty ? null : (totals?.expense ?? 0),
+    };
   });
 
   return (
     <Card className="p-3.5 bg-surface border border-line">
-      <h2 className="text-[15px] font-semibold">Tren harian</h2>
-      <div className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
-        <Chip active={kind === "expense"} onClick={() => setKind("expense")}>
-          Pengeluaran
-        </Chip>
-        <Chip active={kind === "income"} onClick={() => setKind("income")}>
-          Pemasukan
-        </Chip>
+      <div className="flex items-center justify-between">
+        <h2 className="text-[15px] font-semibold">Tren harian</h2>
+        <p className="text-[12px]">
+          <span style={{ color: INCOME }}>●</span> Masuk{" "}
+          <span className="ml-2" style={{ color: EXPENSE }}>
+            ●
+          </span>{" "}
+          Keluar
+        </p>
       </div>
       <div
         className="h-[190px] mt-3"
         role="img"
-        aria-label={`Grafik ${name.toLowerCase()} harian ${monthName(report.month)}`}
+        aria-label={`Grafik pemasukan dan pengeluaran harian ${monthName(report.month)}`}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <LineChart data={points} margin={{ top: 8, right: 40, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="#EADFD2" />
             <XAxis
               dataKey="day"
               type="number"
               domain={[1, count]}
-              ticks={WEEK_STARTS}
+              ticks={sundays}
               interval={0}
               tickLine={false}
               axisLine={false}
@@ -258,18 +267,27 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
               axisLine={false}
               fontSize={11}
               width={42}
+              // Jarak bawah agar titik bernilai 0 tidak menempel di garis dasar.
+              padding={{ bottom: 8 }}
             />
             <Tooltip
               labelFormatter={(day) => `${day} ${monthName(report.month).split(" ")[0]}`}
               formatter={(value) => rp(Number(value))}
             />
             <Line
-              dataKey="value"
-              name={name}
-              stroke={color}
-              strokeWidth={2}
-              dot={{ r: 2.5, fill: color }}
-              activeDot={{ r: 5 }}
+              dataKey="income"
+              name="Masuk"
+              stroke={INCOME}
+              strokeWidth={2.5}
+              dot={{ r: 3 }}
+              isAnimationActive={false}
+            />
+            <Line
+              dataKey="expense"
+              name="Keluar"
+              stroke={EXPENSE}
+              strokeWidth={2.5}
+              dot={{ r: 3 }}
               isAnimationActive={false}
             />
           </LineChart>
