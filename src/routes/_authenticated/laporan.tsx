@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Download, Share2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { dayLong, parseDate, rp, rpShort, toISODate } from "@/lib/format";
@@ -9,7 +9,7 @@ import { reportQuery } from "@/lib/report.functions";
 import { budgetNote, buildReport, monthName, shiftMonth, type CategoryRecap } from "@/lib/report";
 import { makeReportFile } from "@/lib/report-export";
 import { deliverTransactionFile } from "@/lib/transaction-export";
-import { Btn, Card, CustomSelect, Screen } from "@/components/app/ui";
+import { Btn, Card, Chip, Screen } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/laporan")({
   head: () => ({
@@ -23,11 +23,13 @@ export const Route = createFileRoute("/_authenticated/laporan")({
 
 const INCOME = "#4E6F52";
 const EXPENSE = "#C65A33";
+const monthArrow = "w-11 h-11 rounded-full grid place-items-center text-ink disabled:opacity-30";
 const compact = (n: number) => rpShort(n).replace("Rp", "");
 
 function LaporanPage() {
   const current = toISODate(new Date()).slice(0, 7);
   const [month, setMonth] = useState(current);
+  const [kind, setKind] = useState<"expense" | "income">("expense");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [working, setWorking] = useState<"pdf" | "xlsx" | null>(null);
   const [ready, setReady] = useState<{ blob: Blob; name: string } | null>(null);
@@ -40,14 +42,11 @@ function LaporanPage() {
   // Berkas lama tidak berlaku lagi bila bulan atau datanya berubah.
   useEffect(() => setReady(null), [report]);
 
-  const months = useMemo(
-    () =>
-      Array.from({ length: 24 }, (_, i) => {
-        const value = shiftMonth(current, -i);
-        return { value, label: monthName(value) + (i === 0 ? " (berjalan)" : "") };
-      }),
-    [current],
-  );
+  const oldest = shiftMonth(current, -23);
+  const changeMonth = (delta: number) => {
+    setMonth((value) => shiftMonth(value, delta));
+    setSelectedDay(null);
+  };
 
   async function prepare(format: "pdf" | "xlsx") {
     if (!data || !report) return;
@@ -73,15 +72,15 @@ function LaporanPage() {
           <h1 className="text-[18px] font-semibold text-ink">Laporan</h1>
         </div>
 
-        <CustomSelect
-          value={month}
-          onChange={(value) => {
-            setMonth(value);
-            setSelectedDay(null);
-          }}
-          options={months}
-          buttonClassName="bg-surface border border-line"
-        />
+        <div className="flex items-center justify-between rounded-full border border-line bg-surface px-1">
+          <button type="button" aria-label="Bulan sebelumnya" disabled={month <= oldest} onClick={() => changeMonth(-1)} className={monthArrow}>
+            <ChevronLeft size={20} />
+          </button>
+          <span aria-live="polite" className="text-[15px] font-semibold text-ink">{monthName(month)}</span>
+          <button type="button" aria-label="Bulan berikutnya" disabled={month >= current} onClick={() => changeMonth(1)} className={monthArrow}>
+            <ChevronRight size={20} />
+          </button>
+        </div>
 
         <div className="grid grid-cols-2 gap-2.5">
           <Btn variant="secondary" className="whitespace-nowrap !px-2 !text-[13px]" disabled={!report || working !== null} onClick={() => prepare("xlsx")}>
@@ -137,19 +136,26 @@ function LaporanPage() {
 
             <Card className="p-3.5 bg-surface border border-line space-y-2.5">
               <h2 className="text-[15px] font-semibold">Rekap per kategori</h2>
-              <p className="text-[12px] font-semibold uppercase" style={{ color: INCOME }}>Pemasukan</p>
-              {report.incomeCategories.length ? (
-                report.incomeCategories.map((c) => <CategoryRow key={c.name} item={c} color={INCOME} />)
+              <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
+                <Chip active={kind === "expense"} onClick={() => setKind("expense")}>Pengeluaran</Chip>
+                <Chip active={kind === "income"} onClick={() => setKind("income")}>Pemasukan</Chip>
+              </div>
+              {kind === "income" ? (
+                report.incomeCategories.length ? (
+                  report.incomeCategories.map((c) => <CategoryRow key={c.name} item={c} color={INCOME} />)
+                ) : (
+                  <p className="text-[12px] text-muted">Belum ada pemasukan.</p>
+                )
               ) : (
-                <p className="text-[12px] text-muted">Belum ada pemasukan.</p>
+                <>
+                  {report.expenseCategories.length ? (
+                    report.expenseCategories.map((c) => <CategoryRow key={c.name} item={c} color={EXPENSE} compare />)
+                  ) : (
+                    <p className="text-[12px] text-muted">Belum ada pengeluaran.</p>
+                  )}
+                  <p className="text-[11px] text-muted">Anggaran yang dipakai adalah anggaran saat ini.</p>
+                </>
               )}
-              <p className="text-[12px] font-semibold uppercase pt-1" style={{ color: EXPENSE }}>Pengeluaran vs anggaran</p>
-              {report.expenseCategories.length ? (
-                report.expenseCategories.map((c) => <CategoryRow key={c.name} item={c} color={EXPENSE} compare />)
-              ) : (
-                <p className="text-[12px] text-muted">Belum ada pengeluaran.</p>
-              )}
-              <p className="text-[11px] text-muted">Anggaran yang dipakai adalah anggaran saat ini.</p>
             </Card>
 
             <Card className="p-3.5 bg-surface border border-line space-y-2.5">
