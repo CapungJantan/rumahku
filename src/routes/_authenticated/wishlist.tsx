@@ -8,6 +8,7 @@ import { homeQuery } from "@/lib/home.functions";
 import { WISHLIST_KEY, isBought, wishlistQuery, wishlistTotals, type WishlistItem } from "@/lib/wishlist";
 import { fmtAmountInput, parseAmount, rp, shortDate, toISODate } from "@/lib/format";
 import { Btn, Card, CustomSelect, Field, Screen, Sheet, TextInput } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/wishlist")({
   head: () => ({
@@ -227,7 +228,7 @@ function WishlistPage() {
               </Card>
               <Card className="p-3.5 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Sudah dibeli ({totals.boughtCount})</span>
-                <span className="text-[17px] font-semibold text-sage mt-1 block">{rp(totals.boughtTotal)}</span>
+                <span className="text-[15px] font-semibold text-sage mt-1 block"><Money value={totals.boughtTotal} /></span>
               </Card>
             </div>
 
@@ -288,7 +289,7 @@ function WishlistPage() {
                                     Oleh <b>{requester?.name || "Anggota"}</b> · {r.category}
                                   </span>
                                 </div>
-                                <span className="font-bold text-[13px] text-terra shrink-0">{rp(r.amount)}</span>
+                                <span className="font-bold text-[13px] text-terra shrink-0"><Money value={r.amount} /></span>
                               </div>
                 
                               {r.reason && (
@@ -406,7 +407,7 @@ function WishlistPage() {
                       </div>
 
                       {bought && item.price > 0 && (
-                        <p className="text-[13px] font-bold text-sage mt-1">{rp(item.price)}</p>
+                        <p className="text-[13px] font-bold text-sage mt-1"><Money value={item.price} /></p>
                       )}
                     </div>
 

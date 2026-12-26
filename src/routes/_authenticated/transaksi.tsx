@@ -12,6 +12,7 @@ import { PERIODS, type Period } from "@/lib/transaction-period";
 import type { Tx } from "@/lib/data";
 import { rp, parseAmount, fmtAmountInput } from "@/lib/format";
 import { Btn, Card, Field, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 function groupTransactionsByDate<T extends { date: string }>(rows: T[]): [string, T[]][] {
   const groups = new Map<string, T[]>();
@@ -257,8 +258,8 @@ function TransaksiPage() {
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className={`text-[13px] font-semibold ${isIncome ? "text-sage" : "text-ink"}`}>{isIncome ? `+${rp(t.amount)}` : `−${rp(t.amount)}`}</div>
-                        {isTransfer && t.fee ? <div className="text-[10px] text-muted">Biaya: {rp(t.fee)}</div> : null}
+                        <div className={`text-[13px] font-semibold ${isIncome ? "text-sage" : "text-ink"}`}><Money column sign={isIncome ? "+" : "−"} value={t.amount} /></div>
+                        {isTransfer && t.fee ? <div className="text-[10px] text-muted">Biaya: <Money value={t.fee} /></div> : null}
                       </div>
                     </TransactionSpotlight>
                   );

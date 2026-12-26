@@ -20,6 +20,7 @@ import {
   TextInput,
   Select,
 } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/goals")({
   head: () => ({
@@ -238,10 +239,10 @@ function GoalsPage() {
                 Total Tabungan Impian
               </span>
               <div className="text-[22px] font-extrabold text-ink font-display mt-0.5">
-                {rp(totalSaved)}
+                <Money value={totalSaved} />
               </div>
               <span className="text-[12px] text-muted">
-                dari target total {rp(totalTarget)}
+                dari target total <Money value={totalTarget} />
               </span>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-terra/10 flex items-center justify-center text-terra font-extrabold text-[15px]">
@@ -303,15 +304,15 @@ function GoalsPage() {
                     <div className="space-y-1">
                       <ProgressBar pct={pct} tone="terra" />
                       <div className="flex justify-between text-[11px] font-medium text-muted pt-0.5">
-                        <span className="text-ink font-semibold">{rp(savedVal)}</span>
-                        <span>Target {rp(targetVal)}</span>
+                        <span className="text-ink font-semibold"><Money value={savedVal} /></span>
+                        <span>Target <Money value={targetVal} /></span>
                       </div>
                     </div>
 
                     {g.monthly > 0 && (
                       <div className="text-[11px] text-muted bg-sand/30 px-2.5 py-1.5 rounded-xl flex items-center justify-between">
                         <span>Rekomendasi Setoran:</span>
-                        <span className="font-semibold text-ink">{rp(g.monthly)} / bln</span>
+                        <span className="font-semibold text-ink"><Money value={g.monthly} /> / bln</span>
                       </div>
                     )}
 
@@ -381,7 +382,7 @@ function GoalsPage() {
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="text-[14px] font-bold text-terra block">{rp(a.amount)}</span>
+                        <span className="text-[14px] font-bold text-terra block"><Money value={a.amount} /></span>
                         <span className="text-[10px] text-muted">per putaran</span>
                       </div>
                     </div>

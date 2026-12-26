@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { financeQuery } from "@/lib/finance.functions";
 import { fmtAmountInput, parseAmount, rp, shortDate, toISODate } from "@/lib/format";
 import { Btn, Card, Field, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/cicilan")({
   head: () => ({ meta: [{ title: "Cicilan · Rumahku" }] }),
@@ -105,7 +106,7 @@ function CicilanPage() {
             <button type="button" aria-expanded={selected === i.id} onClick={() => setSelected(selected === i.id ? null : i.id)} className="w-full text-left bg-surface border border-line rounded-[20px] p-3.5">
               <div className="flex justify-between gap-3">
                 <span className="font-semibold text-ink text-[14px] truncate">{i.name}</span>
-                <span className="font-semibold text-terra text-[14px]">{rp(i.amount)}</span>
+                <span className="font-semibold text-terra text-[14px]"><Money value={i.amount} /></span>
               </div>
               <p className="text-[12px] text-muted mt-1">
                 {done ? "Lunas" : `Jatuh tempo ${shortDate(new Date(`${nextDue(i)}T00:00:00`))}`}, {wallet?.name ?? "dompet belum dipilih"}

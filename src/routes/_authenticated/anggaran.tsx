@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { financeQuery } from "@/lib/finance.functions";
 import { rp, parseAmount, fmtAmountInput } from "@/lib/format";
 import { Btn, Card, Field, ProgressBar, Screen, TextInput } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/anggaran")({
   head: () => ({
@@ -73,11 +74,11 @@ function AnggaranPage() {
             <div className="grid grid-cols-2 gap-2.5">
               <Card className="p-3.5 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Dialokasikan</span>
-                <span className="text-[17px] font-semibold text-ink mt-1 block">{rp(totalBudgeted)}</span>
+                <span className="text-[15px] font-semibold text-ink mt-1 block"><Money value={totalBudgeted} /></span>
               </Card>
               <Card className="p-3.5 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Terpakai</span>
-                <span className="text-[17px] font-semibold text-terra mt-1 block">{rp(totalSpent)}</span>
+                <span className="text-[15px] font-semibold text-terra mt-1 block"><Money value={totalSpent} /></span>
               </Card>
             </div>
 
@@ -108,10 +109,10 @@ function AnggaranPage() {
                       <span className="text-[14px] font-semibold text-ink truncate">{cat.name}</span>
                       <div className="text-right shrink-0">
                         <span className={`text-[13px] font-semibold ${cat.status.over ? "text-terra" : "text-ink"}`}>
-                          {rp(cat.spent)}
+                          <Money value={cat.spent} />
                         </span>
                         <span className="text-[11px] text-muted block">
-                          dari {cat.budget > 0 ? rp(cat.budget) : "Rp0"}
+                          dari <Money value={cat.budget > 0 ? cat.budget : 0} />
                         </span>
                       </div>
                     </div>
@@ -121,7 +122,7 @@ function AnggaranPage() {
                         <ProgressBar pct={cat.status.pct} tone={cat.status.over ? "terra" : "sage"} />
                         <div className="flex justify-between text-[10px] text-muted">
                           <span>{Math.round(cat.status.pct)}% terpakai</span>
-                          <span>{cat.status.over ? `Lewat ${rp(cat.spent - cat.budget)}` : `Sisa ${rp(cat.status.remaining)}`}</span>
+                          <span>{cat.status.over ? "Lewat " : "Sisa "}<Money value={cat.status.over ? cat.spent - cat.budget : cat.status.remaining} /></span>
                         </div>
                       </div>
                     ) : (

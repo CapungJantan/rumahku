@@ -8,6 +8,7 @@
   --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Jost", ui-sans-serif, system-ui, sans-serif;
   --font-brand: "Jost", ui-sans-serif, system-ui, sans-serif;
+  --font-num: "Sora", "Jost", ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -170,4 +171,10 @@ html[data-inactivity-active="locked"] body { background-color: var(--lock); }
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Angka rupiah: Sora dengan lebar digit sama agar daftar sejajar. */
+@utility font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
 }

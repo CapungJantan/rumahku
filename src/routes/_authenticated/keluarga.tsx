@@ -21,6 +21,7 @@ import {
   TextInput,
   Select,
 } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/keluarga")({
   validateSearch: (search): { tab?: "requests" } => (search["tab"] === "requests" ? { tab: "requests" } : {}),
@@ -566,7 +567,7 @@ function KeluargaPage() {
                           Dari: {requester?.name || "Anggota"} · {r.category}
                         </span>
                       </div>
-                      <span className="font-bold text-[14px] text-terra">{rp(r.amount)}</span>
+                      <span className="font-bold text-[14px] text-terra"><Money value={r.amount} /></span>
                     </div>
               
                     {r.reason && (

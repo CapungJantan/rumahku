@@ -10,6 +10,7 @@ import { budgetNote, buildReport, heatLevel, monthName, shiftMonth, type Categor
 import { makeReportFile } from "@/lib/report-export";
 import { deliverTransactionFile } from "@/lib/transaction-export";
 import { Btn, Card, Chip, Screen } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/laporan")({
   head: () => ({
@@ -136,8 +137,8 @@ function LaporanPage() {
                 </ResponsiveContainer>
               </div>
               <div className="flex flex-wrap justify-between gap-x-3 text-[13px] mt-1">
-                <span>Masuk <b style={{ color: INCOME }}>{rp(report.totalIncome)}</b></span>
-                <span>Keluar <b style={{ color: EXPENSE }}>{rp(report.totalExpense)}</b></span>
+                <span>Masuk <b style={{ color: INCOME }}><Money value={report.totalIncome} /></b></span>
+                <span>Keluar <b style={{ color: EXPENSE }}><Money value={report.totalExpense} /></b></span>
               </div>
             </Card>
 
@@ -181,7 +182,7 @@ function LaporanPage() {
                     ] as const).map(([label, value, color]) => (
                       <div key={label}>
                         <dt className="text-muted">{label}</dt>
-                        <dd className="font-semibold" style={{ color }}>{rp(value)}</dd>
+                        <dd className="font-semibold" style={{ color }}><Money value={value} /></dd>
                       </div>
                     ))}
                   </dl>
@@ -204,7 +205,7 @@ function CategoryRow({ item, color, compare }: { item: CategoryRecap; color: str
     <div>
       <div className="flex justify-between gap-2 text-[13px]">
         <span className="truncate">{item.name} · {item.pct}%</span>
-        <b className="shrink-0">{rp(item.amount)}</b>
+        <b className="shrink-0"><Money value={item.amount} /></b>
       </div>
       <div className="h-[7px] rounded-full bg-sand mt-1">
         <div className="h-full rounded-full" style={{ width: `${width}%`, background: over ? "#B3261E" : color }} />
@@ -248,9 +249,10 @@ function CalendarCard({
   });
   const transfers = list.filter((t) => t.type === "transfer");
   const groups = [
-    { title: "Pemasukan", color: INCOME, items: list.filter((t) => t.type === "income").map(entry) },
+    { title: "Pemasukan", sign: "+" as const, color: INCOME, items: list.filter((t) => t.type === "income").map(entry) },
     {
       title: "Pengeluaran",
+      sign: "−" as const,
       color: EXPENSE,
       // Biaya transfer ikut di sini agar totalnya sama dengan angka di kalender.
       items: [
@@ -260,6 +262,7 @@ function CalendarCard({
     },
     {
       title: "Transfer",
+      sign: "" as const,
       color: undefined,
       items: transfers.map((t) => ({ id: t.id, title: `${walletName(t.wallet_id)} → ${walletName(t.to_wallet_id)}`, amount: Number(t.amount) })),
     },
@@ -292,7 +295,7 @@ function CalendarCard({
               style={{ background: heatColor(kind, level) }}
             >
               <span className="text-[13px] font-medium">{i + 1}</span>
-              {value > 0 && <span className="text-[9.5px] leading-tight font-semibold whitespace-nowrap">{compact(value)}</span>}
+              {value > 0 && <span className="font-num text-[9px] leading-tight font-semibold whitespace-nowrap">{compact(value)}</span>}
             </button>
           );
         })}
@@ -310,12 +313,12 @@ function CalendarCard({
             <section key={group.title} className="space-y-1.5 pt-1">
               <div className="flex justify-between gap-3 text-[12px] font-semibold" style={{ color: group.color }}>
                 <h3 className="uppercase">{group.title}</h3>
-                <span>{rp(group.items.reduce((sum, item) => sum + item.amount, 0))}</span>
+                <span><Money value={group.items.reduce((sum, item) => sum + item.amount, 0)} /></span>
               </div>
               {group.items.map((item) => (
                 <div key={item.id} className="flex justify-between gap-3">
                   <span className="min-w-0 truncate">{item.title}</span>
-                  <b className="shrink-0">{rp(item.amount)}</b>
+                  <b className="shrink-0"><Money column sign={group.sign} value={item.amount} /></b>
                 </div>
               ))}
             </section>

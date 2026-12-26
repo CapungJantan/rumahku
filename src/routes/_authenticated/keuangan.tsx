@@ -28,6 +28,7 @@ import {
   TextInput,
   Select,
 } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 const WALLET_PALETTE = [
   { id: "ink", bg: "bg-[#222222]", hex: "#222222", label: "Hitam Arang" },
@@ -393,10 +394,10 @@ function KeuanganPage() {
           <div>
             <Eyebrow>KEKAYAAN KELUARGA</Eyebrow>
             <div className="text-[32px] font-display font-semibold text-ink tracking-tight mt-0.5">
-              {rp(totalKas)}
+              <Money value={totalKas} />
             </div>
             <div className="flex items-center gap-1.5 text-[12px] text-sage font-medium mt-1">
-              <span>▲ {rp(incomeMonth - expenseMonth)}</span>
+              <span>▲ <Money value={incomeMonth - expenseMonth} /></span>
               <span className="text-muted">bulan ini</span>
             </div>
           </div>
@@ -404,28 +405,28 @@ function KeuanganPage() {
           <div className="grid grid-cols-3 gap-2 pt-3 border-t border-line/70">
             <div>
               <div className="text-[10px] text-muted font-medium tracking-wide">UANG BEBAS</div>
-              <div className="text-[13px] font-semibold text-ink mt-0.5">{rpShort(totalKas)}</div>
+              <div className="text-[13px] font-semibold text-ink mt-0.5"><Money short value={totalKas} /></div>
             </div>
             <div>
               <div className="text-[10px] text-muted font-medium tracking-wide">HUTANG</div>
               <div className="text-[13px] font-semibold text-terra mt-0.5">
-                {sisaUtang > 0 ? `−${rpShort(sisaUtang)}` : "Rp0"}
+                {sisaUtang > 0 ? <Money short sign="−" value={sisaUtang} /> : <Money value={0} />}
               </div>
             </div>
             <div>
               <div className="text-[10px] text-muted font-medium tracking-wide">BERSIH</div>
-              <div className="text-[13px] font-semibold text-ink mt-0.5">{rpShort(kekayaanBersih)}</div>
+              <div className="text-[13px] font-semibold text-ink mt-0.5"><Money short value={kekayaanBersih} /></div>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 pt-3 border-t border-line/70">
             <div className="bg-sand/30 rounded-2xl p-2.5">
               <span className="text-[11px] text-muted block">Pemasukan bulan ini</span>
-              <span className="text-[14px] font-semibold text-sage">+{rpShort(incomeMonth)}</span>
+              <span className="text-[14px] font-semibold text-sage"><Money short sign="+" value={incomeMonth} /></span>
             </div>
             <div className="bg-sand/30 rounded-2xl p-2.5">
               <span className="text-[11px] text-muted block">Pengeluaran bulan ini</span>
-              <span className="text-[14px] font-semibold text-ink">−{rpShort(expenseMonth)}</span>
+              <span className="text-[14px] font-semibold text-ink"><Money short sign="−" value={expenseMonth} /></span>
             </div>
           </div>
         </Card>
@@ -567,7 +568,7 @@ function KeuanganPage() {
                       <span>⚠️</span> {cat.name}
                     </span>
                     <span className="text-[11px] text-terra block">
-                      Lewat {rp(cat.spent - cat.budget)} dari limit {rp(cat.budget)}
+                      Lewat <Money value={cat.spent - cat.budget} /> dari limit <Money value={cat.budget} />
                     </span>
                   </div>
                   <button
@@ -599,7 +600,7 @@ function KeuanganPage() {
           <div className="grid grid-cols-2 gap-2">
             <Card className="p-3 bg-surface border border-line">
               <span className="text-[11px] text-muted block">Total Utang & Cicilan</span>
-              <span className="text-[14px] font-semibold text-terra mt-0.5 block">{rp(sisaUtang)}</span>
+              <span className="text-[14px] font-semibold text-terra mt-0.5 block"><Money value={sisaUtang} /></span>
               <span className="text-[10px] text-muted mt-1 block">
                 {activeCicilan.length} cicilan aktif
               </span>
@@ -608,7 +609,7 @@ function KeuanganPage() {
             <Card className="p-3 bg-surface border border-line">
               <span className="text-[11px] text-muted block">Jatuh Tempo Terdekat</span>
               <span className="text-[14px] font-semibold text-ink mt-0.5 block">
-                {upcomingBills[0] ? rp(Number(upcomingBills[0].amount)) : "Tidak ada"}
+                {upcomingBills[0] ? <Money value={Number(upcomingBills[0].amount)} /> : "Tidak ada"}
               </span>
               <span className="text-[10px] text-muted mt-1 block">
                 {upcomingBills[0]?.due_date ? shortDate(parseDate(upcomingBills[0].due_date)) : "Semua tagihan aman"}
@@ -667,7 +668,7 @@ function KeuanganPage() {
                       isIncome ? "text-sage" : isTransfer ? "text-ink" : "text-ink"
                     }`}
                   >
-                    {isIncome ? `+${rp(t.amount)}` : `−${rp(t.amount)}`}
+                    <Money column sign={isIncome ? "+" : "−"} value={t.amount} />
                   </span>
                 </div>
               );
@@ -701,7 +702,7 @@ function KeuanganPage() {
                         <span className="text-muted">
                           Bersih:{" "}
                           <strong className={(m.inc - m.exp) >= 0 ? "text-sage" : "text-terra"}>
-                            {(m.inc - m.exp) >= 0 ? `+${rpShort((m.inc - m.exp))}` : `−${rpShort(Math.abs((m.inc - m.exp)))}`}
+                            <Money short sign={m.inc - m.exp >= 0 ? "+" : "−"} value={Math.abs(m.inc - m.exp)} />
                           </strong>
                         </span>
                       </div>

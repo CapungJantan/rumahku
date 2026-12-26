@@ -9,6 +9,7 @@ import { debtsQuery, debtRemaining, debtTotals, type Debt } from "@/lib/debts";
 import { fmtAmountInput, parseAmount, rp, shortDate, toISODate } from "@/lib/format";
 import { walletHint } from "@/lib/wallet";
 import { Btn, Card, Field, ProgressBar, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/utang")({
   head: () => ({
@@ -70,14 +71,14 @@ function UtangPage() {
           <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isP ? "bg-sage/15 text-sage" : "bg-terra/10 text-terra"}`}>{isP ? "Piutang" : "Hutang"}</span>
         </div>
         <div className="flex items-baseline justify-between">
-          <span className="text-[16px] font-semibold text-ink">Sisa {rp(debtRemaining(d))}</span>
-          <span className="text-[11px] text-muted">dari {rp(total)}</span>
+          <span className="text-[16px] font-semibold text-ink">Sisa <Money value={debtRemaining(d)} /></span>
+          <span className="text-[11px] text-muted">dari <Money value={total} /></span>
         </div>
         <ProgressBar pct={pct} tone={isP ? "sage" : "terra"} />
         <div className="text-[12px] text-muted space-y-0.5">
           {d.borrowed_on && <div>Dicatat {shortDate(new Date(d.borrowed_on))}</div>}
-          <div>{isP ? "Diterima" : "Terbayar"}: {rp(paid)} ({pct}%)</div>
-          {d.installment_count > 0 && <div>Cicilan {d.installment_paid}/{d.installment_count} · {rp(Number(d.installment))}/bln</div>}
+          <div>{isP ? "Diterima" : "Terbayar"}: <Money value={paid} /> ({pct}%)</div>
+          {d.installment_count > 0 && <div>Cicilan {d.installment_paid}/{d.installment_count} · <Money value={Number(d.installment)} />/bln</div>}
           {d.due_date && <div className="flex items-center gap-1"><CalendarClock size={13} /> {isP ? "Tagih" : "Bayar"} {shortDate(new Date(d.due_date))} · ingat H-{d.remind_days}</div>}
           {d.note && <div>Ket: {d.note}</div>}
         </div>
@@ -132,8 +133,8 @@ function UtangPage() {
                   Aktif ✕
                 </span>
               </div>
-              <span className="text-[17px] font-semibold text-terra mt-1 block">
-                {rp(totals.hutang)}
+              <span className="text-[15px] font-semibold text-terra mt-1 block">
+                <Money value={totals.hutang} />
               </span>
             </Card>
           </button>
@@ -162,8 +163,8 @@ function UtangPage() {
                   Aktif ✕
                 </span>
               </div>
-              <span className="text-[17px] font-semibold text-sage mt-1 block">
-                {rp(totals.piutang)}
+              <span className="text-[15px] font-semibold text-sage mt-1 block">
+                <Money value={totals.piutang} />
               </span>
             </Card>
           </button>
@@ -183,8 +184,8 @@ function UtangPage() {
                   <div key={name} className="flex justify-between px-3.5 py-2.5 text-[13px]">
                     <span className="text-ink">{name}</span>
                     <span className="text-right">
-                      {v.hutang > 0 && <span className="text-terra block">−{rp(v.hutang)}</span>}
-                      {v.piutang > 0 && <span className="text-sage block">+{rp(v.piutang)}</span>}
+                      {v.hutang > 0 && <span className="text-terra block"><Money column sign="−" value={v.hutang} /></span>}
+                      {v.piutang > 0 && <span className="text-sage block"><Money column sign="+" value={v.piutang} /></span>}
                       {v.hutang === 0 && v.piutang === 0 && <span className="text-muted">Lunas</span>}
                     </span>
                   </div>
@@ -422,7 +423,7 @@ function PaySheet({ debt, fin, onClose, onDone }: { debt: Debt; fin: Fin; onClos
   return (
     <Sheet open onClose={onClose} title={`${isP ? "Terima dari" : "Bayar ke"} ${debt.party}`}>
       <form onSubmit={submit} className="space-y-3.5">
-        <p className="text-[12px] text-muted">Sisa {rp(debtRemaining(debt))}</p>
+        <p className="text-[12px] text-muted">Sisa <Money value={debtRemaining(debt)} /></p>
         <Field label="Nominal (Rp)"><TextInput inputMode="numeric" value={amount} onChange={(e) => setAmount(fmtAmountInput(e.target.value))} /></Field>
         <Field label={isP ? "Masuk ke dompet" : "Bayar dari dompet"}>
           <Select value={wallet} onChange={(e) => setWallet(e.target.value)}>

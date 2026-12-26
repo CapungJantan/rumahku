@@ -22,6 +22,7 @@ import {
   TextInput,
   Select,
 } from "@/components/app/ui";
+import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/kalender")({
   head: () => ({
@@ -662,7 +663,7 @@ function KalenderPage() {
                     </div>
                     <div className="font-semibold text-[13px] text-ink mt-0.5">{b.name}</div>
                   </div>
-                  <span className="text-[13px] font-bold text-terra">{rp(b.amount)}</span>
+                  <span className="text-[13px] font-bold text-terra"><Money value={b.amount} /></span>
                 </Card>
               ))}
             </div>
