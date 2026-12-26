@@ -11,7 +11,6 @@ import {
   Badge,
   Btn,
   Card,
-  Chip,
   Field,
   Header,
   Screen,
@@ -376,18 +375,30 @@ function KeluargaPage() {
           </div>
         </Card>
 
-        {/* Tab Navigasi Halaman */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          <Chip active={activeTab === "anggota"} onClick={() => setActiveTab("anggota")}>
-            Anggota ({members.length})
-          </Chip>
-          <Chip active={activeTab === "requests"} onClick={() => setActiveTab("requests")}>
-            Permintaan ({requests.length})
-          </Chip>
-          <Chip active={activeTab === "jurnal"} onClick={() => setActiveTab("jurnal")}>
-            Jurnal Cerita ({journals.length})
-          </Chip>
+        {/* Tab Navigasi Halaman (gaya map berkas) */}
+        <div>
+        <div className="flex items-end gap-1">
+          {(
+            [
+              ["anggota", "Anggota", members.length, "bg-clay/40"],
+              ["requests", "Permintaan", requests.length, "bg-clay"],
+              ["jurnal", "Jurnal", journals.length, "bg-sage/35"],
+            ] as const
+          ).map(([id, label, total, tone]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={activeTab === id}
+              onClick={() => setActiveTab(id)}
+              className={`flex-1 min-w-0 rounded-t-[14px] text-[12px] whitespace-nowrap ${
+                activeTab === id ? "h-12 bg-surface font-bold text-terra" : `h-11 font-semibold text-ink ${tone}`
+              }`}
+            >
+              {label} <span className="font-bold text-[#1A4F9E]">{total}</span>
+            </button>
+          ))}
         </div>
+        <div className="rounded-b-[20px] bg-surface px-3 py-4">
 
         {/* TAB 1: ANGGOTA & SILSILAH */}
         {activeTab === "anggota" && (
@@ -648,6 +659,8 @@ function KeluargaPage() {
             </div>
           </div>
         )}
+        </div>
+        </div>
       </Screen>
 
       {/* Sheet Tambah Anggota */}
