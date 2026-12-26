@@ -29,7 +29,7 @@ export const wishlistQuery = () =>
         .order("id")
         .limit(500);
       if (error) throw error;
-      return (data ?? []) as WishlistItem[];
+      return (data ?? []) as unknown as WishlistItem[];
     },
   });
 
