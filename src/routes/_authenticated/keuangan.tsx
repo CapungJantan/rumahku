@@ -69,42 +69,6 @@ export const Route = createFileRoute("/_authenticated/keuangan")({
   component: KeuanganPage,
 });
 
-// Wadah laman Keuangan: tab Ringkasan (indeks) & Goals/Arisan (anak rute)
-function KeuanganLayout() {
-  const pathname = useLocation({ select: (s) => s.pathname });
-  const showGoals = pathname.endsWith("/goals");
-  return (
-    <div className="min-h-screen mx-auto max-w-[440px]">
-      {showGoals ? (
-        <Outlet />
-      ) : (
-        <>
-          {/* Tab pilihan: Ringkasan vs Goals & Arisan */}
-          <div className="px-5 pt-3">
-            <div className="flex gap-1.5">
-              <RouterLink
-                to="/keuangan"
-                preload="intent"
-                className="flex-1 h-9 rounded-full bg-surface border border-line text-[12px] font-semibold text-terra grid place-items-center active:scale-95 transition-transform"
-              >
-                Ringkasan
-              </RouterLink>
-              <RouterLink
-                to="/keuangan/goals"
-                preload="intent"
-                className="flex-1 h-9 rounded-full text-[12px] font-medium text-muted grid place-items-center hover:text-ink transition-colors"
-              >
-                Goals & Arisan
-              </RouterLink>
-            </div>
-          </div>
-          <KeuanganPage />
-        </>
-      )}
-    </div>
-  );
-}
-
 function KeuanganPage() {
   const qc = useQueryClient();
   const { data, isFetching, refetch } = useSuspenseQuery(financeQuery());
@@ -532,6 +496,21 @@ function KeuanganPage() {
               </span>
               <span className="text-[11px] font-medium text-ink text-center leading-tight">Wishlist</span>
             </Link>
+
+            <Link
+              to="/goals"
+              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+            >
+              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <circle cx="12" cy="12" r="6" />
+                  <circle cx="12" cy="12" r="2" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-medium text-ink text-center leading-tight">Goals</span>
+            </Link>
+
           </div>
         </div>
 
