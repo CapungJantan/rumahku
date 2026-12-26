@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useLocation, Link, Link as RouterLink } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { debtsQuery, debtTotals } from "@/lib/debts";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
