@@ -162,13 +162,8 @@ function Page() {
           <h1 className="font-display font-semibold text-[30px] leading-tight break-words">{data.me.name}</h1>
           <p className="text-[11px] opacity-75 mt-1">{dayLong(now)}</p>
         </div>
-        <div className="mt-5 rounded-[22px] bg-surface/15 border border-surface/20 grid grid-cols-2 p-4 gap-4">
+        <div className="mt-5 rounded-[22px] bg-surface/15 border border-surface/20 p-3">
           <Weather />
-          <Link to="/goals" className="border-l border-surface/20 pl-4 min-w-0">
-            <p className="text-[10px] uppercase opacity-75">Goals</p>
-            <p className="text-[25px] mt-1">{summary.goalProgress}% <span className="text-[10px] opacity-75">tercapai</span></p>
-            <p className="text-[11px] opacity-85 mt-1">{summary.activeGoals.length} aktif · {summary.completedGoals} selesai</p>
-          </Link>
         </div>
       </section>
 
