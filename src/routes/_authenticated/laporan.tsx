@@ -142,6 +142,8 @@ function LaporanPage() {
               </div>
             </Card>
 
+            <DailyTrendCard report={report} />
+
             <CalendarCard report={report} selected={selectedDay} onSelect={setSelectedDay} categories={data!.categories} wallets={data!.wallets} />
 
             <Card className="p-3.5 bg-surface border border-line space-y-2.5">
@@ -194,6 +196,86 @@ function LaporanPage() {
         )}
       </Screen>
     </div>
+  );
+}
+
+const WEEK_STARTS = [1, 8, 15, 22]; // Minggu 4 mencakup tanggal 22 sampai akhir bulan.
+
+function WeekTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: number } }) {
+  return (
+    <text x={(x ?? 0) + 4} y={(y ?? 0) + 10} fontSize={11} fill="#8A7A6D">
+      Minggu {WEEK_STARTS.indexOf(payload?.value ?? 1) + 1}
+    </text>
+  );
+}
+
+function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) {
+  const [kind, setKind] = useState<"expense" | "income">("expense");
+  const [y = 0, m = 1] = report.month.split("-").map(Number);
+  const count = new Date(y, m, 0).getDate();
+  const today = toISODate(new Date());
+  const name = kind === "income" ? "Pemasukan" : "Pengeluaran";
+  const color = kind === "income" ? INCOME : EXPENSE;
+  const points = Array.from({ length: count }, (_, i) => {
+    const date = `${report.month}-${String(i + 1).padStart(2, "0")}`;
+    const value = report.days.get(date)?.[kind] ?? 0;
+    // Hari yang belum tiba dikosongkan agar tidak terbaca sebagai nol.
+    return { day: i + 1, value: date > today && value === 0 ? null : value };
+  });
+
+  return (
+    <Card className="p-3.5 bg-surface border border-line">
+      <h2 className="text-[15px] font-semibold">Tren harian</h2>
+      <div className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
+        <Chip active={kind === "expense"} onClick={() => setKind("expense")}>
+          Pengeluaran
+        </Chip>
+        <Chip active={kind === "income"} onClick={() => setKind("income")}>
+          Pemasukan
+        </Chip>
+      </div>
+      <div
+        className="h-[190px] mt-3"
+        role="img"
+        aria-label={`Grafik ${name.toLowerCase()} harian ${monthName(report.month)}`}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid stroke="#EADFD2" />
+            <XAxis
+              dataKey="day"
+              type="number"
+              domain={[1, count]}
+              ticks={WEEK_STARTS}
+              interval={0}
+              tickLine={false}
+              axisLine={false}
+              tick={<WeekTick />}
+            />
+            <YAxis
+              tickFormatter={compact}
+              tickLine={false}
+              axisLine={false}
+              fontSize={11}
+              width={42}
+            />
+            <Tooltip
+              labelFormatter={(day) => `${day} ${monthName(report.month).split(" ")[0]}`}
+              formatter={(value) => rp(Number(value))}
+            />
+            <Line
+              dataKey="value"
+              name={name}
+              stroke={color}
+              strokeWidth={2}
+              dot={{ r: 2.5, fill: color }}
+              activeDot={{ r: 5 }}
+              isAnimationActive={false}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </Card>
   );
 }
 
