@@ -21,6 +21,7 @@ import { Route as AuthenticatedGoalsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedKalenderRouteImport } from './routes/_authenticated/kalender'
 import { Route as AuthenticatedKeluargaRouteImport } from './routes/_authenticated/keluarga'
 import { Route as AuthenticatedKeuanganRouteImport } from './routes/_authenticated/keuangan'
+import { Route as AuthenticatedLaporanRouteImport } from './routes/_authenticated/laporan'
 import { Route as AuthenticatedPengaturanRouteImport } from './routes/_authenticated/pengaturan'
 import { Route as AuthenticatedTransaksiRouteImport } from './routes/_authenticated/transaksi'
 import { Route as AuthenticatedUtangRouteImport } from './routes/_authenticated/utang'
@@ -85,6 +86,11 @@ const AuthenticatedKeuanganRoute = AuthenticatedKeuanganRouteImport.update({
   path: '/keuangan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedLaporanRoute = AuthenticatedLaporanRouteImport.update({
+  id: '/laporan',
+  path: '/laporan',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPengaturanRoute = AuthenticatedPengaturanRouteImport.update({
   id: '/pengaturan',
   path: '/pengaturan',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/kalender': typeof AuthenticatedKalenderRoute
   '/keluarga': typeof AuthenticatedKeluargaRoute
   '/keuangan': typeof AuthenticatedKeuanganRoute
+  '/laporan': typeof AuthenticatedLaporanRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
   '/transaksi': typeof AuthenticatedTransaksiRoute
   '/utang': typeof AuthenticatedUtangRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/kalender': typeof AuthenticatedKalenderRoute
   '/keluarga': typeof AuthenticatedKeluargaRoute
   '/keuangan': typeof AuthenticatedKeuanganRoute
+  '/laporan': typeof AuthenticatedLaporanRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
   '/transaksi': typeof AuthenticatedTransaksiRoute
   '/utang': typeof AuthenticatedUtangRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/_authenticated/kalender': typeof AuthenticatedKalenderRoute
   '/_authenticated/keluarga': typeof AuthenticatedKeluargaRoute
   '/_authenticated/keuangan': typeof AuthenticatedKeuanganRoute
+  '/_authenticated/laporan': typeof AuthenticatedLaporanRoute
   '/_authenticated/pengaturan': typeof AuthenticatedPengaturanRoute
   '/_authenticated/transaksi': typeof AuthenticatedTransaksiRoute
   '/_authenticated/utang': typeof AuthenticatedUtangRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/kalender'
     | '/keluarga'
     | '/keuangan'
+    | '/laporan'
     | '/pengaturan'
     | '/transaksi'
     | '/utang'
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/kalender'
     | '/keluarga'
     | '/keuangan'
+    | '/laporan'
     | '/pengaturan'
     | '/transaksi'
     | '/utang'
@@ -208,6 +219,7 @@ export interface FileRouteTypes {
     | '/_authenticated/kalender'
     | '/_authenticated/keluarga'
     | '/_authenticated/keuangan'
+    | '/_authenticated/laporan'
     | '/_authenticated/pengaturan'
     | '/_authenticated/transaksi'
     | '/_authenticated/utang'
@@ -308,6 +320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedKeuanganRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/laporan': {
+      id: '/_authenticated/laporan'
+      path: '/laporan'
+      fullPath: '/laporan'
+      preLoaderRoute: typeof AuthenticatedLaporanRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/pengaturan': {
       id: '/_authenticated/pengaturan'
       path: '/pengaturan'
@@ -347,6 +366,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedKalenderRoute: typeof AuthenticatedKalenderRoute
   AuthenticatedKeluargaRoute: typeof AuthenticatedKeluargaRoute
   AuthenticatedKeuanganRoute: typeof AuthenticatedKeuanganRoute
+  AuthenticatedLaporanRoute: typeof AuthenticatedLaporanRoute
   AuthenticatedPengaturanRoute: typeof AuthenticatedPengaturanRoute
   AuthenticatedTransaksiRoute: typeof AuthenticatedTransaksiRoute
   AuthenticatedUtangRoute: typeof AuthenticatedUtangRoute
@@ -361,6 +381,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedKalenderRoute: AuthenticatedKalenderRoute,
   AuthenticatedKeluargaRoute: AuthenticatedKeluargaRoute,
   AuthenticatedKeuanganRoute: AuthenticatedKeuanganRoute,
+  AuthenticatedLaporanRoute: AuthenticatedLaporanRoute,
   AuthenticatedPengaturanRoute: AuthenticatedPengaturanRoute,
   AuthenticatedTransaksiRoute: AuthenticatedTransaksiRoute,
   AuthenticatedUtangRoute: AuthenticatedUtangRoute,

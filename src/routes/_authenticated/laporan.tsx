@@ -1,0 +1,276 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Download, Share2 } from "lucide-react";
+import { toast } from "sonner";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { dayLong, parseDate, rp, rpShort, toISODate } from "@/lib/format";
+import { reportQuery } from "@/lib/report.functions";
+import { budgetNote, buildReport, monthName, shiftMonth, type CategoryRecap } from "@/lib/report";
+import { makeReportFile } from "@/lib/report-export";
+import { deliverTransactionFile } from "@/lib/transaction-export";
+import { Btn, Card, CustomSelect, Screen } from "@/components/app/ui";
+
+export const Route = createFileRoute("/_authenticated/laporan")({
+  head: () => ({
+    meta: [
+      { title: "Laporan · Rumahku" },
+      { name: "description", content: "Laporan pemasukan dan pengeluaran keluarga per bulan." },
+    ],
+  }),
+  component: LaporanPage,
+});
+
+const INCOME = "#4E6F52";
+const EXPENSE = "#C65A33";
+const compact = (n: number) => rpShort(n).replace("Rp", "");
+
+function LaporanPage() {
+  const current = toISODate(new Date()).slice(0, 7);
+  const [month, setMonth] = useState(current);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [working, setWorking] = useState<"pdf" | "xlsx" | null>(null);
+  const [ready, setReady] = useState<{ blob: Blob; name: string } | null>(null);
+  const { data, isPending, isError, refetch } = useQuery(reportQuery(month));
+
+  const report = useMemo(
+    () => (data ? buildReport(data.transactions, data.wallets, data.categories, month) : null),
+    [data, month],
+  );
+  // Berkas lama tidak berlaku lagi bila bulan atau datanya berubah.
+  useEffect(() => setReady(null), [report]);
+
+  const months = useMemo(
+    () =>
+      Array.from({ length: 24 }, (_, i) => {
+        const value = shiftMonth(current, -i);
+        return { value, label: monthName(value) + (i === 0 ? " (berjalan)" : "") };
+      }),
+    [current],
+  );
+
+  async function prepare(format: "pdf" | "xlsx") {
+    if (!data || !report) return;
+    setWorking(format);
+    setReady(null);
+    try {
+      const blob = await makeReportFile(format, report, data.wallets, data.categories);
+      setReady({ blob, name: `rumahku-laporan-${month}.${format}` });
+    } catch {
+      toast.error("Berkas laporan gagal dibuat. Coba lagi.");
+    } finally {
+      setWorking(null);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-[440px]">
+      <Screen className="space-y-3">
+        <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
+          <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink">
+            <ArrowLeft size={18} />
+          </Link>
+          <h1 className="text-[18px] font-semibold text-ink">Laporan</h1>
+        </div>
+
+        <CustomSelect
+          value={month}
+          onChange={(value) => {
+            setMonth(value);
+            setSelectedDay(null);
+          }}
+          options={months}
+          buttonClassName="bg-surface border border-line"
+        />
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <Btn variant="secondary" className="whitespace-nowrap !px-2 !text-[13px]" disabled={!report || working !== null} onClick={() => prepare("xlsx")}>
+            <Download size={16} /> {working === "xlsx" ? "Menyiapkan…" : "Ekspor Excel"}
+          </Btn>
+          <Btn variant="secondary" className="whitespace-nowrap !px-2 !text-[13px]" disabled={!report || working !== null} onClick={() => prepare("pdf")}>
+            <Download size={16} /> {working === "pdf" ? "Menyiapkan…" : "Ekspor PDF"}
+          </Btn>
+        </div>
+        {ready && (
+          <Btn className="w-full" onClick={() => void deliverTransactionFile(ready.blob, ready.name)}>
+            <Share2 size={16} /> Simpan {ready.name.endsWith("pdf") ? "PDF" : "Excel"}
+          </Btn>
+        )}
+
+        {isError ? (
+          <Card className="p-6 text-center space-y-3 text-[13px] text-muted">
+            <p>Laporan belum bisa dimuat.</p>
+            <Btn variant="soft" onClick={() => void refetch()}>Coba lagi</Btn>
+          </Card>
+        ) : !report ? (
+          <Card className="p-6 text-center text-[13px] text-muted">
+            {isPending ? "Memuat laporan…" : "Buat atau gabung keluarga dulu di Beranda."}
+          </Card>
+        ) : (
+          <>
+            <Card className="p-3.5 bg-surface border border-line">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[15px] font-semibold">Tren 6 bulan</h2>
+                <p className="text-[12px]">
+                  <span style={{ color: INCOME }}>●</span> Masuk <span className="ml-2" style={{ color: EXPENSE }}>●</span> Keluar
+                </p>
+              </div>
+              <div className="h-[170px] mt-2" role="img" aria-label="Grafik garis pemasukan dan pengeluaran 6 bulan">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={report.trend} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                    <CartesianGrid stroke="#EADFD2" vertical={false} />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
+                    <YAxis tickFormatter={compact} tickLine={false} axisLine={false} fontSize={11} width={42} />
+                    <Tooltip formatter={(value) => rp(Number(value))} />
+                    <Line dataKey="income" name="Masuk" stroke={INCOME} strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
+                    <Line dataKey="expense" name="Keluar" stroke={EXPENSE} strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="flex flex-wrap justify-between gap-x-3 text-[13px] mt-1">
+                <span>Masuk <b style={{ color: INCOME }}>{rp(report.totalIncome)}</b></span>
+                <span>Keluar <b style={{ color: EXPENSE }}>{rp(report.totalExpense)}</b></span>
+              </div>
+            </Card>
+
+            <CalendarCard report={report} selected={selectedDay} onSelect={setSelectedDay} categories={data!.categories} wallets={data!.wallets} />
+
+            <Card className="p-3.5 bg-surface border border-line space-y-2.5">
+              <h2 className="text-[15px] font-semibold">Rekap per kategori</h2>
+              <p className="text-[12px] font-semibold uppercase" style={{ color: INCOME }}>Pemasukan</p>
+              {report.incomeCategories.length ? (
+                report.incomeCategories.map((c) => <CategoryRow key={c.name} item={c} color={INCOME} />)
+              ) : (
+                <p className="text-[12px] text-muted">Belum ada pemasukan.</p>
+              )}
+              <p className="text-[12px] font-semibold uppercase pt-1" style={{ color: EXPENSE }}>Pengeluaran vs anggaran</p>
+              {report.expenseCategories.length ? (
+                report.expenseCategories.map((c) => <CategoryRow key={c.name} item={c} color={EXPENSE} compare />)
+              ) : (
+                <p className="text-[12px] text-muted">Belum ada pengeluaran.</p>
+              )}
+              <p className="text-[11px] text-muted">Anggaran yang dipakai adalah anggaran saat ini.</p>
+            </Card>
+
+            <Card className="p-3.5 bg-surface border border-line space-y-2.5">
+              <h2 className="text-[15px] font-semibold">Rekap per dompet</h2>
+              {report.wallets.map((w) => (
+                <div key={w.id} className="rounded-2xl bg-bg p-3">
+                  <p className="text-[14px] font-semibold mb-1.5 truncate">{w.name}</p>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[12px]">
+                    {([
+                      ["Masuk", w.income, INCOME],
+                      ["Keluar", w.expense, EXPENSE],
+                      ["Transfer masuk", w.transferIn, undefined],
+                      ["Transfer keluar", w.transferOut, undefined],
+                    ] as const).map(([label, value, color]) => (
+                      <div key={label}>
+                        <dt className="text-muted">{label}</dt>
+                        <dd className="font-semibold" style={{ color }}>{rp(value)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+              <p className="text-[11px] text-muted">Biaya transfer termasuk dalam kolom Keluar.</p>
+            </Card>
+          </>
+        )}
+      </Screen>
+    </div>
+  );
+}
+
+function CategoryRow({ item, color, compare }: { item: CategoryRecap; color: string; compare?: boolean }) {
+  const over = compare && item.budget > 0 && item.amount > item.budget;
+  // Dengan anggaran, batang menunjukkan pemakaian anggaran; tanpa anggaran, porsinya.
+  const width = compare && item.budget ? Math.min(100, (item.amount / item.budget) * 100) : item.pct;
+  return (
+    <div>
+      <div className="flex justify-between gap-2 text-[13px]">
+        <span className="truncate">{item.name} · {item.pct}%</span>
+        <b className="shrink-0">{rp(item.amount)}</b>
+      </div>
+      <div className="h-[7px] rounded-full bg-sand mt-1">
+        <div className="h-full rounded-full" style={{ width: `${width}%`, background: over ? "#B3261E" : color }} />
+      </div>
+      {compare && (
+        <div className="flex justify-between gap-2 text-[11px] text-muted mt-0.5">
+          <span>{item.budget ? `Anggaran ${rp(item.budget)}` : ""}</span>
+          <span className={over ? "font-semibold text-destructive" : "font-semibold"}>{budgetNote(item.amount, item.budget, rp)}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CalendarCard({
+  report,
+  selected,
+  onSelect,
+  categories,
+  wallets,
+}: {
+  report: ReturnType<typeof buildReport>;
+  selected: string | null;
+  onSelect: (date: string) => void;
+  categories: { id: string; name: string }[];
+  wallets: { id: string; name: string }[];
+}) {
+  const [y = 0, m = 1] = report.month.split("-").map(Number);
+  const blanks = (new Date(y, m - 1, 1).getDay() + 6) % 7; // Senin = kolom pertama
+  const count = new Date(y, m, 0).getDate();
+  const today = toISODate(new Date());
+  const day = selected ?? (today.startsWith(report.month) ? today : `${report.month}-01`);
+  const list = report.rows.filter((t) => t.date === day);
+
+  return (
+    <Card className="px-1.5 py-3 bg-surface border border-line">
+      <h2 className="text-[15px] font-semibold px-2 pb-2">Kalender</h2>
+      <div className="grid grid-cols-7 text-center text-[12px] text-muted pb-1">
+        {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((d) => <span key={d}>{d}</span>)}
+      </div>
+      <div className="grid grid-cols-7 gap-0.5">
+        {Array.from({ length: blanks }, (_, i) => <span key={`b${i}`} />)}
+        {Array.from({ length: count }, (_, i) => {
+          const date = `${report.month}-${String(i + 1).padStart(2, "0")}`;
+          const value = report.days.get(date);
+          return (
+            <button
+              key={date}
+              type="button"
+              aria-pressed={date === day}
+              aria-label={`${i + 1} ${monthName(report.month)}, masuk ${rp(value?.income ?? 0)}, keluar ${rp(value?.expense ?? 0)}`}
+              onClick={() => onSelect(date)}
+              className={`h-[52px] min-w-0 rounded-xl border-[1.5px] flex flex-col items-center pt-0.5 ${date === day ? "border-terra bg-terra/10" : "border-transparent"}`}
+            >
+              <span className="text-[13px] font-medium">{i + 1}</span>
+              <span className="text-[9.5px] leading-tight font-semibold whitespace-nowrap" style={{ color: INCOME }}>
+                {value?.income ? `+${compact(value.income)}` : ""}
+              </span>
+              <span className="text-[9.5px] leading-tight font-semibold whitespace-nowrap" style={{ color: EXPENSE }}>
+                {value?.expense ? `-${compact(value.expense)}` : ""}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mx-2 mt-2.5 pt-2.5 border-t border-line text-[13px] space-y-1.5">
+        <p className="font-semibold">{dayLong(parseDate(day))}</p>
+        {list.length === 0 && <p className="text-muted text-[12px]">Tidak ada transaksi.</p>}
+        {list.map((t) => {
+          const wallet = wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet";
+          const title = t.note || categories.find((c) => c.id === t.category_id)?.name || (t.type === "transfer" ? "Transfer" : "Transaksi");
+          return (
+            <div key={t.id} className="flex justify-between gap-3">
+              <span className="min-w-0 truncate">{title} · {wallet}</span>
+              <b className="shrink-0" style={{ color: t.type === "income" ? INCOME : t.type === "expense" ? EXPENSE : undefined }}>
+                {t.type === "income" ? "+" : t.type === "expense" ? "-" : ""}{rp(Number(t.amount))}
+              </b>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
