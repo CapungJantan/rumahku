@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { dayLong, parseDate, rp, rpShort, toISODate } from "@/lib/format";
 import { reportQuery } from "@/lib/report.functions";
-import { budgetNote, buildReport, monthName, shiftMonth, type CategoryRecap } from "@/lib/report";
+import { budgetNote, buildReport, heatLevel, monthName, shiftMonth, type CategoryRecap } from "@/lib/report";
 import { makeReportFile } from "@/lib/report-export";
 import { deliverTransactionFile } from "@/lib/transaction-export";
 import { Btn, Card, Chip, Screen } from "@/components/app/ui";
@@ -24,6 +24,10 @@ export const Route = createFileRoute("/_authenticated/laporan")({
 const INCOME = "#4E6F52";
 const EXPENSE = "#C65A33";
 const monthArrow = "w-11 h-11 rounded-full grid place-items-center text-ink disabled:opacity-30";
+// Kepekatan per tingkat; dua tingkat teratas memakai tulisan putih agar tetap terbaca.
+const HEAT_ALPHA = [0, 0.14, 0.28, 0.42, 0.82, 1];
+const HEAT_RGB = { expense: "179, 38, 30", income: "46, 107, 56" };
+const heatColor = (kind: "expense" | "income", level: number) => (level ? `rgba(${HEAT_RGB[kind]}, ${HEAT_ALPHA[level]})` : undefined);
 const compact = (n: number) => rpShort(n).replace("Rp", "");
 
 function LaporanPage() {
@@ -223,6 +227,8 @@ function CalendarCard({
   categories: { id: string; name: string }[];
   wallets: { id: string; name: string }[];
 }) {
+  const [kind, setKind] = useState<"expense" | "income">("expense");
+  const max = Math.max(0, ...Array.from(report.days.values(), (v) => v[kind]));
   const [y = 0, m = 1] = report.month.split("-").map(Number);
   const blanks = (new Date(y, m - 1, 1).getDay() + 6) % 7; // Senin = kolom pertama
   const count = new Date(y, m, 0).getDate();
@@ -233,6 +239,10 @@ function CalendarCard({
   return (
     <Card className="px-1.5 py-3 bg-surface border border-line">
       <h2 className="text-[15px] font-semibold px-2 pb-2">Kalender</h2>
+      <div className="mx-2 mb-2.5 grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
+        <Chip active={kind === "expense"} onClick={() => setKind("expense")}>Pengeluaran</Chip>
+        <Chip active={kind === "income"} onClick={() => setKind("income")}>Pemasukan</Chip>
+      </div>
       <div className="grid grid-cols-7 text-center text-[12px] text-muted pb-1">
         {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((d) => <span key={d}>{d}</span>)}
       </div>
@@ -240,26 +250,28 @@ function CalendarCard({
         {Array.from({ length: blanks }, (_, i) => <span key={`b${i}`} />)}
         {Array.from({ length: count }, (_, i) => {
           const date = `${report.month}-${String(i + 1).padStart(2, "0")}`;
-          const value = report.days.get(date);
+          const value = report.days.get(date)?.[kind] ?? 0;
+          const level = heatLevel(value, max);
           return (
             <button
               key={date}
               type="button"
               aria-pressed={date === day}
-              aria-label={`${i + 1} ${monthName(report.month)}, masuk ${rp(value?.income ?? 0)}, keluar ${rp(value?.expense ?? 0)}`}
+              aria-label={`${i + 1} ${monthName(report.month)}, ${kind === "income" ? "pemasukan" : "pengeluaran"} ${rp(value)}`}
               onClick={() => onSelect(date)}
-              className={`h-[52px] min-w-0 rounded-xl border-[1.5px] flex flex-col items-center pt-0.5 ${date === day ? "border-terra bg-terra/10" : "border-transparent"}`}
+              className={`h-[48px] min-w-0 rounded-xl flex flex-col items-center justify-center ${level >= 4 ? "text-white" : "text-ink"} ${date === day ? "ring-2 ring-inset ring-ink" : ""}`}
+              style={{ background: heatColor(kind, level) }}
             >
               <span className="text-[13px] font-medium">{i + 1}</span>
-              <span className="text-[9.5px] leading-tight font-semibold whitespace-nowrap" style={{ color: INCOME }}>
-                {value?.income ? `+${compact(value.income)}` : ""}
-              </span>
-              <span className="text-[9.5px] leading-tight font-semibold whitespace-nowrap" style={{ color: EXPENSE }}>
-                {value?.expense ? `-${compact(value.expense)}` : ""}
-              </span>
+              {value > 0 && <span className="text-[9.5px] leading-tight font-semibold whitespace-nowrap">{compact(value)}</span>}
             </button>
           );
         })}
+      </div>
+      <div className="flex items-center justify-end gap-1 px-2 pt-2 text-[11px] text-muted" aria-hidden="true">
+        <span className="mr-0.5">Sedikit</span>
+        {[1, 2, 3, 4, 5].map((level) => <span key={level} className="w-3.5 h-3.5 rounded" style={{ background: heatColor(kind, level) }} />)}
+        <span className="ml-0.5">Banyak</span>
       </div>
       <div className="mx-2 mt-2.5 pt-2.5 border-t border-line text-[13px] space-y-1.5">
         <p className="font-semibold">{dayLong(parseDate(day))}</p>

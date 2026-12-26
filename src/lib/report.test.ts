@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetNote, buildReport, shiftMonth } from "./report";
+import { budgetNote, buildReport, heatLevel, shiftMonth } from "./report";
 
 const tx = (o: Record<string, unknown>) =>
   ({ id: "x", type: "expense", amount: 0, fee: 0, wallet_id: "a", to_wallet_id: null, category_id: null, date: "2026-12-15", created_at: "1", note: null, ...o }) as never;
@@ -33,6 +33,9 @@ describe("report", () => {
       { id: "a", name: "Bank", income: 1000, expense: 605, transferIn: 0, transferOut: 200 },
       { id: "b", name: "Tunai", income: 0, expense: 0, transferIn: 200, transferOut: 0 },
     ]);
+  });
+  it("grades daily values", () => {
+    expect([0, 1, 200, 201, 1000].map((v) => heatLevel(v, 1000))).toEqual([0, 1, 1, 2, 5]);
   });
   it("crosses years and describes budgets", () => {
     expect(shiftMonth("2027-01", -1)).toBe("2026-12");

@@ -90,3 +90,8 @@ export function budgetNote(amount: number, budget: number, money: (n: number) =>
   if (amount > budget) return `Lewat ${money(amount - budget)}`;
   return amount === budget ? "Pas anggaran" : `Sisa ${money(budget - amount)}`;
 }
+
+/** Tingkat kepekatan 0–5 terhadap nilai harian tertinggi; 0 berarti tanpa transaksi. */
+export function heatLevel(value: number, max: number): number {
+  return value > 0 && max > 0 ? Math.min(5, Math.ceil((value / max) * 5)) : 0;
+}
