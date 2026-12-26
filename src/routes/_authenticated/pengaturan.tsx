@@ -35,7 +35,8 @@ function PengaturanPage() {
 
   const meName = data?.me?.name || "Saya";
   const familyName = data?.family?.name || "Keluarga";
-  const myRole = data?.me?.role === "parent" ? "Orang Tua" : "Anggota";
+  const isParent = Boolean(data?.me?.role === "parent" || data?.me?.is_head);
+  const myRole = isParent ? "Orang Tua" : "Anggota";
 
   async function handleRefresh() {
     setBusy(true);
@@ -82,12 +83,14 @@ function PengaturanPage() {
             desc="PIN, kata sandi, biometrik, kunci otomatis"
             onClick={() => setSheet("security")}
           />
-          <MenuRow
-            icon={<DatabaseBackup size={17} />}
-            label="Backup"
-            desc="Cadangkan dan pulihkan data"
-            onClick={() => setSheet("backup")}
-          />
+          {isParent && (
+            <MenuRow
+              icon={<DatabaseBackup size={17} />}
+              label="Backup"
+              desc="Cadangkan dan pulihkan data"
+              onClick={() => setSheet("backup")}
+            />
+          )}
           <MenuRow
             icon={<RefreshCw size={17} className={busy ? "animate-spin" : ""} />}
             label="Muat Ulang Data"
@@ -132,7 +135,7 @@ function PengaturanPage() {
         userId={data?.me?.user_id ?? undefined}
       />
       <BackupSheet
-        open={sheet === "backup"}
+        open={isParent && sheet === "backup"}
         onClose={() => setSheet(null)}
         familyId={data?.family?.id}
         familyName={familyName}
