@@ -10,9 +10,7 @@ import { toast } from "sonner";
 import { 
   Settings, 
   RefreshCw, 
-  LogOut,
-  Lock,
-  Check
+  LogOut 
 } from "lucide-react";
 
 // Urutan tab dari kiri ke kanan
