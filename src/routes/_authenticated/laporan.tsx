@@ -235,6 +235,30 @@ function CalendarCard({
   const today = toISODate(new Date());
   const day = selected ?? (today.startsWith(report.month) ? today : `${report.month}-01`);
   const list = report.rows.filter((t) => t.date === day);
+  const walletName = (id: string | null) => wallets.find((w) => w.id === id)?.name ?? "Dompet";
+  const entry = (t: (typeof list)[number]) => ({
+    id: t.id,
+    title: `${t.note || categories.find((c) => c.id === t.category_id)?.name || "Transaksi"} · ${walletName(t.wallet_id)}`,
+    amount: Number(t.amount),
+  });
+  const transfers = list.filter((t) => t.type === "transfer");
+  const groups = [
+    { title: "Pemasukan", color: INCOME, items: list.filter((t) => t.type === "income").map(entry) },
+    {
+      title: "Pengeluaran",
+      color: EXPENSE,
+      // Biaya transfer ikut di sini agar totalnya sama dengan angka di kalender.
+      items: [
+        ...list.filter((t) => t.type === "expense").map(entry),
+        ...transfers.filter((t) => Number(t.fee) > 0).map((t) => ({ id: `fee-${t.id}`, title: `Biaya transfer · ${walletName(t.wallet_id)}`, amount: Number(t.fee) })),
+      ],
+    },
+    {
+      title: "Transfer",
+      color: undefined,
+      items: transfers.map((t) => ({ id: t.id, title: `${walletName(t.wallet_id)} → ${walletName(t.to_wallet_id)}`, amount: Number(t.amount) })),
+    },
+  ];
 
   return (
     <Card className="px-1.5 py-3 bg-surface border border-line">
@@ -259,7 +283,7 @@ function CalendarCard({
               aria-pressed={date === day}
               aria-label={`${i + 1} ${monthName(report.month)}, ${kind === "income" ? "pemasukan" : "pengeluaran"} ${rp(value)}`}
               onClick={() => onSelect(date)}
-              className={`h-[48px] min-w-0 rounded-xl flex flex-col items-center justify-center ${level >= 4 ? "text-white" : "text-ink"} ${date === day ? "ring-2 ring-inset ring-ink" : ""}`}
+              className={`h-[48px] min-w-0 rounded-[4px] flex flex-col items-center justify-center ${level >= 4 ? "text-white" : "text-ink"} ${date === day ? "ring-2 ring-inset ring-ink" : ""}`}
               style={{ background: heatColor(kind, level) }}
             >
               <span className="text-[13px] font-medium">{i + 1}</span>
@@ -270,24 +294,28 @@ function CalendarCard({
       </div>
       <div className="flex items-center justify-end gap-1 px-2 pt-2 text-[11px] text-muted" aria-hidden="true">
         <span className="mr-0.5">Sedikit</span>
-        {[1, 2, 3, 4, 5].map((level) => <span key={level} className="w-3.5 h-3.5 rounded" style={{ background: heatColor(kind, level) }} />)}
+        {[1, 2, 3, 4, 5].map((level) => <span key={level} className="w-3.5 h-3.5 rounded-[2px]" style={{ background: heatColor(kind, level) }} />)}
         <span className="ml-0.5">Banyak</span>
       </div>
       <div className="mx-2 mt-2.5 pt-2.5 border-t border-line text-[13px] space-y-1.5">
         <p className="font-semibold">{dayLong(parseDate(day))}</p>
         {list.length === 0 && <p className="text-muted text-[12px]">Tidak ada transaksi.</p>}
-        {list.map((t) => {
-          const wallet = wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet";
-          const title = t.note || categories.find((c) => c.id === t.category_id)?.name || (t.type === "transfer" ? "Transfer" : "Transaksi");
-          return (
-            <div key={t.id} className="flex justify-between gap-3">
-              <span className="min-w-0 truncate">{title} · {wallet}</span>
-              <b className="shrink-0" style={{ color: t.type === "income" ? INCOME : t.type === "expense" ? EXPENSE : undefined }}>
-                {t.type === "income" ? "+" : t.type === "expense" ? "-" : ""}{rp(Number(t.amount))}
-              </b>
-            </div>
-          );
-        })}
+        {groups.map((group) =>
+          group.items.length ? (
+            <section key={group.title} className="space-y-1.5 pt-1">
+              <div className="flex justify-between gap-3 text-[12px] font-semibold" style={{ color: group.color }}>
+                <h3 className="uppercase">{group.title}</h3>
+                <span>{rp(group.items.reduce((sum, item) => sum + item.amount, 0))}</span>
+              </div>
+              {group.items.map((item) => (
+                <div key={item.id} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">{item.title}</span>
+                  <b className="shrink-0">{rp(item.amount)}</b>
+                </div>
+              ))}
+            </section>
+          ) : null,
+        )}
       </div>
     </Card>
   );
