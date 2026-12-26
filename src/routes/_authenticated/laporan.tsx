@@ -215,35 +215,38 @@ function WeekTick({ x, y, index = 0 }: { x?: number; y?: number; index?: number 
 }
 
 function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) {
-  const [kind, setKind] = useState<"expense" | "income">("expense");
   const [y = 0, m = 1] = report.month.split("-").map(Number);
   const count = new Date(y, m, 0).getDate();
   const sundays = sundaysOf(y, m);
   const today = toISODate(new Date());
-  const name = kind === "income" ? "Pemasukan" : "Pengeluaran";
-  const color = kind === "income" ? INCOME : EXPENSE;
   const points = Array.from({ length: count }, (_, i) => {
     const date = `${report.month}-${String(i + 1).padStart(2, "0")}`;
-    const value = report.days.get(date)?.[kind] ?? 0;
-    // Hari yang belum tiba dikosongkan agar tidak terbaca sebagai nol.
-    return { day: i + 1, value: date > today && value === 0 ? null : value };
+    const totals = report.days.get(date);
+    // Hari yang belum tiba dan belum ada transaksinya dikosongkan agar tidak terbaca sebagai nol.
+    const empty = !totals && date > today;
+    return {
+      day: i + 1,
+      income: empty ? null : (totals?.income ?? 0),
+      expense: empty ? null : (totals?.expense ?? 0),
+    };
   });
 
   return (
     <Card className="p-3.5 bg-surface border border-line">
-      <h2 className="text-[15px] font-semibold">Tren harian</h2>
-      <div className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
-        <Chip active={kind === "expense"} onClick={() => setKind("expense")}>
-          Pengeluaran
-        </Chip>
-        <Chip active={kind === "income"} onClick={() => setKind("income")}>
-          Pemasukan
-        </Chip>
+      <div className="flex items-center justify-between">
+        <h2 className="text-[15px] font-semibold">Tren harian</h2>
+        <p className="text-[12px]">
+          <span style={{ color: INCOME }}>●</span> Masuk{" "}
+          <span className="ml-2" style={{ color: EXPENSE }}>
+            ●
+          </span>{" "}
+          Keluar
+        </p>
       </div>
       <div
         className="h-[190px] mt-3"
         role="img"
-        aria-label={`Grafik ${name.toLowerCase()} harian ${monthName(report.month)}`}
+        aria-label={`Grafik pemasukan dan pengeluaran harian ${monthName(report.month)}`}
       >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 8, right: 40, bottom: 0, left: 0 }}>
@@ -272,12 +275,19 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
               formatter={(value) => rp(Number(value))}
             />
             <Line
-              dataKey="value"
-              name={name}
-              stroke={color}
+              dataKey="income"
+              name="Masuk"
+              stroke={INCOME}
               strokeWidth={2.5}
               dot={{ r: 3 }}
-              activeDot={{ r: 5 }}
+              isAnimationActive={false}
+            />
+            <Line
+              dataKey="expense"
+              name="Keluar"
+              stroke={EXPENSE}
+              strokeWidth={2.5}
+              dot={{ r: 3 }}
               isAnimationActive={false}
             />
           </LineChart>
