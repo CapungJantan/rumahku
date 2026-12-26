@@ -78,7 +78,7 @@ function PengaturanPage() {
     void syncPinFromCloud(meId).then((hasCloudPin) => {
       if (active && hasCloudPin) setPinRegistered(true);
     });
-    return () => { active = false; };
+    ) => { active = false; };
   }, [meId]);
 
   // --- Aksi Keamanan PIN ---
@@ -341,7 +341,6 @@ function PengaturanPage() {
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
-      <Header title="Pengaturan" />
       <input
         ref={fileInputRef}
         type="file"
