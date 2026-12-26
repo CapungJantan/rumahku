@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Children, createContext, isValidElement, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
 import {
@@ -245,8 +246,9 @@ export function Field({ label, children, className, icon, action, as: Tag = "lab
   const Icon = icon ?? iconFor(label);
   return (
     <Tag
+      data-field=""
       className={cn(
-        "relative flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-[22px] bg-sand px-4 py-1.5 focus-within:ring-2 focus-within:ring-terra/40",
+        "relative flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-[22px] bg-sand px-4 py-1.5 focus-within:ring-2 focus-within:ring-terra/40 has-[[aria-expanded=true]]:ring-2 has-[[aria-expanded=true]]:ring-terra/40",
         // Isian tinggi (cerita, pilihan warna) disusun ke bawah
         "has-[textarea]:flex-col has-[textarea]:items-stretch has-[textarea]:py-3 has-[>div>.grid]:flex-col has-[>div>.grid]:items-stretch has-[>div>.grid]:py-3",
         "[&_textarea]:!border-0 [&_textarea]:!bg-transparent [&_textarea]:!p-0 [&_textarea]:!ring-0 [&_textarea]:!outline-none",
@@ -354,6 +356,29 @@ function getDisplayColor(color?: string) {
   return COLOR_HEX_MAP[color] ?? color;
 }
 
+const OPTION_H = 44;
+const VISIBLE_OPTIONS = 4;
+const MENU_GAP = 8;
+
+type MenuPosition = { left: number; width: number; maxHeight: number; top?: number; bottom?: number };
+
+/** Menu setinggi maksimal 4 pilihan; dibuka ke atas bila ruang di bawah tidak cukup. */
+export function menuPosition(
+  rect: { top: number; bottom: number; left: number; width: number },
+  count: number,
+): MenuPosition {
+  const shown = Math.max(1, Math.min(count, VISIBLE_OPTIONS));
+  // tinggi pilihan + jarak antar pilihan + bantalan dan garis tepi kotak
+  const height = shown * OPTION_H + (shown - 1) * 4 + 14;
+  const viewport = window.visualViewport?.height ?? window.innerHeight;
+  const below = viewport - rect.bottom - MENU_GAP * 2;
+  const above = rect.top - MENU_GAP * 2;
+  const base = { left: rect.left, width: rect.width };
+  return below < height && above > below
+    ? { ...base, bottom: window.innerHeight - rect.top + MENU_GAP, maxHeight: Math.min(height, above) }
+    : { ...base, top: rect.bottom + MENU_GAP, maxHeight: Math.min(height, below) };
+}
+
 export function CustomSelect({
   value,
   onChange,
@@ -369,17 +394,41 @@ export function CustomSelect({
 }) {
   const inField = useContext(InField);
   const [open, setOpen] = useState(false);
-  const [dropUp, setDropUp] = useState(false);
+  const [menu, setMenu] = useState<MenuPosition | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const selected = options.find((o) => o.value === value);
+  const dropUp = menu?.bottom !== undefined;
 
-  // Deteksi ruang bawah layar sebelum membuka menu
+  // Posisi menu dihitung terhadap layar, mengikuti kolomnya saat layar digulir.
+  useEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const btn = btnRef.current;
+      if (!btn) return;
+      const anchor = (inField && btn.closest("[data-field]")) || btn;
+      setMenu(menuPosition(anchor.getBoundingClientRect(), options.length));
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, inField, options.length]);
+
+  // Saat dibuka, pilihan yang sedang aktif langsung terlihat.
+  const ready = open && menu !== null;
+  useEffect(() => {
+    if (!ready) return;
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>('[data-selected="true"]');
+    if (list && active) list.scrollTop = active.offsetTop - list.clientHeight / 2 + active.offsetHeight / 2;
+  }, [ready]);
+
   const handleToggle = () => {
-    if (!open && btnRef.current) {
-      const rect = btnRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      setDropUp(spaceBelow < 200 && rect.top > spaceBelow);
-    }
+    setMenu(null);
     setOpen((prev) => !prev);
   };
 
@@ -390,13 +439,16 @@ export function CustomSelect({
         ref={btnRef}
         type="button"
         onClick={handleToggle}
+        aria-haspopup="listbox"
+        aria-expanded={open}
         className={cn(
           "w-full flex items-center justify-between gap-2 transition-all text-left",
           PILL_CONTROL,
-          open && "relative z-50 ring-2 ring-terra/40",
+          open && !inField && "ring-2 ring-terra/40",
           buttonClassName,
           inField && FIELD_CONTROL,
-          inField && "justify-end"
+          // Di dalam kolom, garis tepi milik kapsul kolomnya, bukan tombol.
+          inField && "justify-end outline-none focus-visible:outline-none"
         )}
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
@@ -430,23 +482,25 @@ export function CustomSelect({
       </button>
 
       {/* Menu Pilihan Melayang & Penutup Luar */}
-      {open && (
-        <>
+      {open && menu && createPortal(
+        <div data-swipe-ignore="true">
           {/* Latar transparan penutup instan untuk sentuhan HP */}
           <button
             type="button"
             aria-label="Tutup pilihan"
-            onClick={() => setOpen(false)}
-            onTouchStart={() => setOpen(false)}
-            className="fixed inset-0 z-40 cursor-default bg-transparent"
+            onClick={(e) => {
+              e.preventDefault();
+              setOpen(false);
+            }}
+            className="fixed inset-0 z-[100] cursor-default bg-transparent"
           />
 
           {/* Kotak daftar opsi */}
           <ul
-            className={cn(
-              "absolute left-0 right-0 z-50 max-h-[210px] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-1.5 shadow-2xl space-y-1",
-              dropUp ? "bottom-full mb-2" : "top-full mt-2"
-            )}
+            ref={listRef}
+            role="listbox"
+            style={menu}
+            className="fixed z-[101] touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-1.5 shadow-2xl space-y-1"
           >
             {options.map((opt) => {
               const isSelected = opt.value === value;
@@ -454,11 +508,16 @@ export function CustomSelect({
                 <li key={opt.value}>
                   <button
                     type="button"
-                    onClick={() => {
+                    role="option"
+                    aria-selected={isSelected}
+                    data-selected={isSelected}
+                    onClick={(e) => {
+                      // Cegah <label> pembungkus meneruskan klik dan membuka menu lagi.
+                      e.preventDefault();
                       onChange(opt.value);
                       setOpen(false);
                     }}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-xl text-[14px] transition-colors text-left active:scale-[0.99] ${
+                    className={`w-full h-11 flex items-center justify-between px-4 rounded-xl text-[14px] transition-colors text-left active:scale-[0.99] ${
                       isSelected
                         ? "bg-terra/10 text-terra font-semibold"
                         : "hover:bg-sand/60 active:bg-sand text-ink"
@@ -483,7 +542,8 @@ export function CustomSelect({
               );
             })}
           </ul>
-        </>
+        </div>,
+        document.body
       )}
     </div>
   );

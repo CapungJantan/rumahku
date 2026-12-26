@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, UserCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Btn } from "./ui";
+import { Btn, CustomSelect } from "./ui";
 
 interface Member {
   id: string;
@@ -104,23 +104,14 @@ export function MemberApproval({ members }: { members: Member[] }) {
               </div>
 
               <div className="flex items-center gap-2">
-                <select
-                  value={chosenRole}
-                  disabled={isBusy}
-                  onChange={(e) =>
-                    setSelectedRoles((prev) => ({
-                      ...prev,
-                      [member.id]: e.target.value,
-                    }))
-                  }
-                  className="flex-1 h-10 px-3 rounded-xl bg-surface border border-line text-[13px] font-medium"
-                >
-                  {POSISI_KELUARGA.map((role) => (
-                    <option key={role} value={role}>
-                      {role}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex-1 min-w-0">
+                  <CustomSelect
+                    value={chosenRole}
+                    onChange={(role) => setSelectedRoles((prev) => ({ ...prev, [member.id]: role }))}
+                    options={POSISI_KELUARGA.map((role) => ({ value: role, label: role }))}
+                    buttonClassName="!h-10 bg-surface border border-line text-[13px]"
+                  />
+                </div>
 
                 <Btn
                   type="button"
