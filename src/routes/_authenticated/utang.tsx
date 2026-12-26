@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, type getFinance } from "@/lib/finance.functions";
 import { debtsQuery, debtRemaining, debtTotals, type Debt } from "@/lib/debts";
 import { fmtAmountInput, parseAmount, rp, shortDate, toISODate } from "@/lib/format";
+import { walletHint } from "@/lib/wallet";
 import { Btn, Card, Field, ProgressBar, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/utang")({
@@ -425,7 +426,7 @@ function PaySheet({ debt, fin, onClose, onDone }: { debt: Debt; fin: Fin; onClos
         <Field label="Nominal (Rp)"><TextInput inputMode="numeric" value={amount} onChange={(e) => setAmount(fmtAmountInput(e.target.value))} /></Field>
         <Field label={isP ? "Masuk ke dompet" : "Bayar dari dompet"}>
           <Select value={wallet} onChange={(e) => setWallet(e.target.value)}>
-            {fin.walletBalances.map((w) => <option key={w.id} value={w.id}>{w.name} ({rp(w.balance)})</option>)}
+            {fin.walletBalances.map((w) => <option key={w.id} value={w.id}>{w.name} ({walletHint(w)})</option>)}
           </Select>
         </Field>
         <Field label="Tanggal"><TextInput type="date" className={dateClass} value={date} onChange={(e) => setDate(e.target.value)} /></Field>

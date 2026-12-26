@@ -1,5 +1,6 @@
 import type { Bill, EventRow, Goal, Task, Tx, Wallet } from "./data";
 import { walletBalance } from "./finance";
+import { cashTotal } from "./wallet";
 
 export function homeSummary(wallets: Wallet[], transactions: Tx[], goals: Goal[], bills: Bill[], tasks: Task[], events: EventRow[], today: string) {
   const start = new Date(`${today}T00:00:00`);
@@ -11,7 +12,7 @@ export function homeSummary(wallets: Wallet[], transactions: Tx[], goals: Goal[]
   const totalSaved = goals.reduce((sum, g) => sum + Math.min(Number(g.saved), Number(g.target)), 0);
   const monthTransactions = transactions.filter((t) => t.date.slice(0, 7) === today.slice(0, 7) && t.date <= today);
   return {
-    balances, balance: balances.reduce((sum, w) => sum + w.balance, 0),
+    balances, balance: cashTotal(balances),
     activeGoals: activeGoals.sort((a, b) => (b.saved / (b.target || 1)) - (a.saved / (a.target || 1))),
     completedGoals: goals.length - activeGoals.length,
     goalProgress: totalTarget ? Math.round(totalSaved / totalTarget * 100) : 0,

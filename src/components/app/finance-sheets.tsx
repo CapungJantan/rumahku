@@ -7,6 +7,7 @@ import { applyOptimisticTx } from "@/lib/finance-optimistic";
 import { rpShort, toISODate, parseAmount, fmtAmountInput } from "@/lib/format";
 import type { Category, Tx, Wallet } from "@/lib/data";
 import type { ReactNode } from "react";
+import { walletHint } from "@/lib/wallet";
 import { Btn, CustomSelect, Select, TextInput, Field } from "@/components/app/ui";
 
 type NewTx = Omit<Tx, "id" | "created_at"> & Partial<Pick<Tx, "id" | "created_at">>;
@@ -197,7 +198,7 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
             options={wallets.map((w) => ({
               value: String(w.id),
               label: w.name,
-              sublabel: rpShort(walletBalances.find((i) => i.id === w.id)?.balance ?? 0),
+              sublabel: walletHint({ ...w, balance: walletBalances.find((i) => i.id === w.id)?.balance ?? 0 }, rpShort),
               color: w.color,
             }))}
           />
@@ -370,7 +371,7 @@ export function TransferForm({ onDone, me, wallets, walletBalances }: {
           <Select className={inputClass} value={trFromId} onChange={(e) => setTrFromId(e.target.value)}>
             {wallets.map((w) => (
               <option key={w.id} value={w.id}>
-                {w.name} ({rpShort(walletBalances.find((i) => i.id === w.id)?.balance ?? 0)})
+                {w.name} ({walletHint({ ...w, balance: walletBalances.find((i) => i.id === w.id)?.balance ?? 0 }, rpShort)})
               </option>
             ))}
           </Select>

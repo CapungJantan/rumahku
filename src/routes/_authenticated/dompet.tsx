@@ -6,8 +6,12 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery } from "@/lib/finance.functions";
 import { deleteWallet } from "@/lib/wallet-actions";
-import type { Wallet } from "@/lib/data";
-import { rp } from "@/lib/format";
+import { fmtAmountInput, parseAmount, rp, toISODate } from "@/lib/format";
+import {
+  CARD_KIND, cardDebtTotal, cardStatus, cashTotal, isCard, WALLET_GROUPS, walletGroup, walletHint,
+  type CardFields, type WalletGroup, type WalletWithBalance,
+} from "@/lib/wallet";
+import { WalletCarousel } from "@/components/app/wallet-carousel";
 import { Btn, Card, Field, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
 
 const WALLET_PALETTE = [
@@ -45,13 +49,17 @@ function DompetPage() {
   const [showAdd, setShowAdd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [wName, setWName] = useState("");
-  const [wKind, setWKind] = useState<"bank" | "ewallet" | "cash">("bank");
+  const [wKind, setWKind] = useState<WalletGroup>("bank");
+  const [wLimit, setWLimit] = useState("");
+  const [wDebt, setWDebt] = useState("");
+  const [wStatement, setWStatement] = useState("");
+  const [wDue, setWDue] = useState("");
   const [wLast4, setWLast4] = useState("");
   const [wColor, setWColor] = useState("terra");
   const [wOwner, setWOwner] = useState("");
 
-  const [editingColorId, setEditingColorId] = useState<string | null>(null);
-  const [walletToDelete, setWalletToDelete] = useState<Wallet | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [walletToDelete, setWalletToDelete] = useState<WalletWithBalance | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   function refresh() {
@@ -84,17 +92,26 @@ function DompetPage() {
   }
 
   const { wallets, walletBalances, me, members } = data;
-  const total = walletBalances.reduce((s, w) => s + w.balance, 0);
+  const total = cashTotal(walletBalances);
+  const cardDebt = cardDebtTotal(walletBalances);
+  const selected: WalletWithBalance | undefined = walletBalances.find((w) => w.id === selectedId);
+  const isCardForm = wKind === "card";
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!wName.trim()) return;
+    if (isCardForm && parseAmount(wLimit) <= 0) return void toast.error("Isi limit kartu.");
     setBusy(true);
     try {
+      // Tagihan awal disimpan sebagai saldo minus.
+      const card: CardFields & { initial_balance?: number } = isCardForm
+        ? { credit_limit: parseAmount(wLimit), statement_day: Number(wStatement) || null, due_day: Number(wDue) || null, initial_balance: -(parseAmount(wDebt) || 0) }
+        : {};
       const { error } = await supabase.from("wallets").insert({
+        ...(card as { initial_balance?: number }), // kolom kartu belum ada di tipe database
         family_id: me.family_id,
         name: wName.trim(),
-        kind: wKind,
+        kind: isCardForm ? CARD_KIND : wKind,
         color: wColor,
         owner_member_id: wOwner || null,
         label: wOwner ? `Dompet ${members.find((m) => m.id === wOwner)?.name ?? "anak"}` : "Rekening keluarga",
@@ -103,25 +120,13 @@ function DompetPage() {
       });
       if (error) throw error;
       toast.success("Dompet baru berhasil ditambahkan!");
-      setWName(""); setWLast4(""); setWOwner("");
+      setWName(""); setWLast4(""); setWOwner(""); setWLimit(""); setWDebt(""); setWStatement(""); setWDue("");
       setShowAdd(false);
       void refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menambahkan dompet.");
+      toast.error(walletError(err, "Gagal menambahkan dompet."));
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function handleColor(walletId: string, color: string) {
-    try {
-      const { error } = await supabase.from("wallets").update({ color }).eq("id", walletId);
-      if (error) throw error;
-      toast.success("Warna dompet berhasil diubah!");
-      setEditingColorId(null);
-      void refresh();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal mengubah warna dompet.");
     }
   }
 
@@ -132,6 +137,7 @@ function DompetPage() {
       await deleteWallet(walletToDelete.id, me.family_id);
       await refresh();
       setWalletToDelete(null);
+      setSelectedId(null);
       toast.success("Dompet berhasil dihapus.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal menghapus dompet. Coba lagi.");
@@ -151,60 +157,44 @@ function DompetPage() {
             <span className="text-[17px] font-semibold text-ink mt-1 block">{rp(total)}</span>
           </Card>
           <Card className="p-3.5 bg-surface border border-line">
-            <span className="text-[10px] text-muted font-semibold uppercase block">Jumlah Dompet</span>
-            <span className="text-[17px] font-semibold text-ink mt-1 block">{wallets.length}</span>
+            <span className="text-[10px] text-muted font-semibold uppercase block">Tagihan Kartu</span>
+            <span className="text-[17px] font-semibold text-terra mt-1 block">{rp(cardDebt)}</span>
           </Card>
         </div>
 
-        {wallets.length === 0 ? (
-          <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">Belum ada dompet. Tekan Tambah untuk membuat yang pertama.</Card>
-        ) : (
-          <div className="space-y-2.5">
-            {wallets.map((w) => {
-              const bal = walletBalances.find((b) => b.id === w.id)?.balance ?? 0;
-              return (
-                <Card key={w.id} className="p-4 bg-surface border border-line space-y-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: WALLET_PALETTE.find((p) => p.id === w.color)?.hex ?? w.color }} />
-                      <div className="min-w-0">
-                        <div className="text-[14px] font-semibold text-ink truncate">{w.name}</div>
-                        <div className="text-[11px] text-muted truncate">{w.label || "Rekening bersama"}</div>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-[13px] font-semibold text-ink">{rp(bal)}</div>
-                      <div className="flex items-center gap-2 justify-end">
-                        <button type="button" onClick={() => setEditingColorId(editingColorId === w.id ? null : w.id)} className="text-[11px] text-terra">Ubah Warna</button>
-                        {me.role === "parent" && (
-                          <button type="button" onClick={() => setWalletToDelete(w)} className="text-[11px] text-muted">Hapus</button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {editingColorId === w.id && (
-                    <div className="pt-2 border-t border-line/60 space-y-1.5">
-                      <span className="text-[11px] text-muted block">Pilih warna baru:</span>
-                      <div className="grid grid-cols-7 gap-1.5">
-                        {WALLET_PALETTE.map((pal) => (
-                          <button
-                            key={pal.id}
-                            type="button"
-                            onClick={() => handleColor(w.id, pal.id)}
-                            className={`h-7 rounded-lg ${pal.bg} border transition-transform active:scale-95 ${w.color === pal.id ? "border-ink scale-105" : "border-transparent"}`}
-                            title={pal.label}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </Card>
-              );
-            })}
-          </div>
-        )}
+        {WALLET_GROUPS.map((group) => {
+          const list = walletBalances.filter((w) => walletGroup(w.kind) === group.id);
+          return (
+            <section key={group.id} aria-label={group.title}>
+              <div className="flex items-center justify-between mb-1">
+                <h2 className="text-[15px] font-semibold text-ink">{group.title}</h2>
+                <span className="text-[12px] text-muted">{list.length}</span>
+              </div>
+              {list.length ? (
+                <WalletCarousel wallets={list} label={`Dompet ${group.title}`} onSelect={(w) => setSelectedId(w.id)} />
+              ) : (
+                <button type="button" onClick={() => { setWKind(group.id); setShowAdd(true); }} className="w-full rounded-[22px] border border-dashed border-line py-4 text-[13px] text-muted">
+                  + Tambah {group.title}
+                </button>
+              )}
+            </section>
+          );
+        })}
       </Screen>
+
+      {selected && !walletToDelete && (
+        <WalletSheet
+          key={selected.id}
+          wallet={selected}
+          sources={walletBalances.filter((w) => !isCard(w))}
+          familyId={me.family_id}
+          memberId={me.id}
+          canDelete={me.role === "parent"}
+          onDelete={() => setWalletToDelete(selected)}
+          onClose={() => setSelectedId(null)}
+          onSaved={refresh}
+        />
+      )}
 
       {showAdd && (
         <Sheet open onClose={() => setShowAdd(false)} title="Tambah Dompet">
@@ -214,16 +204,28 @@ function DompetPage() {
             </Field>
             <div className="grid grid-cols-2 gap-2">
               <Field label="Tipe Dompet">
-                <Select value={wKind} onChange={(e) => setWKind(e.target.value as "bank" | "ewallet" | "cash")}>
-                  <option value="bank">Bank</option>
-                  <option value="ewallet">E-Wallet</option>
-                  <option value="cash">Tunai / Kas</option>
+                <Select value={wKind} onChange={(e) => setWKind(e.target.value as WalletGroup)}>
+                  {WALLET_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
                 </Select>
               </Field>
               <Field label="4 Digit Terakhir">
-                <TextInput placeholder="Opsional" value={wLast4} onChange={(e) => setWLast4(e.target.value)} maxLength={4} />
+                <TextInput placeholder="Opsional" value={wLast4} inputMode="numeric" onChange={(e) => setWLast4(e.target.value.replace(/\D/g, ""))} maxLength={4} />
               </Field>
             </div>
+            {isCardForm && (
+              <>
+                <Field label="Limit kartu (Rp)">
+                  <TextInput inputMode="numeric" placeholder="0" value={wLimit} onChange={(e) => setWLimit(fmtAmountInput(e.target.value))} required />
+                </Field>
+                <Field label="Tagihan saat ini (Rp)">
+                  <TextInput inputMode="numeric" placeholder="Opsional" value={wDebt} onChange={(e) => setWDebt(fmtAmountInput(e.target.value))} />
+                </Field>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Tgl cetak"><DaySelect value={wStatement} onChange={setWStatement} /></Field>
+                  <Field label="Jatuh tempo"><DaySelect value={wDue} onChange={setWDue} /></Field>
+                </div>
+              </>
+            )}
             <Field label="Pemilik Dompet">
               <Select value={wOwner} onChange={(e) => setWOwner(e.target.value)}>
                 <option value="">Rekening Keluarga (Bersama)</option>
@@ -265,5 +267,111 @@ function DompetPage() {
         </Sheet>
       )}
     </div>
+  );
+}
+
+function walletError(err: unknown, fallback: string) {
+  const message = err && typeof err === "object" && "message" in err ? String(err.message) : "";
+  if (/credit_limit|statement_day|due_day/.test(message)) return "Kolom kartu kredit belum ada di database. Jalankan migrasi di Lovable dulu.";
+  return message || fallback;
+}
+
+function DaySelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <Select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">-</option>
+      {Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>Tgl {i + 1}</option>)}
+    </Select>
+  );
+}
+
+function WalletSheet({ wallet, sources, familyId, memberId, canDelete, onDelete, onClose, onSaved }: {
+  wallet: WalletWithBalance; sources: WalletWithBalance[]; familyId: string; memberId: string;
+  canDelete: boolean; onDelete: () => void; onClose: () => void; onSaved: () => Promise<unknown>;
+}) {
+  const card = isCard(wallet) ? cardStatus(wallet) : null;
+  const [from, setFrom] = useState(sources[0]?.id ?? "");
+  const [amount, setAmount] = useState(card?.debt ? fmtAmountInput(String(card.debt)) : "");
+  const [date, setDate] = useState(() => toISODate(new Date()));
+  const [limit, setLimit] = useState(card?.limit ? fmtAmountInput(String(card.limit)) : "");
+  const [statement, setStatement] = useState(String(wallet.statement_day ?? ""));
+  const [due, setDue] = useState(String(wallet.due_day ?? ""));
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => PromiseLike<{ error: unknown }>, success: string) {
+    setBusy(true);
+    const { error } = await action();
+    setBusy(false);
+    if (error) return void toast.error(walletError(error, "Gagal menyimpan."));
+    toast.success(success);
+    void onSaved();
+    onClose();
+  }
+
+  function pay(e: React.FormEvent) {
+    e.preventDefault();
+    const value = parseAmount(amount);
+    if (!card || !from || value <= 0) return void toast.error("Isi nominal dan dompet pembayar.");
+    if (value > card.debt) return void toast.error("Nominal melebihi tagihan.");
+    void run(
+      () => supabase.from("transactions").insert({
+        family_id: familyId, member_id: memberId, wallet_id: from, to_wallet_id: wallet.id,
+        type: "transfer", amount: value, fee: 0, date, note: `Bayar tagihan ${wallet.name}`,
+      }),
+      "Pembayaran tagihan dicatat!",
+    );
+  }
+
+  const update = (fields: CardFields & { color?: string }, success: string) =>
+    run(() => supabase.from("wallets").update(fields as never).eq("id", wallet.id), success);
+
+  return (
+    <Sheet open onClose={() => { if (!busy) onClose(); }} title={wallet.name}>
+      <div className="space-y-4">
+        <p className="text-[13px] text-muted">
+          {card ? `Tagihan ${rp(card.debt)} · ${card.limit ? walletHint(wallet) : "limit belum diisi"}` : `Saldo ${rp(wallet.balance)}`}
+        </p>
+
+        {card && card.debt > 0 && (
+          <form onSubmit={pay} className="space-y-2.5">
+            <Field label="Bayar dari">
+              <Select value={from} onChange={(e) => setFrom(e.target.value)}>
+                {sources.map((w) => <option key={w.id} value={w.id}>{w.name} ({rp(w.balance)})</option>)}
+              </Select>
+            </Field>
+            <Field label="Nominal (Rp)"><TextInput inputMode="numeric" value={amount} onChange={(e) => setAmount(fmtAmountInput(e.target.value))} /></Field>
+            <Field label="Tanggal"><TextInput type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+            <Btn type="submit" disabled={busy} className="w-full">Bayar tagihan</Btn>
+          </form>
+        )}
+
+        {card && (
+          <div className="space-y-2.5 border-t border-line pt-3">
+            <Field label="Limit kartu (Rp)"><TextInput inputMode="numeric" value={limit} onChange={(e) => setLimit(fmtAmountInput(e.target.value))} /></Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Tgl cetak"><DaySelect value={statement} onChange={setStatement} /></Field>
+              <Field label="Jatuh tempo"><DaySelect value={due} onChange={setDue} /></Field>
+            </div>
+            <Btn type="button" variant="soft" disabled={busy} className="w-full" onClick={() => {
+              if (parseAmount(limit) <= 0) return void toast.error("Isi limit kartu.");
+              void update({ credit_limit: parseAmount(limit), statement_day: Number(statement) || null, due_day: Number(due) || null }, "Data kartu disimpan.");
+            }}>Simpan data kartu</Btn>
+          </div>
+        )}
+
+        <div className="space-y-1.5 border-t border-line pt-3">
+          <span className="text-[11px] text-muted block">Warna</span>
+          <div className="grid grid-cols-7 gap-1.5">
+            {WALLET_PALETTE.map((pal) => (
+              <button key={pal.id} type="button" disabled={busy} title={pal.label} aria-label={pal.label}
+                onClick={() => void update({ color: pal.id }, "Warna dompet berhasil diubah!")}
+                className={`h-8 rounded-lg ${pal.bg} border-2 ${wallet.color === pal.id ? "border-ink" : "border-transparent"}`} />
+            ))}
+          </div>
+        </div>
+
+        {canDelete && <Btn type="button" variant="ghost" className="w-full" disabled={busy} onClick={onDelete}>Hapus dompet</Btn>}
+      </div>
+    </Sheet>
   );
 }

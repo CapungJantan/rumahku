@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Wallet as WalletIcon } from "lucide-react";
-import type { Wallet } from "@/lib/data";
-import { rp } from "@/lib/format";
+import { BULAN, parseDate, rp } from "@/lib/format";
+import { cardStatus, isCard, nextDueDate, type WalletWithBalance } from "@/lib/wallet";
 
 const WALLET_BG: Record<string, string> = {
   ink: "bg-[#222222]",
@@ -27,28 +27,55 @@ const WALLET_BG: Record<string, string> = {
   mauve: "bg-[#6D4968]",
 };
 
-export function WalletCarousel({ wallets }: { wallets: (Wallet & { balance: number })[] }) {
+export function WalletCarousel({ wallets, onSelect, label = "Daftar kartu dompet" }: {
+  wallets: WalletWithBalance[];
+  /** Tanpa onSelect, kartu membuka halaman Keuangan. */
+  onSelect?: (wallet: WalletWithBalance) => void;
+  label?: string;
+}) {
   return (
-    <div role="region" aria-label="Daftar kartu dompet" tabIndex={0} className="flex gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar py-1">
-      {wallets.map((wallet, index) => (
-        <Link
-          key={wallet.id}
-          to="/keuangan"
-          className={`w-[85%] shrink-0 snap-start rounded-[22px] p-4 min-w-0 text-surface ${
-            WALLET_BG[wallet.color] || (index % 2 === 0 ? "bg-terra" : "bg-ink")
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <WalletIcon size={20} strokeWidth={1.5} />
-            <span className="text-[11px] uppercase opacity-80 truncate">{wallet.kind}</span>
-          </div>
-          <p className="text-[16px] font-semibold mt-3 truncate" title={wallet.name}>{wallet.name}</p>
-          <p className="text-[10px] opacity-75 mt-3">SALDO</p>
-          <p className="font-display text-[22px] font-semibold break-all">{rp(wallet.balance)}</p>
-          <p className="text-[11px] opacity-75 mt-3 truncate">{wallet.last4 ? `•••• ${wallet.last4}` : wallet.label || "Dompet Aktif"}</p>
-        </Link>
-      ))}
+    <div role="region" aria-label={label} tabIndex={0} className="flex gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar py-1">
+      {wallets.map((wallet, index) => {
+        const className = `w-[85%] shrink-0 snap-start rounded-[22px] p-4 min-w-0 text-left ${wallet.color === "clay" ? "text-ink" : "text-surface"} ${
+          WALLET_BG[wallet.color] || (index % 2 === 0 ? "bg-terra" : "bg-ink")
+        }`;
+        return onSelect ? (
+          <button key={wallet.id} type="button" onClick={() => onSelect(wallet)} className={className}>
+            <CardFace wallet={wallet} />
+          </button>
+        ) : (
+          <Link key={wallet.id} to="/keuangan" className={className}>
+            <CardFace wallet={wallet} />
+          </Link>
+        );
+      })}
       {!wallets.length && <p className="text-muted text-[13px] py-3">Belum ada dompet.</p>}
     </div>
+  );
+}
+
+function CardFace({ wallet }: { wallet: WalletWithBalance }) {
+  const card = isCard(wallet) ? cardStatus(wallet) : null;
+  const due = card && card.debt > 0 && wallet.due_day ? nextDueDate(wallet.due_day) : null;
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <WalletIcon size={20} strokeWidth={1.5} />
+        <span className="text-[11px] uppercase opacity-80 truncate">{wallet.kind}</span>
+      </div>
+      <p className="text-[16px] font-semibold mt-3 truncate" title={wallet.name}>{wallet.name}</p>
+      <p className="text-[10px] opacity-75 mt-3">{card ? "TAGIHAN" : "SALDO"}</p>
+      <p className="font-display text-[22px] font-semibold break-all">{rp(card ? card.debt : wallet.balance)}</p>
+      {card && (
+        <p className="text-[12px] font-medium truncate">
+          {card.remaining === null ? "Limit belum diisi" : `Sisa limit ${rp(card.remaining)}`}
+        </p>
+      )}
+      <p className="text-[11px] opacity-75 mt-3 truncate">
+        {due
+          ? `Jatuh tempo ${parseDate(due.date).getDate()} ${BULAN[parseDate(due.date).getMonth()]?.slice(0, 3)} · ${due.days === 0 ? "hari ini" : `${due.days} hari lagi`}`
+          : wallet.last4 ? `•••• ${wallet.last4}` : wallet.label || "Dompet Aktif"}
+      </p>
+    </>
   );
 }

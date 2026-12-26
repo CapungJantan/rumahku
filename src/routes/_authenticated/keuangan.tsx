@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
+import { cardDebtTotal, cashTotal } from "@/lib/wallet";
 import { deleteWallet } from "@/lib/wallet-actions";
 import { TransactionSpotlight } from "@/components/app/transaction-spotlight";
 import { TransactionFilters } from "@/components/app/transaction-filters";
@@ -141,7 +142,7 @@ function KeuanganPage() {
 
   // 1. Perhitungan Saldo per Dompet & Kas Bebas
   const totalKas = useMemo(() => {
-    return walletBalances.reduce((sum, w) => sum + w.balance, 0);
+    return cashTotal(walletBalances);
   }, [walletBalances]);
 
   // 2. Utang & Cicilan Keluarga
@@ -158,7 +159,7 @@ function KeuanganPage() {
     return unpaidBills.filter((b) => b.due_date && b.due_date >= today);
   }, [unpaidBills]);
 
-  const kekayaanBersih = totalKas - sisaUtang;
+  const kekayaanBersih = totalKas - sisaUtang - cardDebtTotal(walletBalances);
 
   const overBudgetCategories = useMemo(() => {
     return categoryBudgets.filter((c) => c.budget > 0 && c.status.over);
