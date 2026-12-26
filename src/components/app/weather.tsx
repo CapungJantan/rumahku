@@ -75,9 +75,11 @@ export function Weather() {
     </Btn>
     <ul aria-label="Cuaca setiap 4 jam" className="flex-1 min-w-0 grid grid-cols-3 gap-y-2 content-between text-center text-[10px]">
       {slots.map((h, i) => <li key={i} className={`flex flex-col items-center gap-0.5 whitespace-nowrap ${current && h.time && h.time < current.time ? "opacity-50" : ""}`}>
-        <span>{h.hour} <span aria-hidden="true">→</span></span>
-        <span>Temp {h.temp == null ? "—" : `${Math.round(h.temp)}°`}</span>
-        {h.code == null ? <span className="h-3" /> : <span role="img" aria-label={description(h.code)}><WeatherIcon code={h.code} size={12} /></span>}
+        <span>{h.hour}</span>
+        <span>
+          {h.temp == null ? "—" : `${Math.round(h.temp)}°`}
+          {h.code == null ? <span className="h-3" /> : <span role="img" aria-label={description(h.code)}><WeatherIcon code={h.code} size={12} /></span>}
+        </span>
       </li>)}
     </ul>
     </div>
