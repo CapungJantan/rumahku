@@ -16,6 +16,7 @@ import { Route as GabungRouteImport } from './routes/gabung'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAnggaranRouteImport } from './routes/_authenticated/anggaran'
 import { Route as AuthenticatedBerandaRouteImport } from './routes/_authenticated/beranda'
+import { Route as AuthenticatedCicilanRouteImport } from './routes/_authenticated/cicilan'
 import { Route as AuthenticatedDompetRouteImport } from './routes/_authenticated/dompet'
 import { Route as AuthenticatedGoalsRouteImport } from './routes/_authenticated/goals'
 import { Route as AuthenticatedKalenderRouteImport } from './routes/_authenticated/kalender'
@@ -59,6 +60,11 @@ const AuthenticatedAnggaranRoute = AuthenticatedAnggaranRouteImport.update({
 const AuthenticatedBerandaRoute = AuthenticatedBerandaRouteImport.update({
   id: '/beranda',
   path: '/beranda',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCicilanRoute = AuthenticatedCicilanRouteImport.update({
+  id: '/cicilan',
+  path: '/cicilan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDompetRoute = AuthenticatedDompetRouteImport.update({
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/anggaran': typeof AuthenticatedAnggaranRoute
   '/beranda': typeof AuthenticatedBerandaRoute
+  '/cicilan': typeof AuthenticatedCicilanRoute
   '/dompet': typeof AuthenticatedDompetRoute
   '/goals': typeof AuthenticatedGoalsRoute
   '/kalender': typeof AuthenticatedKalenderRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/anggaran': typeof AuthenticatedAnggaranRoute
   '/beranda': typeof AuthenticatedBerandaRoute
+  '/cicilan': typeof AuthenticatedCicilanRoute
   '/dompet': typeof AuthenticatedDompetRoute
   '/goals': typeof AuthenticatedGoalsRoute
   '/kalender': typeof AuthenticatedKalenderRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/anggaran': typeof AuthenticatedAnggaranRoute
   '/_authenticated/beranda': typeof AuthenticatedBerandaRoute
+  '/_authenticated/cicilan': typeof AuthenticatedCicilanRoute
   '/_authenticated/dompet': typeof AuthenticatedDompetRoute
   '/_authenticated/goals': typeof AuthenticatedGoalsRoute
   '/_authenticated/kalender': typeof AuthenticatedKalenderRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/anggaran'
     | '/beranda'
+    | '/cicilan'
     | '/dompet'
     | '/goals'
     | '/kalender'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/anggaran'
     | '/beranda'
+    | '/cicilan'
     | '/dompet'
     | '/goals'
     | '/kalender'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/anggaran'
     | '/_authenticated/beranda'
+    | '/_authenticated/cicilan'
     | '/_authenticated/dompet'
     | '/_authenticated/goals'
     | '/_authenticated/kalender'
@@ -283,6 +295,13 @@ declare module '@tanstack/react-router' {
       path: '/beranda'
       fullPath: '/beranda'
       preLoaderRoute: typeof AuthenticatedBerandaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/cicilan': {
+      id: '/_authenticated/cicilan'
+      path: '/cicilan'
+      fullPath: '/cicilan'
+      preLoaderRoute: typeof AuthenticatedCicilanRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dompet': {
@@ -361,6 +380,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAnggaranRoute: typeof AuthenticatedAnggaranRoute
   AuthenticatedBerandaRoute: typeof AuthenticatedBerandaRoute
+  AuthenticatedCicilanRoute: typeof AuthenticatedCicilanRoute
   AuthenticatedDompetRoute: typeof AuthenticatedDompetRoute
   AuthenticatedGoalsRoute: typeof AuthenticatedGoalsRoute
   AuthenticatedKalenderRoute: typeof AuthenticatedKalenderRoute
@@ -376,6 +396,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAnggaranRoute: AuthenticatedAnggaranRoute,
   AuthenticatedBerandaRoute: AuthenticatedBerandaRoute,
+  AuthenticatedCicilanRoute: AuthenticatedCicilanRoute,
   AuthenticatedDompetRoute: AuthenticatedDompetRoute,
   AuthenticatedGoalsRoute: AuthenticatedGoalsRoute,
   AuthenticatedKalenderRoute: AuthenticatedKalenderRoute,
