@@ -229,7 +229,7 @@ function GoalsPage() {
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px]">
-
+      <Header title="Goals & Arisan" />
       <Screen className="space-y-4 pt-2">
         {/* Ringkasan Akumulasi Impian */}
         <Card className="bg-sand/40 border border-line p-4 space-y-3 shadow-float">
