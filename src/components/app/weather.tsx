@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CloudSun, CloudFog, CloudLightning, MapPin, Search, LocateFixed, CloudRain, Sun } from "lucide-react";
+import { Cloud, CloudSun, CloudFog, CloudDrizzle, CloudSnow, CloudLightning, MapPin, Search, LocateFixed, CloudRain, Sun } from "lucide-react";
 import { z } from "zod";
 import { Btn, Sheet, TextInput } from "./ui";
 
@@ -9,8 +9,20 @@ type Place = z.infer<typeof placeSchema>;
 const weatherSchema = z.object({ timezone: z.string(), current: z.object({ temperature_2m: z.number(), apparent_temperature: z.number(), relative_humidity_2m: z.number(), weather_code: z.number(), wind_speed_10m: z.number(), time: z.string() }), hourly: z.object({ time: z.array(z.string()), temperature_2m: z.array(z.number()), weather_code: z.array(z.number()) }) });
 const areaSchema = z.object({ principalSubdivision: z.string().optional(), city: z.string().optional(), localityInfo: z.object({ administrative: z.array(z.object({ name: z.string(), adminLevel: z.number().optional() })).optional() }).optional() });
 const zones: Record<string, string> = { "Asia/Jakarta": "WIB", "Asia/Pontianak": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT" };
-function description(code: number) { return code === 0 ? "Cerah" : code <= 3 ? "Cerah berawan" : code <= 48 ? "Berkabut" : code >= 95 ? "Hujan petir" : code >= 71 && code <= 86 ? "Salju" : "Hujan"; }
-function WeatherIcon({ code, size = 24 }: { code: number; size?: number }) { const Icon = code === 0 ? Sun : code <= 3 ? CloudSun : code <= 48 ? CloudFog : code >= 95 ? CloudLightning : CloudRain; return <Icon size={size} strokeWidth={1.5} />; }
+// Kode cuaca WMO dari Open-Meteo. Kode yang tidak dikenal tidak ditebak.
+function condition(code: number) {
+  if (code === 0) return { label: "Cerah", Icon: Sun };
+  if (code === 1 || code === 2) return { label: "Berawan", Icon: CloudSun };
+  if (code === 3) return { label: "Mendung", Icon: Cloud };
+  if (code === 45 || code === 48) return { label: "Kabut", Icon: CloudFog };
+  if (code >= 51 && code <= 57) return { label: "Gerimis", Icon: CloudDrizzle };
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { label: "Hujan", Icon: CloudRain };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "Salju", Icon: CloudSnow };
+  if (code === 95 || code === 96 || code === 99) return { label: "Petir", Icon: CloudLightning };
+  return { label: "—", Icon: Cloud };
+}
+function description(code: number) { return condition(code).label; }
+function WeatherIcon({ code, size = 24 }: { code: number; size?: number }) { const { Icon } = condition(code); return <Icon size={size} strokeWidth={1.5} />; }
 
 export function Weather() {
   const [place, setPlace] = useState<Place | null>(null);
