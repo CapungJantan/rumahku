@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { useScrollState } from "@/lib/use-scroll-state";
 import { initial } from "@/lib/format";
 
 export function Mark({ className }: { className?: string }) {
@@ -143,10 +144,14 @@ const TABS = [
 
 export function TabBar() {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const { scrolling } = useScrollState();
   return (
     <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
       <div className="mx-auto max-w-[440px] px-4 app-tab-offset pointer-events-auto">
-        <nav aria-label="Menu utama" className="h-[var(--app-tab-height)] bg-surface border border-line shadow-float flex p-1.5 text-[11px] font-medium text-muted rounded-full">
+        <nav aria-label="Menu utama" className={cn(
+          "h-[var(--app-tab-height)] border border-line shadow-float flex p-1.5 text-[11px] font-medium text-muted rounded-full transition-colors duration-300",
+          scrolling ? "bg-surface/70 backdrop-blur-sm" : "bg-surface",
+        )}>
 
           {TABS.map((t) => {
             const active = path === t.to || path.startsWith(t.to + "/");
