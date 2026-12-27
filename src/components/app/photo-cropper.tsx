@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { toast } from "sonner";
 import { Btn, Sheet } from "@/components/app/ui";
 import {
@@ -32,7 +32,13 @@ export function PhotoCropper({
   onSave: (photo: File) => void;
   shape?: keyof typeof SHAPES;
 }) {
-  const { frame: FRAME, output, title } = SHAPES[shape];
+  const { frame, output, title } = SHAPES[shape];
+  // Latar: bingkai selebar kartu (hampir selebar layar) dengan rasio 4:3 seperti di halaman.
+  const FRAME = useMemo(() => {
+    if (shape !== "banner" || typeof window === "undefined") return frame;
+    const width = Math.min(420, window.innerWidth - 32);
+    return { width, height: Math.round((width * 3) / 4) };
+  }, [shape, frame, file]);
   const [url, setUrl] = useState<string | null>(null);
   const [image, setImage] = useState<Size | null>(null);
   const [crop, setCrop] = useState<Crop>({ zoom: 1, x: 0, y: 0 });
@@ -113,7 +119,7 @@ export function PhotoCropper({
     <Sheet open={!!file} onClose={busy ? () => {} : onCancel} title={title}>
       <div className="flex flex-col items-center gap-4">
         <div
-          className="relative cursor-grab touch-none select-none overflow-hidden rounded-2xl bg-sand active:cursor-grabbing"
+          className={`relative shrink-0 cursor-grab touch-none select-none overflow-hidden bg-sand active:cursor-grabbing ${shape === "circle" ? "rounded-2xl" : "-mx-5"}`}
           style={FRAME}
           onPointerDown={handleDown}
           onPointerMove={handleMove}
@@ -155,7 +161,7 @@ export function PhotoCropper({
             <span className="pointer-events-none absolute inset-0 rounded-full border-2 border-white shadow-[0_0_0_999px_rgba(0,0,0,0.45)]" />
           ) : (
             // Pratinjau gradasi memudar seperti di halaman
-            <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-40% to-bg" />
+            <span className="pointer-events-none absolute inset-0 border-2 border-white bg-gradient-to-b from-transparent from-40% to-bg" />
           )}
         </div>
         <label className="flex w-full items-center gap-3 text-[12px] text-muted">
