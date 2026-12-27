@@ -337,7 +337,7 @@ function KeluargaPage() {
 
   
   return (
-    <div className="mx-auto max-w-[440px]">
+    <div className="mx-auto">
 
       <Screen className="space-y-4 pt-2">
         {/* Profil Keluarga */}

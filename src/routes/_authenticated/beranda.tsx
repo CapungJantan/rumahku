@@ -95,7 +95,7 @@ export const Route = createFileRoute("/_authenticated/beranda")({
 function HomeError() {
   const router = useRouter();
   const { reset } = useQueryErrorResetBoundary();
-  return <div className="mx-auto max-w-[440px] p-5"><Header title="Beranda" /><Empty title="Beranda belum bisa dimuat" text="Periksa koneksi dan coba lagi." action={<Btn onClick={() => { reset(); void router.invalidate(); }}><RefreshCw size={16} />Coba lagi</Btn>} /></div>;
+  return <div className="mx-auto p-5"><Header title="Beranda" /><Empty title="Beranda belum bisa dimuat" text="Periksa koneksi dan coba lagi." action={<Btn onClick={() => { reset(); void router.invalidate(); }}><RefreshCw size={16} />Coba lagi</Btn>} /></div>;
 }
 
 function Page() {
@@ -109,7 +109,7 @@ function Page() {
   if (!data) return <FamilyStart />;
     if (data.me.relation?.startsWith("PENDING:")) {
       return (
-        <div className="min-h-screen mx-auto max-w-[440px]">
+        <div className="min-h-screen mx-auto">
           <Screen className="pt-10 text-center space-y-4">
             <div className="bg-surface rounded-[28px] p-6 space-y-4">
               <h2 className="font-display font-semibold text-[24px] leading-tight">
@@ -150,7 +150,7 @@ function Page() {
     await router.navigate({ to: "/", replace: true });
   }
     return (
-    <div className="min-h-screen mx-auto max-w-[440px]">
+    <div className="min-h-screen mx-auto">
 
       {/* Sambutan & Cuaca mengalir di bawah header */}
       <section className="bg-terra text-surface rounded-b-[32px] px-5 pt-1 pb-6">

@@ -177,6 +177,7 @@ html[data-inactivity-active="locked"] body { background-color: var(--lock); }
 @utility font-num {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Animasi kartu pilihan keluarga */

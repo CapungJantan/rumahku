@@ -57,7 +57,7 @@ function AnggaranPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[440px]">
+    <div className="mx-auto">
       <Screen className="space-y-4">
         <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
           <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink"><ArrowLeft size={18} /></Link>

@@ -393,7 +393,7 @@ function KeuanganPage() {
         <Card className="bg-surface border border-line shadow-float p-5 space-y-4">
           <div>
             <Eyebrow>KEKAYAAN KELUARGA</Eyebrow>
-            <div className="text-[32px] font-display font-semibold text-ink tracking-tight mt-0.5">
+            <div className="text-[length:clamp(22px,8.5vw,32px)] sm:text-[40px] font-display font-semibold text-ink tracking-tight mt-0.5">
               <Money value={totalKas} />
             </div>
             <div className="flex items-center gap-1.5 text-[12px] text-sage font-medium mt-1">

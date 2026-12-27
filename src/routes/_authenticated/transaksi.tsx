@@ -89,7 +89,7 @@ function TransaksiPage() {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-[440px]">
+      <div className="mx-auto">
         <Screen className="space-y-4">
           {header}
           <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">Buat atau gabung keluarga dulu di Beranda.</Card>
@@ -185,7 +185,7 @@ function TransaksiPage() {
   const exportPeriod = `${PERIODS.find(([id]) => id === period)?.[1] ?? "Semua Periode"}${range.startDate ? ` · ${range.startDate} – ${range.endDate}` : ""} · ${typeLabel} · ${categories.find((c) => c.id === filterCategory)?.name ?? "Semua Kategori"}${historySearch ? ` · Cari: ${historySearch}` : ""}`;
 
     return (
-    <div className="mx-auto max-w-[440px]">
+    <div className="mx-auto">
       <Screen className="space-y-3">
         {/* Header Freeze: Judul dan Tombol Filter Rapat & Menetap Bersama */}
         <div className="sticky top-16 z-20 -mx-5 px-5 pt-2 pb-2.5 bg-bg space-y-2 border-b border-line/40">

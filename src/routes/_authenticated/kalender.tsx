@@ -328,7 +328,7 @@ function KalenderPage() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px] relative">
+    <div className="min-h-screen mx-auto relative">
 
       <Screen className="space-y-4 pt-2">
         {/* 1. Kartu Kalender Bulanan */}

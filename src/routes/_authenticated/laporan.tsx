@@ -68,7 +68,7 @@ function LaporanPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[440px]">
+    <div className="mx-auto">
       <Screen className="space-y-3">
         <div className="sticky top-16 z-20 -mx-5 px-5 pt-2 pb-2.5 bg-bg space-y-2 border-b border-line/40">
           <div className="flex items-center gap-3">

@@ -83,7 +83,7 @@ function DompetPage() {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-[440px]">
+      <div className="mx-auto">
         <Screen className="space-y-4">
           {header(false)}
           <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">Buat atau gabung keluarga dulu di Beranda.</Card>
@@ -148,7 +148,7 @@ function DompetPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[440px]">
+    <div className="mx-auto">
       <Screen className="space-y-4">
         {header(true)}
 

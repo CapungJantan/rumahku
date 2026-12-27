@@ -128,7 +128,7 @@ function AuthenticatedLayout() {
       {chrome && (
       <>
       {/* Header Freeze Menetap di Seluruh Halaman */}
-      <div data-app-topbar className={`fixed top-0 inset-x-0 z-[60] transition-colors duration-300 ${scrolled ? "bg-terra/90" : "bg-terra"} text-surface h-16 px-5 flex items-center justify-between gap-3 max-w-[440px] mx-auto`}>
+      <div data-app-topbar className={`fixed top-0 inset-x-0 z-[60] transition-colors duration-300 ${scrolled ? "bg-terra/90" : "bg-terra"} text-surface h-16 px-5 flex items-center justify-between gap-3 mx-auto`}>
         <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center gap-2 min-w-0">
           <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
             <Mark className="w-5 h-5" />
@@ -158,7 +158,7 @@ function AuthenticatedLayout() {
                 onClick={() => { setProfileOpen(false); setConfirmOut(false); }} 
               />
 
-              <div className="absolute top-0 right-0 z-[70] w-[220px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2 pt-0 animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute top-0 right-0 z-[70] w-[220px] sm:w-[260px] bg-surface text-ink rounded-2xl shadow-xl border border-line p-2 pt-0 animate-in fade-in zoom-in-95 duration-150">
                 <div>
                   <div className="h-11 flex items-center pr-11 pl-1 text-left">
                     <p className="font-semibold text-[13px] leading-tight truncate">{meName}</p>

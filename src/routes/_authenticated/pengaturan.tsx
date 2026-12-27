@@ -64,7 +64,7 @@ function PengaturanPage() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px]">
+    <div className="min-h-screen mx-auto">
       <Screen className="space-y-5 pt-3">
         {/* Ringkasan Akun */}
         <Card className="bg-surface border border-line p-4 space-y-0.5">

@@ -70,7 +70,7 @@ function GoalsPage() {
 
   if (!data || !data.family || !data.me) {
     return (
-      <div className="min-h-screen mx-auto max-w-[440px] overflow-x-hidden">
+      <div className="min-h-screen mx-auto overflow-x-hidden">
         <Header title="Goals & Arisan" />
         <Screen className="pt-8 text-center text-sm text-muted">Memuat data...</Screen>
       </div>
@@ -229,7 +229,7 @@ function GoalsPage() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px]">
+    <div className="min-h-screen mx-auto">
       <Screen className="space-y-4 pt-2">
         {/* Ringkasan Akumulasi Impian */}
         <Card className="bg-sand/40 border border-line p-4 space-y-3 shadow-float">
@@ -238,7 +238,7 @@ function GoalsPage() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
                 Total Tabungan Impian
               </span>
-              <div className="text-[22px] font-extrabold text-ink font-display mt-0.5">
+              <div className="text-[length:clamp(17px,6vw,22px)] sm:text-[28px] font-extrabold text-ink font-display mt-0.5">
                 <Money value={totalSaved} />
               </div>
               <span className="text-[12px] text-muted">

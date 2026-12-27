@@ -74,7 +74,7 @@ function CardFace({ wallet }: { wallet: WalletWithBalance }) {
       </div>
       <p className="text-[16px] font-semibold mt-3 truncate" title={wallet.name}>{wallet.name}</p>
       <p className="text-[10px] opacity-75 mt-3">{card ? "TAGIHAN" : "SALDO"}</p>
-      <p className="font-display text-[22px] font-semibold break-all"><Money value={card ? card.debt : wallet.balance} /></p>
+      <p className="font-display text-[length:clamp(17px,5.5vw,22px)] font-semibold"><Money value={card ? card.debt : wallet.balance} /></p>
       {card && (
         <p className="text-[12px] font-medium truncate">
           {card.remaining === null ? "Limit belum diisi" : <>Sisa limit <Money value={card.remaining} /></>}

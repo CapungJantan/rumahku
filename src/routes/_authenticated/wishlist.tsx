@@ -196,7 +196,7 @@ function WishlistPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[440px]">
+    <div className="mx-auto">
       <Screen className="space-y-4">
         {/* Header Bersih */}
         <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">

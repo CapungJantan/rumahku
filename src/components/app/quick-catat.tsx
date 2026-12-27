@@ -93,7 +93,7 @@ export function QuickCatat() {
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-40 pointer-events-none">
-        <div className="relative mx-auto max-w-[440px]">
+        <div className="relative mx-auto max-w-[440px] sm:max-w-[640px]">
           {mode && (
             <div
               role="dialog"

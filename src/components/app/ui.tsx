@@ -147,9 +147,9 @@ export function TabBar() {
   const { scrolling } = useScrollState();
   return (
     <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
-      <div className="mx-auto max-w-[440px] px-4 app-tab-offset pointer-events-auto">
+      <div className="mx-auto max-w-[440px] sm:max-w-[640px] px-4 app-tab-offset pointer-events-auto">
         <nav aria-label="Menu utama" className={cn(
-          "h-[var(--app-tab-height)] border border-line shadow-float flex p-1.5 text-[11px] font-medium text-muted rounded-full backdrop-blur-sm transition-colors duration-300",
+          "h-[var(--app-tab-height)] border border-line shadow-float flex p-1.5 text-[11px] sm:text-[13px] font-medium text-muted rounded-full backdrop-blur-sm transition-colors duration-300",
           scrolling ? "bg-surface/70" : "bg-surface",
         )}>
 
@@ -666,7 +666,7 @@ export function Sheet({
       {/* Kotak kartu melayang di tengah */}
       <div
         className={cn(
-          "relative w-full max-w-[420px] bg-surface rounded-[26px] max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl transition-all duration-200 flex flex-col",
+          "relative w-full max-w-[420px] sm:max-w-[600px] bg-surface rounded-[26px] max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl transition-all duration-200 flex flex-col",
           className,
           open ? "scale-100 opacity-100" : "scale-95 opacity-0"
         )}
