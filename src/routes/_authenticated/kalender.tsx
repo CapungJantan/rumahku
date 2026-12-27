@@ -27,9 +27,9 @@ import { Money } from "@/components/app/money";
 export const Route = createFileRoute("/_authenticated/kalender")({
   head: () => ({
     meta: [
-      { title: "Kalender & Jadwal · Rumahku" },
+      { title: "Kalender & Jadwal · Ruma" },
       { name: "description", content: "Agenda acara, tugas, dan jadwal harian keluarga." },
-      { property: "og:title", content: "Kalender & Jadwal · Rumahku" },
+      { property: "og:title", content: "Kalender & Jadwal · Ruma" },
       { property: "og:description", content: "Agenda acara, tugas, dan jadwal harian keluarga." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

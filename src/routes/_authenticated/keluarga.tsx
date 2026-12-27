@@ -27,9 +27,9 @@ export const Route = createFileRoute("/_authenticated/keluarga")({
   validateSearch: (search): { tab?: "requests" } => (search["tab"] === "requests" ? { tab: "requests" } : {}),
   head: () => ({
     meta: [
-      { title: "Keluarga · Rumahku" },
+      { title: "Keluarga · Ruma" },
       { name: "description", content: "Profil anggota keluarga, struktur silsilah, permohonan wishlist, dan jurnal cerita keluarga." },
-      { property: "og:title", content: "Keluarga · Rumahku" },
+      { property: "og:title", content: "Keluarga · Ruma" },
       { property: "og:description", content: "Profil anggota keluarga, struktur silsilah, permohonan wishlist, dan jurnal cerita keluarga." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

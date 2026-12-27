@@ -11,7 +11,7 @@ import { Btn, Card, Field, Screen, Select, Sheet, TextInput } from "@/components
 import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/cicilan")({
-  head: () => ({ meta: [{ title: "Cicilan · Rumahku" }] }),
+  head: () => ({ meta: [{ title: "Cicilan · Ruma" }] }),
   component: CicilanPage,
 });
 

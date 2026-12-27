@@ -76,7 +76,7 @@ export async function makeReportFile(format: "pdf" | "xlsx", report: Report, wal
       y = 800;
     }
   };
-  page.drawText(safe(`Rumahku | Laporan ${monthName(report.month)}`), { x: 30, y, font: bold, size: 16 });
+  page.drawText(safe(`Ruma | Laporan ${monthName(report.month)}`), { x: 30, y, font: bold, size: 16 });
   y -= 20;
   page.drawText(safe(`Pemasukan ${rp(report.totalIncome)} | Pengeluaran ${rp(report.totalExpense)} | Selisih ${rp(report.totalIncome - report.totalExpense).replace("−", "-")}`), { x: 30, y, font, size: 10 });
   y -= 28;

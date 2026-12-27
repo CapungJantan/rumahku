@@ -29,7 +29,7 @@ const DATE_INPUT_CLASS =
 export const Route = createFileRoute("/_authenticated/transaksi")({
   head: () => ({
     meta: [
-      { title: "Riwayat Transaksi · Rumahku" },
+      { title: "Riwayat Transaksi · Ruma" },
       { name: "description", content: "Semua catatan pemasukan, pengeluaran, dan transfer keluarga." },
     ],
   }),

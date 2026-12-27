@@ -52,7 +52,7 @@ export async function makeTransactionFile(format: "pdf" | "xlsx", transactions: 
   let page = pdf.addPage([842, 595]); let y = 0;
   const xs = [30, 96, 170, 290, 410, 640, 728]; const widths = [62, 70, 116, 116, 226, 84, 84];
   function addHeader() {
-    page.drawText("Rumahku | Riwayat Transaksi", { x: 30, y: 558, font: bold, size: 17 });
+    page.drawText("Ruma | Riwayat Transaksi", { x: 30, y: 558, font: bold, size: 17 });
     page.drawText(safe(period), { x: 30, y: 537, font, size: 10 });
     page.drawText(safe(`${rows.length} transaksi | Pemasukan ${rp(income)} | Pengeluaran ${rp(expense)}`), { x: 30, y: 519, font, size: 10 });
     ["Tanggal", "Tipe", "Kategori", "Dompet", "Keterangan", "Debet (Rp)", "Kredit (Rp)"].forEach((text, i) => {

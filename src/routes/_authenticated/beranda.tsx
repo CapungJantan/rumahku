@@ -83,7 +83,7 @@ export function MiniDragonflyLoading() {
 
 export const Route = createFileRoute("/_authenticated/beranda")({
   loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery()); },
-  head: () => ({ meta: [{ title: "Beranda · Rumahku" }, { name: "description", content: "Cuaca lokal, pengingat keluarga, goals, saldo dompet, dan transaksi terbaru di Rumahku." }, { property: "og:title", content: "Beranda · Rumahku" }, { property: "og:description", content: "Ringkasan keuangan dan agenda keluarga hari ini." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Beranda · Ruma" }, { name: "description", content: "Cuaca lokal, pengingat keluarga, goals, saldo dompet, dan transaksi terbaru di Ruma." }, { property: "og:title", content: "Beranda · Ruma" }, { property: "og:description", content: "Ringkasan keuangan dan agenda keluarga hari ini." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   pendingComponent: MiniDragonflyLoading,
   errorComponent: HomeError,
   notFoundComponent: () => <Empty title="Beranda tidak ditemukan" />,
@@ -191,7 +191,7 @@ function Page() {
           <div className="flex items-center gap-3 bg-sand rounded-[22px] p-4"><Avatar name={data.me.name} size={52} /><div className="min-w-0"><p className="font-semibold text-[15px] break-words">{data.me.name}</p><p className="text-muted text-[12px] mt-0.5 break-words">{data.me.relation || "Anggota keluarga"}</p></div></div>
           <Btn variant="secondary" className="w-full !justify-start !px-4" onClick={() => { setConfirmOut(false); setPanel("alerts"); }}><Bell size={18} /><span className="flex-1 text-left">Notifikasi</span><span className="text-[12px] text-muted">{reminders.length}</span><ChevronRight size={16} /></Btn>
           <div className="bg-surface border border-line rounded-[22px]"><div className="p-4"><p className="text-muted text-[11px] uppercase">Keluarga</p><p className="text-[14px] font-semibold mt-1 break-words">{data.family.name}</p></div><div className="p-4 border-t border-line"><p className="text-muted text-[11px] uppercase">Anggota</p><p className="text-[14px] font-semibold mt-1">{data.members.length} orang</p></div></div>
-          {confirmOut ? <div className="bg-terra/10 rounded-[22px] p-4"><p className="text-[13px]">Keluar dari Rumahku? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p><div className="flex gap-2 mt-3"><Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn><Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn></div></div> : <Btn variant="secondary" className="w-full" onClick={() => setConfirmOut(true)}><LogOut size={18} />Keluar</Btn>}
+          {confirmOut ? <div className="bg-terra/10 rounded-[22px] p-4"><p className="text-[13px]">Keluar dari Ruma? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p><div className="flex gap-2 mt-3"><Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn><Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn></div></div> : <Btn variant="secondary" className="w-full" onClick={() => setConfirmOut(true)}><LogOut size={18} />Keluar</Btn>}
         </div>
       </Sheet>
     </div>

@@ -195,7 +195,7 @@ export async function registerBiometric(userId: string, email: string): Promise<
     const credential = (await navigator.credentials.create({
       publicKey: {
         challenge,
-        rp: { name: "Rumahku PWA" },
+        rp: { name: "Ruma PWA" },
         user: {
           id: new TextEncoder().encode(userId || "user"),
           name: email || "user@rumahku",

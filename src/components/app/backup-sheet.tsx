@@ -29,7 +29,7 @@ export function BackupSheet({
     setWorking("backup");
     try {
       const payload = {
-        app: "Rumahku",
+        app: "Ruma",
         version: "1.0",
         exported_at: new Date().toISOString(),
         family: { id: familyId, name: familyName },
@@ -37,14 +37,14 @@ export function BackupSheet({
       };
       const fileData = JSON.stringify(payload, null, 2);
       const safeName = familyName.toLowerCase().replace(/[^a-z0-9]/g, "-");
-      const fileName = `rumahku-${safeName}-${new Date().toISOString().split("T")[0]}.json`;
+      const fileName = `ruma-${safeName}-${new Date().toISOString().split("T")[0]}.json`;
 
       if ("showSaveFilePicker" in window) {
         try {
           const handle = await (window as any).showSaveFilePicker({
             suggestedName: fileName,
             types: [
-              { description: "JSON Backup Rumahku", accept: { "application/json": [".json"] } },
+              { description: "JSON Backup Ruma", accept: { "application/json": [".json"] } },
             ],
           });
           const stream = await handle.createWritable();
@@ -91,7 +91,7 @@ export function BackupSheet({
     setWorking("restore");
     try {
       const parsed = JSON.parse(await file.text());
-      if (parsed.app !== "Rumahku" || !parsed.data)
+      if (!["Ruma", "Rumahku"].includes(parsed.app) || !parsed.data)
         throw new Error("Format file cadangan tidak valid.");
       const { saved, failed } = await restoreBackup(familyId, parsed.data);
       await queryClient.invalidateQueries();

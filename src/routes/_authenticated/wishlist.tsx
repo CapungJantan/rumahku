@@ -13,9 +13,9 @@ import { Money } from "@/components/app/money";
 export const Route = createFileRoute("/_authenticated/wishlist")({
   head: () => ({
     meta: [
-      { title: "Wishlist Barang · Rumahku" },
+      { title: "Wishlist Barang · Ruma" },
       { name: "description", content: "Daftar barang impian keluarga & pencatatan pengeluarannya saat dibeli." },
-      { property: "og:title", content: "Wishlist Barang · Rumahku" },
+      { property: "og:title", content: "Wishlist Barang · Ruma" },
       { property: "og:description", content: "Daftar barang impian keluarga & pencatatan pengeluarannya saat dibeli." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

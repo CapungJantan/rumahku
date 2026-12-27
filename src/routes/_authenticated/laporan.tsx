@@ -15,7 +15,7 @@ import { Money } from "@/components/app/money";
 export const Route = createFileRoute("/_authenticated/laporan")({
   head: () => ({
     meta: [
-      { title: "Laporan · Rumahku" },
+      { title: "Laporan · Ruma" },
       { name: "description", content: "Laporan pemasukan dan pengeluaran keluarga per bulan." },
     ],
   }),
@@ -59,7 +59,7 @@ function LaporanPage() {
     setReady(null);
     try {
       const blob = await makeReportFile(format, report, data.wallets, data.categories);
-      setReady({ blob, name: `rumahku-laporan-${month}.${format}` });
+      setReady({ blob, name: `ruma-laporan-${month}.${format}` });
     } catch {
       toast.error("Berkas laporan gagal dibuat. Coba lagi.");
     } finally {
