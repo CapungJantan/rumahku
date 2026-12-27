@@ -6,14 +6,17 @@ import {
   centerCrop,
   clampCrop,
   cropScale,
-  sourceSquare,
+  sourceRect,
   zoomAt,
   type Crop,
   type Size,
 } from "@/lib/photo-crop";
 
-const FRAME = 256;
-const OUTPUT = 640;
+// Ukuran bingkai di layar dan lebar maksimum hasil simpan.
+const SHAPES = {
+  circle: { frame: { width: 256, height: 256 }, output: 640, title: "Atur Foto" },
+  banner: { frame: { width: 272, height: 204 }, output: 1280, title: "Atur Latar" },
+};
 
 /** Layar atur foto: geser, cubit atau penggeser untuk zoom, lalu simpan isi bingkai. */
 export function PhotoCropper({
@@ -21,12 +24,15 @@ export function PhotoCropper({
   busy,
   onCancel,
   onSave,
+  shape = "circle",
 }: {
   file: File | null;
   busy: boolean;
   onCancel: () => void;
   onSave: (photo: File) => void;
+  shape?: keyof typeof SHAPES;
 }) {
+  const { frame: FRAME, output, title } = SHAPES[shape];
   const [url, setUrl] = useState<string | null>(null);
   const [image, setImage] = useState<Size | null>(null);
   const [crop, setCrop] = useState<Crop>({ zoom: 1, x: 0, y: 0 });
@@ -72,9 +78,10 @@ export function PhotoCropper({
 
   function save() {
     if (!image || !img.current) return;
-    const area = sourceSquare(crop, image, FRAME);
+    const area = sourceRect(crop, image, FRAME);
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = Math.max(1, Math.min(OUTPUT, Math.round(area.size)));
+    canvas.width = Math.max(1, Math.min(output, Math.round(area.width)));
+    canvas.height = Math.max(1, Math.round((canvas.width * FRAME.height) / FRAME.width));
     const context = canvas.getContext("2d")!;
     // Latar putih agar bagian transparan tidak menjadi hitam pada JPEG.
     context.fillStyle = "#fff";
@@ -83,8 +90,8 @@ export function PhotoCropper({
       img.current,
       area.x,
       area.y,
-      area.size,
-      area.size,
+      area.width,
+      area.height,
       0,
       0,
       canvas.width,
@@ -103,11 +110,11 @@ export function PhotoCropper({
   const scale = image ? cropScale(image, FRAME, crop.zoom) : 0;
 
   return (
-    <Sheet open={!!file} onClose={busy ? () => {} : onCancel} title="Atur Foto">
+    <Sheet open={!!file} onClose={busy ? () => {} : onCancel} title={title}>
       <div className="flex flex-col items-center gap-4">
         <div
           className="relative cursor-grab touch-none select-none overflow-hidden rounded-2xl bg-sand active:cursor-grabbing"
-          style={{ width: FRAME, height: FRAME }}
+          style={FRAME}
           onPointerDown={handleDown}
           onPointerMove={handleMove}
           onPointerUp={handleUp}
@@ -143,8 +150,13 @@ export function PhotoCropper({
               }
             />
           )}
-          {/* Bagian di luar lingkaran digelapkan */}
-          <span className="pointer-events-none absolute inset-0 rounded-full border-2 border-white shadow-[0_0_0_999px_rgba(0,0,0,0.45)]" />
+          {shape === "circle" ? (
+            // Bagian di luar lingkaran digelapkan
+            <span className="pointer-events-none absolute inset-0 rounded-full border-2 border-white shadow-[0_0_0_999px_rgba(0,0,0,0.45)]" />
+          ) : (
+            // Pratinjau gradasi memudar seperti di halaman
+            <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-40% to-bg" />
+          )}
         </div>
         <label className="flex w-full items-center gap-3 text-[12px] text-muted">
           Zoom
@@ -157,7 +169,8 @@ export function PhotoCropper({
             disabled={!image || busy}
             onChange={(e) => {
               const zoom = Number(e.target.value);
-              if (image) setCrop((c) => zoomAt(c, zoom, FRAME / 2, FRAME / 2, image, FRAME));
+              if (image)
+                setCrop((c) => zoomAt(c, zoom, FRAME.width / 2, FRAME.height / 2, image, FRAME));
             }}
             className="h-10 flex-1 accent-terra"
           />
