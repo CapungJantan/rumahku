@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { categoryOf } from "./category-icon";
 import { buildReminders } from "./reminders";
-import type { Bill, Member, RequestRow, Task } from "./data";
+import type { Bill, EventRow, Member, RequestRow, Task } from "./data";
 
 const bill = (id: string, name: string, due_date: string) => ({ id, name, due_date, kind: "Tagihan", amount: 1000 }) as Bill;
 
@@ -16,7 +16,12 @@ describe("pengingat Beranda", () => {
     );
     expect(list.map((r) => [r.id, r.level])).toEqual([["late", "late"], ["task", "today"], ["soon", "soon"], ["req", "wait"]]);
     expect(list[0]?.when).toBe("Terlewat 2 hari");
-    expect(list[1]?.when).toBe("Hari ini · Dika");
+    expect(list[1]?.when).toBe("Hari ini");
+    expect(list[1]?.label).toBe("Tugas · Dika");
+  });
+  it("memberi label Acara pada agenda tanpa nominal", () => {
+    const [event] = buildReminders([], [], [], [], "2026-12-27", [{ id: "e", title: "Kumpul", start_at: "2026-12-28T12:00:00" } as EventRow]);
+    expect(event).toMatchObject({ label: "Acara", when: "Besok", amount: null, to: "/kalender" });
   });
   it("menebak ikon dari kata utuh saja", () => {
     expect(categoryOf("Air PDAM")).toBe("air");

@@ -141,7 +141,7 @@ function Page() {
     }
   
   const summary = homeSummary(data.wallets, data.transactions, data.goals, data.bills, data.tasks, data.events, today);
-  const reminders = buildReminders([...summary.overdueBills, ...summary.dueBills], summary.dueTasks, data.requests, data.members, today);
+  const reminders = buildReminders([...summary.overdueBills, ...summary.dueBills], summary.dueTasks, data.requests, data.members, today, summary.upcomingEvents);
   async function signOut() {
     setBusy(true);
     const { error } = await supabase.auth.signOut();

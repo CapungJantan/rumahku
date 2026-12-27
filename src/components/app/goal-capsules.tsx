@@ -21,7 +21,7 @@ export function GoalCapsules({ goals }: { goals: Goal[] }) {
         return (
           <li key={g.id}>
             <Link to="/goals" className="relative flex h-20 items-center motion-safe:transition-transform active:translate-y-0.5">
-              <span className="ml-10 flex h-14 min-w-0 flex-1 items-stretch overflow-hidden rounded-r-full border-[1.5px] border-ink bg-surface pl-10">
+              <span className="ml-10 flex h-14 min-w-0 flex-1 items-stretch overflow-hidden rounded-r-full border border-line bg-surface pl-10">
                 <span className="grid w-11 shrink-0 place-items-center text-[#FFFFFF]" style={{ backgroundColor: tone }}>
                   <Icon size={21} strokeWidth={1.7} aria-hidden="true" />
                 </span>
@@ -34,7 +34,7 @@ export function GoalCapsules({ goals }: { goals: Goal[] }) {
               </span>
               <span className="absolute left-0 top-0 grid h-20 w-20 place-items-center">
                 <svg width="80" height="80" viewBox="0 0 80 80" className="absolute inset-0 -rotate-90" aria-hidden="true">
-                  <circle cx="40" cy="40" r="39" fill="var(--surface)" stroke="var(--ink)" strokeWidth="1.5" />
+                  <circle cx="40" cy="40" r="39" fill="var(--surface)" stroke="var(--line)" strokeWidth="1" />
                   <circle cx="40" cy="40" r={R} fill="none" stroke="var(--sand)" strokeWidth="9" />
                   <circle cx="40" cy="40" r={R} fill="none" stroke={tone} strokeWidth="9" strokeLinecap="round" strokeDasharray={LENGTH} strokeDashoffset={LENGTH * (1 - pct / 100)} />
                 </svg>
