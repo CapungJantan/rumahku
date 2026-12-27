@@ -187,14 +187,6 @@ export function FamilyProfile({
         <span className="font-mono font-bold tracking-widest text-terra">{family.invite_code}</span>
         <IconCopy size={14} />
       </button>
-      <dl className="mt-1 flex divide-x divide-line">
-        {stats.map((s) => (
-          <div key={s.label} className="flex min-w-[88px] flex-col-reverse px-3">
-            <dt className="text-[11px] text-muted">{s.label}</dt>
-            <dd className="text-[17px] font-bold text-ink">{s.value}</dd>
-          </div>
-        ))}
-      </dl>
       <PhotoCropper file={picked} busy={busy} onCancel={() => setPicked(null)} onSave={savePhoto} />
       <PhotoCropper
         shape="banner"
