@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Camera, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadPhoto, usePhoto, type Family } from "@/lib/data";
+import { uploadPhoto, useFamilyBackground, usePhoto, type Family } from "@/lib/data";
 import { IconCopy } from "@/components/app/icons";
 import { PhotoCropper } from "@/components/app/photo-cropper";
 
@@ -23,6 +23,8 @@ export function FamilyProfile({
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<File | null>(null);
   const { data: photo } = usePhoto(family.cover_url);
+  const [pickedBg, setPickedBg] = useState<File | null>(null);
+  const { data: background } = useFamilyBackground(family.id);
 
   function pickPhoto(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -52,6 +54,24 @@ export function FamilyProfile({
     }
   }
 
+  function pickBackground(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) setPickedBg(file);
+  }
+
+  async function saveBackground(file: File) {
+    setBusy(true);
+    try {
+      if (!(await uploadPhoto(family.id, file, "latar"))) return;
+      await qc.invalidateQueries({ queryKey: ["background", family.id] });
+      toast.success("Latar diperbarui.");
+      setPickedBg(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const avatar = (
     <span className="grid h-24 w-24 place-items-center overflow-hidden rounded-full border-2 border-surface bg-sand text-4xl">
       {photo ? (
@@ -63,10 +83,30 @@ export function FamilyProfile({
   );
 
   return (
-    <header className="flex flex-col items-center gap-2 pt-1 text-center">
+    <header className="flex flex-col items-center gap-2 text-center">
+      {/* Latar gaya TikTok: selebar layar, memudar di bawah */}
+      <div className="relative -mx-5 -mt-2 aspect-[4/3] self-stretch overflow-hidden bg-sand">
+        {background && <img src={background} alt="" className="h-full w-full object-cover" />}
+        <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-40% to-bg" />
+        {canEdit && (
+          <label
+            className={`absolute right-3 top-3 flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-black/45 px-4 text-[12px] font-semibold text-white focus-within:ring-2 focus-within:ring-terra ${busy ? "opacity-50" : ""}`}
+          >
+            <Camera size={15} />
+            {background ? "Ubah latar" : "Tambah latar"}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={busy}
+              onChange={pickBackground}
+            />
+          </label>
+        )}
+      </div>
       {canEdit ? (
         <label
-          className={`relative cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-terra ${busy ? "opacity-50" : ""}`}
+          className={`relative -mt-16 cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-terra ${busy ? "opacity-50" : ""}`}
         >
           {avatar}
           <span className="absolute bottom-0 right-0 grid h-8 w-8 place-items-center rounded-full border-2 border-bg bg-terra text-surface">
@@ -82,7 +122,7 @@ export function FamilyProfile({
           />
         </label>
       ) : (
-        avatar
+        <div className="relative -mt-16">{avatar}</div>
       )}
       <h2 className="font-display text-[20px] font-bold text-ink">{family.name}</h2>
       <button
@@ -104,6 +144,13 @@ export function FamilyProfile({
         ))}
       </dl>
       <PhotoCropper file={picked} busy={busy} onCancel={() => setPicked(null)} onSave={savePhoto} />
+      <PhotoCropper
+        shape="banner"
+        file={pickedBg}
+        busy={busy}
+        onCancel={() => setPickedBg(null)}
+        onSave={saveBackground}
+      />
     </header>
   );
 }
