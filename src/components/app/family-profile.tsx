@@ -72,6 +72,38 @@ export function FamilyProfile({
     }
   }
 
+  async function removeBackground() {
+    if (!confirm("Hapus latar?")) return;
+    setBusy(true);
+    try {
+      const marker = new File([], "latar.kosong", { type: "image/jpeg" });
+      if (!(await uploadPhoto(family.id, marker, "latar"))) return;
+      await qc.invalidateQueries({ queryKey: ["background", family.id] });
+      toast.success("Latar dihapus.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removePhoto() {
+    if (!confirm("Hapus foto keluarga?")) return;
+    setBusy(true);
+    try {
+      const { data, error } = await supabase
+        .from("families")
+        .update({ cover_url: null })
+        .eq("id", family.id)
+        .select("id");
+      if (error || !data?.length) throw error ?? new Error("Tidak ada izin");
+      await qc.invalidateQueries({ queryKey: ["beranda"] });
+      toast.success("Foto keluarga dihapus.");
+    } catch {
+      toast.error("Foto belum bisa dihapus. Coba lagi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const avatar = (
     <span className="grid h-24 w-24 place-items-center overflow-hidden rounded-full border-2 border-surface bg-sand text-4xl">
       {photo ? (
@@ -88,6 +120,16 @@ export function FamilyProfile({
       <div className="relative -mx-5 -mt-2 aspect-[4/3] self-stretch overflow-hidden bg-sand">
         {background && <img src={background} alt="" className="h-full w-full object-cover" />}
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-40% to-bg" />
+        {canEdit && background && (
+          <button
+            type="button"
+            onClick={removeBackground}
+            disabled={busy}
+            className="absolute left-3 top-3 h-10 rounded-full bg-black/45 px-4 text-[12px] font-semibold text-white disabled:opacity-50"
+          >
+            Hapus latar
+          </button>
+        )}
         {canEdit && (
           <label
             className={`absolute right-3 top-3 flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-black/45 px-4 text-[12px] font-semibold text-white focus-within:ring-2 focus-within:ring-terra ${busy ? "opacity-50" : ""}`}
@@ -123,6 +165,16 @@ export function FamilyProfile({
         </label>
       ) : (
         <div className="relative -mt-16">{avatar}</div>
+      )}
+      {canEdit && family.cover_url && (
+        <button
+          type="button"
+          onClick={removePhoto}
+          disabled={busy}
+          className="px-3 py-1 text-[12px] font-semibold text-terra disabled:opacity-50"
+        >
+          Hapus foto
+        </button>
       )}
       <h2 className="font-display text-[20px] font-bold text-ink">{family.name}</h2>
       <button
