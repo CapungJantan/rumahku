@@ -117,7 +117,7 @@ export function FamilyProfile({
   return (
     <header className="flex flex-col items-center gap-2 text-center">
       {/* Latar gaya TikTok: selebar layar, memudar di bawah */}
-      <div className="relative -mx-5 -mt-2 aspect-[4/3] self-stretch overflow-hidden bg-sand">
+      <div className="relative -mx-5 -mt-2 aspect-[16/9] self-stretch overflow-hidden bg-sand">
         {background && <img src={background} alt="" className="h-full w-full object-cover" />}
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-40% to-bg" />
         {canEdit && background && (
