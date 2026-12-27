@@ -5,22 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPhoto, usePhoto, type Family } from "@/lib/data";
 import { IconCopy } from "@/components/app/icons";
-
-/** Perkecil foto sebelum diunggah; berkas asli dipakai bila peramban tidak bisa membacanya. */
-async function shrinkPhoto(file: File, max = 640): Promise<File> {
-  try {
-    const image = await createImageBitmap(file);
-    const scale = Math.min(1, max / Math.max(image.width, image.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85));
-    return blob ? new File([blob], "foto.jpg", { type: "image/jpeg" }) : file;
-  } catch {
-    return file;
-  }
-}
+import { PhotoCropper } from "@/components/app/photo-cropper";
 
 /** Kepala halaman Keluarga bergaya profil: foto bulat, nama, kode, dan ringkasan angka. */
 export function FamilyProfile({
@@ -36,15 +21,19 @@ export function FamilyProfile({
 }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<File | null>(null);
   const { data: photo } = usePhoto(family.cover_url);
 
-  async function handlePhoto(e: ChangeEvent<HTMLInputElement>) {
+  function pickPhoto(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = ""; // agar foto yang sama bisa dipilih lagi
-    if (!file) return;
+    if (file) setPicked(file);
+  }
+
+  async function savePhoto(file: File) {
     setBusy(true);
     try {
-      const path = await uploadPhoto(family.id, await shrinkPhoto(file), "profil");
+      const path = await uploadPhoto(family.id, file, "profil");
       if (!path) return;
       // RLS yang menolak tidak memberi error, jadi pastikan barisnya benar-benar berubah.
       const { data, error } = await supabase
@@ -55,6 +44,7 @@ export function FamilyProfile({
       if (error || !data?.length) throw error ?? new Error("Tidak ada izin");
       await qc.invalidateQueries({ queryKey: ["beranda"] });
       toast.success("Foto keluarga diperbarui.");
+      setPicked(null);
     } catch {
       toast.error("Foto belum bisa disimpan. Coba lagi.");
     } finally {
@@ -88,7 +78,7 @@ export function FamilyProfile({
             className="sr-only"
             aria-label="Unggah foto keluarga"
             disabled={busy}
-            onChange={handlePhoto}
+            onChange={pickPhoto}
           />
         </label>
       ) : (
@@ -113,6 +103,7 @@ export function FamilyProfile({
           </div>
         ))}
       </dl>
+      <PhotoCropper file={picked} busy={busy} onCancel={() => setPicked(null)} onSave={savePhoto} />
     </header>
   );
 }
