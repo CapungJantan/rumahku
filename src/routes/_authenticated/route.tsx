@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect, Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Navigate, Outlet, redirect, Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,7 +31,10 @@ function AuthenticatedLayout() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const currentPath = useRouterState({ select: (s) => s.location.pathname });
-  const { data } = useQuery(homeQuery());
+  const { data, isPending } = useQuery(homeQuery());
+  // Belum punya keluarga (atau masih menunggu persetujuan): halaman penuh tanpa bilah atas & menu bawah.
+  const onboarding = data === null || Boolean(data?.me.relation?.startsWith("PENDING:"));
+  const chrome = !isPending && !onboarding;
   
   // State panel & tampilan profil
   const [profileOpen, setProfileOpen] = useState(false);
@@ -65,7 +68,7 @@ function AuthenticatedLayout() {
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchRef.current.ignore) return;
+    if (!chrome || touchRef.current.ignore) return;
     const touch = e.changedTouches[0];
     if (!touch) return;
 
@@ -116,8 +119,12 @@ function AuthenticatedLayout() {
     await router.navigate({ to: "/", replace: true });
   }
 
+  if (onboarding && currentPath !== "/beranda") return <Navigate to="/beranda" replace />;
+
   return (
     <>
+      {chrome && (
+      <>
       {/* Header Freeze Menetap di Seluruh Halaman */}
       <div data-app-topbar className="fixed top-0 inset-x-0 z-[60] bg-terra text-surface h-16 px-5 flex items-center justify-between gap-3 max-w-[440px] mx-auto">
         <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center gap-2 min-w-0">
@@ -227,20 +234,23 @@ function AuthenticatedLayout() {
         </div>
       </div>
 
+      </>
+      )}
+
       {/* Area Konten Utama */}
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="pt-[calc(4rem+env(safe-area-inset-top,0px))] min-h-[calc(100vh-4rem)]"
+        className={chrome ? "pt-[calc(4rem+env(safe-area-inset-top,0px))] min-h-[calc(100vh-4rem)]" : "pt-[env(safe-area-inset-top,0px)] min-h-screen"}
       >
         <Outlet />
       </div>
 
       {/* TabBar Menetap di Bawah */}
-      <TabBar />
+      {chrome && <TabBar />}
 
       {/* Menu Catat Cepat Melayang (hanya untuk akun yang sudah punya keluarga) */}
-      {familyId && <QuickCatat />}
+      {chrome && familyId && <QuickCatat />}
 
       {/* Lembar Notifikasi */}
       <Sheet open={alertOpen} onClose={() => setAlertOpen(false)} title="Pengingat & Notifikasi">
