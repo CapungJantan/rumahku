@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { homeQuery } from "@/lib/home.functions";
 import { rp, relDay } from "@/lib/format";
-import { IconCopy, IconPlus } from "@/components/app/icons";
+import { IconPlus } from "@/components/app/icons";
 import {
   Avatar,
   Badge,
@@ -20,6 +20,7 @@ import {
   TextInput,
   Select,
 } from "@/components/app/ui";
+import { FamilyProfile } from "@/components/app/family-profile";
 import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/keluarga")({
@@ -339,41 +340,17 @@ function KeluargaPage() {
     <div className="mx-auto max-w-[440px]">
 
       <Screen className="space-y-4 pt-2">
-        {/* Banner Kartu Profil Keluarga */}
-        <Card className="bg-sand/40 border border-line p-4 space-y-3 shadow-float">
-          <div className="flex items-start justify-between">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted">Keluarga</span>
-              <h2 className="text-[20px] font-bold text-ink font-display">{family.name}</h2>
-              <p className="text-[12px] text-muted mt-0.5">
-                {members.length} Anggota terdaftar
-              </p>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-terra/10 flex items-center justify-center text-terra text-2xl">
-              🏡
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-line/60 flex items-center justify-start">
-            <div className="text-[12px]">
-              <span className="text-muted block text-[10px]">Kode Undangan</span>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="font-mono font-bold tracking-widest text-terra text-[14px]">
-                  {family.invite_code}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopyInviteCode}
-                  aria-label="Salin Kode Undangan"
-                  title="Salin Kode"
-                  className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-sand/60 transition-colors active:scale-95"
-                >
-                  <IconCopy size={14} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </Card>
+        {/* Profil Keluarga */}
+        <FamilyProfile
+          family={family}
+          canEdit={isParent}
+          onCopyCode={handleCopyInviteCode}
+          stats={[
+            { label: "Anggota", value: members.length },
+            { label: "Permintaan", value: requests.length },
+            { label: "Anak", value: children.length },
+          ]}
+        />
 
         {/* Tab Navigasi Halaman (gaya map berkas) */}
         <div>
