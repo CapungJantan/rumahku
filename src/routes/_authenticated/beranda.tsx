@@ -104,7 +104,7 @@ function Page() {
   const router = useRouter();
   const now = new Date();
   const today = toISODate(now);
-  if (!data) return <div className="mx-auto max-w-[440px]"><Screen><FamilyStart /></Screen></div>;
+  if (!data) return <FamilyStart />;
     if (data.me.relation?.startsWith("PENDING:")) {
       return (
         <div className="min-h-screen mx-auto max-w-[440px]">

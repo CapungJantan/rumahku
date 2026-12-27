@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Check, HousePlus, KeyRound, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Btn, Field, TextInput } from "./ui";
+import { Btn, Field, Mark, TextInput } from "./ui";
 import { savePin, syncPinFromCloud } from "@/lib/security-auth";
 import { clearInvite, readInvite } from "@/lib/invite";
 import { cn } from "@/lib/utils";
@@ -74,13 +74,27 @@ export function FamilyStart() {
     },
   });
 
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error("Belum bisa keluar. Coba lagi.");
+      return;
+    }
+    await router.navigate({ to: "/", replace: true });
+  }
+
   return (
-    <section className="py-8">
-      <h2 className="font-display text-[30px] leading-tight">
-        Rumah untuk keluargamu
-      </h2>
-      <p className="text-muted text-[14px] mt-2">Pilih cara kamu memulai.</p>
-      <div role="radiogroup" aria-label="Cara memulai" className="grid grid-cols-2 gap-3 mt-5">
+    <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-5 py-6 gap-4">
+      <div className="flex items-center gap-1.5">
+        <Mark className="w-5 h-5 text-terra" />
+        <span className="font-brand text-[18px] font-medium">Ruma</span>
+      </div>
+
+      <div className="bg-terra text-surface rounded-[24px] p-5">
+        <h1 className="font-display font-semibold text-[24px] leading-[1.15]">Rumah untuk keluargamu</h1>
+        <p className="mt-1.5 opacity-90 text-[13px]">Pilih cara kamu memulai.</p>
+      </div>
+      <div role="radiogroup" aria-label="Cara memulai" className="grid grid-cols-2 gap-3 pt-1.5">
         {CHOICES.map(({ key, title, sub, Art }) => {
           const active = choice === key;
           return (
@@ -119,7 +133,7 @@ export function FamilyStart() {
       </div>
       {choice && (
       <form
-        className="space-y-5 mt-6 animate-in fade-in slide-in-from-bottom-3 duration-300"
+        className="bg-surface rounded-[24px] p-5 space-y-3 animate-in fade-in slide-in-from-bottom-3 duration-300"
         onSubmit={(e) => {
           e.preventDefault();
           if (pinReady) mutation.mutate();
@@ -204,6 +218,10 @@ export function FamilyStart() {
         </Btn>
       </form>
       )}
-    </section>
+
+      <button type="button" className="mx-auto py-2 text-[13px] font-semibold text-terra" onClick={signOut}>
+        Keluar akun
+      </button>
+    </div>
   );
 }
