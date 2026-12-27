@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const STOP_DELAY_MS = 220;
+const STOP_DELAY_MS = 400;
 
 /**
  * scrolled: halaman tidak di posisi paling atas.

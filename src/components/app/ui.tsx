@@ -149,8 +149,8 @@ export function TabBar() {
     <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
       <div className="mx-auto max-w-[440px] px-4 app-tab-offset pointer-events-auto">
         <nav aria-label="Menu utama" className={cn(
-          "h-[var(--app-tab-height)] border border-line shadow-float flex p-1.5 text-[11px] font-medium text-muted rounded-full transition-colors duration-300",
-          scrolling ? "bg-surface/70 backdrop-blur-sm" : "bg-surface",
+          "h-[var(--app-tab-height)] border border-line shadow-float flex p-1.5 text-[11px] font-medium text-muted rounded-full backdrop-blur-sm transition-colors duration-300",
+          scrolling ? "bg-surface/70" : "bg-surface",
         )}>
 
           {TABS.map((t) => {
