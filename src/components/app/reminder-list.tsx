@@ -30,9 +30,9 @@ export function ReminderList({ items }: { items: Reminder[] }) {
               <span className={cn("min-w-0 flex-1", !last && "pb-4")}>
                 <span className="flex justify-between gap-3">
                   <span className="min-w-0 break-words text-[14px] font-semibold">{r.title}</span>
-                  {r.amount !== null && <span className="shrink-0 text-[13px]">{rpShort(r.amount)}</span>}
+                  <span className={cn("shrink-0 text-[12px]", TONE[r.level].text)}>{r.when}</span>
                 </span>
-                <span className={cn("block text-[12px]", TONE[r.level].text)}>{r.when}</span>
+                <span className="block text-[12px] text-muted">{r.amount ? rpShort(r.amount) : r.label}</span>
               </span>
             </Link>
           </li>

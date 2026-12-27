@@ -25,7 +25,7 @@ const RULES = [
   ["tabungan", /\b(tabungan|investasi|emas|nabung)\b/],
 ] as const;
 
-export type CategoryKey = (typeof RULES)[number][0] | "tugas" | "pengajuan" | "lainnya";
+export type CategoryKey = (typeof RULES)[number][0] | "tugas" | "acara" | "pengajuan" | "lainnya";
 
 export function categoryOf(text: string, fallback: CategoryKey = "lainnya"): CategoryKey {
   const t = text.toLowerCase();
