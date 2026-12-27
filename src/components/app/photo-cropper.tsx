@@ -15,7 +15,7 @@ import {
 // Ukuran bingkai di layar dan lebar maksimum hasil simpan.
 const SHAPES = {
   circle: { frame: { width: 256, height: 256 }, output: 640, title: "Atur Foto" },
-  banner: { frame: { width: 272, height: 204 }, output: 1280, title: "Atur Latar" },
+  banner: { frame: { width: 272, height: 153 }, output: 1280, title: "Atur Latar" },
 };
 
 /** Layar atur foto: geser, cubit atau penggeser untuk zoom, lalu simpan isi bingkai. */
@@ -37,7 +37,7 @@ export function PhotoCropper({
   const FRAME = useMemo(() => {
     if (shape !== "banner" || typeof window === "undefined") return frame;
     const width = Math.min(420, window.innerWidth - 32);
-    return { width, height: Math.round((width * 3) / 4) };
+    return { width, height: Math.round((width * 9) / 16) };
   }, [shape, frame, file]);
   const [url, setUrl] = useState<string | null>(null);
   const [image, setImage] = useState<Size | null>(null);
