@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Mark, Sheet, TabBar } from "@/components/app/ui";
 import { QuickCatat } from "@/components/app/quick-catat";
 import { persistSnapshots, restoreSnapshot } from "@/lib/snapshot";
+import { useScrollState } from "@/lib/use-scroll-state";
 import { homeQuery } from "@/lib/home.functions";
 import { toast } from "sonner";
 import { 
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const router = useRouter();
+  const { scrolled } = useScrollState();
   const queryClient = useQueryClient();
   const currentPath = useRouterState({ select: (s) => s.location.pathname });
   const { data, isPending } = useQuery(homeQuery());
@@ -126,7 +128,7 @@ function AuthenticatedLayout() {
       {chrome && (
       <>
       {/* Header Freeze Menetap di Seluruh Halaman */}
-      <div data-app-topbar className="fixed top-0 inset-x-0 z-[60] bg-terra text-surface h-16 px-5 flex items-center justify-between gap-3 max-w-[440px] mx-auto">
+      <div data-app-topbar className={`fixed top-0 inset-x-0 z-[60] transition-colors duration-300 ${scrolled ? "bg-terra/90" : "bg-terra"} text-surface h-16 px-5 flex items-center justify-between gap-3 max-w-[440px] mx-auto`}>
         <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center gap-2 min-w-0">
           <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
             <Mark className="w-5 h-5" />
