@@ -1,11 +1,78 @@
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Plus } from "lucide-react";
+import { ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPhoto, useFamilyBackground, usePhoto, type Family } from "@/lib/data";
 import { IconCopy } from "@/components/app/icons";
 import { PhotoCropper } from "@/components/app/photo-cropper";
+
+/** Tombol pensil dengan kartu melayang, seperti menu profil di atas. */
+function PencilMenu({
+  label,
+  busy,
+  hasImage,
+  onPick,
+  onRemove,
+}: {
+  label: "foto" | "latar";
+  busy: boolean;
+  hasImage: boolean;
+  onPick: (e: ChangeEvent<HTMLInputElement>) => void;
+  onRemove: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  // Input ada di luar kartu agar tetap terpasang setelah kartu ditutup.
+  const input = useRef<HTMLInputElement>(null);
+  const item =
+    "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-ink hover:bg-sand/60 active:bg-sand";
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        disabled={busy}
+        aria-label={`Atur ${label}`}
+        aria-expanded={open}
+        className="grid h-9 w-9 place-items-center rounded-full border-2 border-bg bg-terra text-surface active:scale-95 disabled:opacity-50"
+      >
+        <Pencil size={15} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-[65]" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-full z-[70] mt-1 w-[180px] rounded-2xl border border-line bg-surface p-2 shadow-xl animate-in fade-in zoom-in-95 duration-150">
+            <button
+              type="button"
+              className={item}
+              onClick={() => {
+                setOpen(false);
+                input.current?.click();
+              }}
+            >
+              <ImagePlus size={15} className="text-muted" />
+              {hasImage ? "Ubah" : "Tambah"} {label}
+            </button>
+            {hasImage && (
+              <button
+                type="button"
+                className={item}
+                onClick={() => {
+                  setOpen(false);
+                  onRemove();
+                }}
+              >
+                <Trash2 size={15} className="text-muted" />
+                Hapus {label}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={onPick} />
+    </div>
+  );
+}
 
 /** Kepala halaman Keluarga bergaya profil: foto bulat, nama, kode, dan ringkasan angka. */
 export function FamilyProfile({
@@ -120,62 +187,32 @@ export function FamilyProfile({
       <div className="relative -mx-5 -mt-2 aspect-[16/9] self-stretch overflow-hidden bg-sand">
         {background && <img src={background} alt="" className="h-full w-full object-cover" />}
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-40% to-bg" />
-        {canEdit && background && (
-          <button
-            type="button"
-            onClick={removeBackground}
-            disabled={busy}
-            className="absolute left-3 top-3 h-10 rounded-full bg-black/45 px-4 text-[12px] font-semibold text-white disabled:opacity-50"
-          >
-            Hapus latar
-          </button>
-        )}
         {canEdit && (
-          <label
-            className={`absolute right-3 top-3 flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-black/45 px-4 text-[12px] font-semibold text-white focus-within:ring-2 focus-within:ring-terra ${busy ? "opacity-50" : ""}`}
-          >
-            <Camera size={15} />
-            {background ? "Ubah latar" : "Tambah latar"}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              disabled={busy}
-              onChange={pickBackground}
+          <div className="absolute right-3 top-3">
+            <PencilMenu
+              label="latar"
+              busy={busy}
+              hasImage={!!background}
+              onPick={pickBackground}
+              onRemove={removeBackground}
             />
-          </label>
+          </div>
         )}
       </div>
-      {canEdit ? (
-        <label
-          className={`relative -mt-16 cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-terra ${busy ? "opacity-50" : ""}`}
-        >
-          {avatar}
-          <span className="absolute bottom-0 right-0 grid h-8 w-8 place-items-center rounded-full border-2 border-bg bg-terra text-surface">
-            {photo ? <Camera size={15} /> : <Plus size={18} />}
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            aria-label="Unggah foto keluarga"
-            disabled={busy}
-            onChange={pickPhoto}
-          />
-        </label>
-      ) : (
-        <div className="relative -mt-16">{avatar}</div>
-      )}
-      {canEdit && family.cover_url && (
-        <button
-          type="button"
-          onClick={removePhoto}
-          disabled={busy}
-          className="px-3 py-1 text-[12px] font-semibold text-terra disabled:opacity-50"
-        >
-          Hapus foto
-        </button>
-      )}
+      <div className="relative -mt-16">
+        {avatar}
+        {canEdit && (
+          <div className="absolute -bottom-1 -right-1">
+            <PencilMenu
+              label="foto"
+              busy={busy}
+              hasImage={!!family.cover_url}
+              onPick={pickPhoto}
+              onRemove={removePhoto}
+            />
+          </div>
+        )}
+      </div>
       <h2 className="font-display text-[20px] font-bold text-ink">{family.name}</h2>
       <button
         type="button"
