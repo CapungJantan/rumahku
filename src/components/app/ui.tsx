@@ -20,9 +20,9 @@ export function Mark({ className }: { className?: string }) {
 }
 export function Brand({ tone = "ink" }: { tone?: "ink" | "surface" }) {
   return (
-    <Link to="/beranda" className={cn("flex items-center gap-1.5 h-7 shrink-0", tone === "ink" ? "text-ink" : "text-surface")} aria-label="Rumahku, ke Beranda">
+    <Link to="/beranda" className={cn("flex items-center gap-1.5 h-7 shrink-0", tone === "ink" ? "text-ink" : "text-surface")} aria-label="Ruma, ke Beranda">
       <Mark className={cn("w-[18px] h-[18px]", tone === "ink" ? "text-terra" : "text-surface")} />
-      <span className="font-brand text-[17px] font-medium tracking-[-0.01em]">Rumahku</span>
+      <span className="font-brand text-[17px] font-medium tracking-[-0.01em]">Ruma</span>
     </Link>
   );
 }
@@ -64,12 +64,12 @@ export function Header({
     <>
       {/* Header Freeze (Sticky) Berlatar Terakota */}
       <div className="sticky top-0 z-30 h-16 px-5 flex items-center justify-between bg-terra text-surface shadow-xs">
-        {/* Sisi Kiri: Logo Berlingkar Putih + Nama Rumahku */}
-        <Link to="/beranda" aria-label="Rumahku, ke Beranda" className="flex items-center gap-2 min-w-0">
+        {/* Sisi Kiri: Logo Berlingkar Putih + Nama Ruma */}
+        <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center gap-2 min-w-0">
           <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
             <Mark className="w-5 h-5" />
           </span>
-          <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Rumahku</span>
+          <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Ruma</span>
         </Link>
 
         {/* Tengah: Judul Laman */}
@@ -114,7 +114,7 @@ export function Header({
           </Btn>
           {confirmOut ? (
             <div className="bg-terra/10 rounded-[22px] p-4">
-              <p className="text-[13px]">Keluar dari Rumahku? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p>
+              <p className="text-[13px]">Keluar dari Ruma? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p>
               <div className="flex gap-2 mt-3">
                 <Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn>
                 <Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn>

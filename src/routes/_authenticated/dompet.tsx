@@ -35,7 +35,7 @@ const WALLET_PALETTE = [
 export const Route = createFileRoute("/_authenticated/dompet")({
   head: () => ({
     meta: [
-      { title: "Dompet · Rumahku" },
+      { title: "Dompet · Ruma" },
       { name: "description", content: "Kelola dompet dan rekening keluarga." },
     ],
   }),

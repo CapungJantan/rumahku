@@ -14,9 +14,9 @@ import { Money } from "@/components/app/money";
 export const Route = createFileRoute("/_authenticated/utang")({
   head: () => ({
     meta: [
-      { title: "Utang & Piutang · Rumahku" },
+      { title: "Utang & Piutang · Ruma" },
       { name: "description", content: "Sisa hutang dan piutang keluarga, lengkap dengan cicilan dan jatuh tempo." },
-      { property: "og:title", content: "Utang & Piutang · Rumahku" },
+      { property: "og:title", content: "Utang & Piutang · Ruma" },
       { property: "og:description", content: "Sisa hutang dan piutang keluarga, lengkap dengan cicilan dan jatuh tempo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

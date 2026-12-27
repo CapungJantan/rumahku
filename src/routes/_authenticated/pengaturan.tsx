@@ -13,9 +13,9 @@ import { BackupSheet } from "@/components/app/backup-sheet";
 export const Route = createFileRoute("/_authenticated/pengaturan")({
   head: () => ({
     meta: [
-      { title: "Pengaturan · Rumahku" },
+      { title: "Pengaturan · Ruma" },
       { name: "description", content: "Kelola akun, keamanan, dan data keluarga." },
-      { property: "og:title", content: "Pengaturan · Rumahku" },
+      { property: "og:title", content: "Pengaturan · Ruma" },
       { property: "og:description", content: "Kelola akun, keamanan, dan data keluarga." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -105,7 +105,7 @@ function PengaturanPage() {
           {confirmOut ? (
             <Card className="bg-destructive/10 border border-destructive/20 p-4 text-center space-y-2.5">
               <p className="text-[13px] text-destructive font-medium">
-                Yakin keluar dari Rumahku? Data keluarga tetap tersimpan dan kamu bisa masuk lagi
+                Yakin keluar dari Ruma? Data keluarga tetap tersimpan dan kamu bisa masuk lagi
                 kapan saja.
               </p>
               <div className="flex gap-2">
@@ -120,7 +120,7 @@ function PengaturanPage() {
           ) : (
             <MenuRow
               icon={<LogOut size={17} />}
-              label="Keluar dari Rumahku"
+              label="Keluar dari Ruma"
               desc="Sesi berakhir; data keluarga tetap aman"
               destructive
               onClick={() => setConfirmOut(true)}

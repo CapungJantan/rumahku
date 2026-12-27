@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Btn, Field, TextInput } from "@/components/app/ui";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Atur ulang kata sandi · Rumahku" }, { name: "description", content: "Buat kata sandi baru untuk akun Rumahku." }, { property: "og:title", content: "Atur ulang kata sandi · Rumahku" }, { property: "og:description", content: "Buat kata sandi baru." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Atur ulang kata sandi · Ruma" }, { name: "description", content: "Buat kata sandi baru untuk akun Ruma." }, { property: "og:title", content: "Atur ulang kata sandi · Ruma" }, { property: "og:description", content: "Buat kata sandi baru." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Reset,
 });
 function Reset() {

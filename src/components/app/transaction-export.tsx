@@ -22,7 +22,7 @@ export function TransactionExport({ filters, wallets, categories, period, disabl
       if (!rows.length) { toast.error("Tidak ada transaksi untuk diekspor."); return; }
       const { makeTransactionFile } = await import("@/lib/transaction-export");
       const blob = await makeTransactionFile(format, rows, wallets, categories, period);
-      setReady({ blob, name: `Rumahku-transaksi.${format}`, key });
+      setReady({ blob, name: `Ruma-transaksi.${format}`, key });
     } catch { toast.error("Ekspor gagal. Silakan coba lagi."); }
     finally { setBusy(false); }
   }

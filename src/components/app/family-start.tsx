@@ -1,23 +1,45 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { HousePlus, Users } from "lucide-react";
+import { Check, HousePlus, KeyRound, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Btn, Chip, Field, TextInput } from "./ui";
+import { Btn, Field, TextInput } from "./ui";
+import { savePin, syncPinFromCloud } from "@/lib/security-auth";
+import { clearInvite, readInvite } from "@/lib/invite";
+import { cn } from "@/lib/utils";
+import { CreateArt, JoinArt } from "./family-art";
+
+const CHOICES = [
+  { key: "create", title: "Buat keluarga", sub: "Untuk orang tua yang baru mulai", Art: CreateArt },
+  { key: "join", title: "Gabung keluarga", sub: "Saya punya kode undangan", Art: JoinArt },
+] as const;
 
 export function FamilyStart() {
-  const [join, setJoin] = useState(false);
+  const [choice, setChoice] = useState<"create" | "join" | null>(null);
+  const join = choice === "join";
   const [name, setName] = useState("");
   const [family, setFamily] = useState("");
   const [code, setCode] = useState("");
+  const [pin, setPin] = useState("");
+  const [pinAgain, setPinAgain] = useState("");
+  // Akun yang sudah punya PIN tidak diminta membuat lagi, agar PIN lama tidak tertimpa.
+  const [hasPin, setHasPin] = useState(false);
+  const pinReady = hasPin || (pin.length === 6 && pin === pinAgain);
+
+  useEffect(() => {
+    void supabase.auth.getUser().then(async ({ data }) => {
+      if (data.user && (await syncPinFromCloud(data.user.id))) setHasPin(true);
+    });
+  }, []);
   const qc = useQueryClient();
   const router = useRouter();
 
   useEffect(() => {
-    const invite = sessionStorage.getItem("rumahku-invite");
+    const invite = readInvite();
     if (invite) {
       setCode(invite);
-      setJoin(true);
+      setChoice("join");
     }
   }, []);
 
@@ -35,9 +57,18 @@ export function FamilyStart() {
             _relation: "Orang tua",
           });
       if (result.error) throw new Error(result.error.message);
+      if (hasPin) return;
+      // Keluarga sudah tersimpan: kegagalan PIN tidak boleh menggagalkan langkah ini.
+      try {
+        const { data } = await supabase.auth.getUser();
+        if (!data.user) throw new Error("Sesi tidak ditemukan");
+        await savePin(pin, data.user.id);
+      } catch {
+        toast.error("PIN belum tersimpan. Pasang lagi di Pengaturan.");
+      }
     },
     onSuccess: async () => {
-      sessionStorage.removeItem("rumahku-invite");
+      clearInvite();
       await qc.invalidateQueries({ queryKey: ["beranda"] });
       await router.invalidate();
     },
@@ -48,31 +79,50 @@ export function FamilyStart() {
       <h2 className="font-display text-[30px] leading-tight">
         Rumah untuk keluargamu
       </h2>
-      <div className="flex bg-surface rounded-full p-1 mt-6 mb-6">
-        <Chip
-          active={!join}
-          onClick={() => {
-            setJoin(false);
-            mutation.reset();
-          }}
-        >
-          Buat keluarga
-        </Chip>
-        <Chip
-          active={join}
-          onClick={() => {
-            setJoin(true);
-            mutation.reset();
-          }}
-        >
-          Gabung keluarga
-        </Chip>
+      <p className="text-muted text-[14px] mt-2">Pilih cara kamu memulai.</p>
+      <div role="radiogroup" aria-label="Cara memulai" className="grid grid-cols-2 gap-3 mt-5">
+        {CHOICES.map(({ key, title, sub, Art }) => {
+          const active = choice === key;
+          return (
+            <label
+              key={key}
+              data-active={active}
+              className={cn(
+                "group relative flex cursor-pointer flex-col items-center text-center rounded-[24px] border-2 bg-surface p-3 pb-4",
+                "motion-safe:transition-all motion-safe:duration-300 active:scale-95 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-terra",
+                active
+                  ? "border-terra shadow-float motion-safe:-translate-y-1.5"
+                  : cn("border-transparent", choice && "opacity-60"),
+              )}
+            >
+              <input
+                type="radio"
+                name="cara-mulai"
+                className="sr-only"
+                checked={active}
+                onChange={() => {
+                  setChoice(key);
+                  mutation.reset();
+                }}
+              />
+              {active && (
+                <span aria-hidden="true" className="art-pop absolute -top-2 -right-2 w-7 h-7 rounded-full bg-terra text-surface grid place-items-center">
+                  <Check size={16} strokeWidth={3} />
+                </span>
+              )}
+              <Art />
+              <span className="mt-2 font-semibold text-[14px] leading-tight">{title}</span>
+              <span className="mt-1 text-[12px] leading-snug text-muted">{sub}</span>
+            </label>
+          );
+        })}
       </div>
+      {choice && (
       <form
-        className="space-y-5"
+        className="space-y-5 mt-6 animate-in fade-in slide-in-from-bottom-3 duration-300"
         onSubmit={(e) => {
           e.preventDefault();
-          mutation.mutate();
+          if (pinReady) mutation.mutate();
         }}
       >
         <Field label="Nama kamu">
@@ -84,6 +134,33 @@ export function FamilyStart() {
             autoComplete="name"
           />
         </Field>
+        {!hasPin && (
+          <div className="space-y-2">
+            {[
+              { label: "Buat PIN", value: pin, set: setPin },
+              { label: "Ulangi PIN", value: pinAgain, set: setPinAgain },
+            ].map(({ label, value, set }) => (
+              <Field key={label} label={label} icon={KeyRound}>
+                <TextInput
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  required
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={value}
+                  onChange={(e) => set(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="6 angka"
+                />
+              </Field>
+            ))}
+            <p role="status" className={cn("px-4 text-[12px]", pinAgain.length === 6 && pin !== pinAgain ? "text-terra" : "text-muted")}>
+              {pinAgain.length === 6 && pin !== pinAgain
+                ? "PIN tidak sama. Coba ulangi."
+                : "PIN dipakai untuk membuka Ruma saat layar terkunci."}
+            </p>
+          </div>
+        )}
         {join ? (
           <Field label="Kode undangan">
             <TextInput
@@ -114,7 +191,8 @@ export function FamilyStart() {
           disabled={
             mutation.isPending ||
             !name.trim() ||
-            !(join ? code.trim() : family.trim())
+            !(join ? code.trim() : family.trim()) ||
+            !pinReady
           }
         >
           {join ? <Users size={18} /> : <HousePlus size={18} />}
@@ -125,6 +203,7 @@ export function FamilyStart() {
             : "Buat keluarga"}
         </Btn>
       </form>
+      )}
     </section>
   );
 }

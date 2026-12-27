@@ -59,9 +59,9 @@ function dayLabel(day: string) {
 export const Route = createFileRoute("/_authenticated/keuangan")({
   head: () => ({
     meta: [
-      { title: "Keuangan · Rumahku" },
+      { title: "Keuangan · Ruma" },
       { name: "description", content: "Ringkasan kekayaan, dompet, dan arus kas keluarga." },
-      { property: "og:title", content: "Keuangan · Rumahku" },
+      { property: "og:title", content: "Keuangan · Ruma" },
       { property: "og:description", content: "Ringkasan kekayaan, dompet, dan arus kas keluarga." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

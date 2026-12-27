@@ -25,9 +25,9 @@ import { Money } from "@/components/app/money";
 export const Route = createFileRoute("/_authenticated/goals")({
   head: () => ({
     meta: [
-      { title: "Goals & Arisan · Rumahku" },
+      { title: "Goals & Arisan · Ruma" },
       { name: "description", content: "Target tabungan impian, dana darurat, dan arisan keluarga." },
-      { property: "og:title", content: "Goals & Arisan · Rumahku" },
+      { property: "og:title", content: "Goals & Arisan · Ruma" },
       { property: "og:description", content: "Target tabungan impian, dana darurat, dan arisan keluarga." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

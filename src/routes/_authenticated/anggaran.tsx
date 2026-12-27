@@ -12,7 +12,7 @@ import { Money } from "@/components/app/money";
 export const Route = createFileRoute("/_authenticated/anggaran")({
   head: () => ({
     meta: [
-      { title: "Anggaran · Rumahku" },
+      { title: "Anggaran · Ruma" },
       { name: "description", content: "Batas belanja bulanan per kategori keluarga." },
     ],
   }),
