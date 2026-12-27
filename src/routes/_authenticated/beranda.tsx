@@ -4,14 +4,16 @@ import { useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-qu
 import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, ChevronRight, CalendarDays, CircleCheck, LogOut, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, Btn, Empty, Header, Mark, Ring, Screen, SectionTitle, Sheet } from "@/components/app/ui";
+import { Avatar, Btn, Empty, Header, Mark, Screen, SectionTitle, Sheet } from "@/components/app/ui";
 import { Weather } from "@/components/app/weather";
 import { FamilyStart } from "@/components/app/family-start";
 import { homeQuery } from "@/lib/home.functions";
 import { homeSummary } from "@/lib/home";
-import { dayLong, greeting, parseDate, rp, rpShort, shortDate, toISODate } from "@/lib/format";
-import { goalPct } from "@/lib/finance";
+import { dayLong, greeting, parseDate, shortDate, toISODate } from "@/lib/format";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
+import { ReminderList } from "@/components/app/reminder-list";
+import { GoalCapsules } from "@/components/app/goal-capsules";
+import { buildReminders } from "@/lib/reminders";
 import { MemberApproval } from "@/components/app/member-approval";
 import { IconIncome, IconExpense, IconTransfer, IconCalendar } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
@@ -139,12 +141,7 @@ function Page() {
     }
   
   const summary = homeSummary(data.wallets, data.transactions, data.goals, data.bills, data.tasks, data.events, today);
-  const reminders = [
-    ...summary.dueBills.map((b) => ({ id: b.id, title: b.name, detail: `${rp(b.amount)} · ${b.due_date ? shortDate(parseDate(b.due_date)) : ""}`, to: "/keuangan", overdue: false })),
-    ...summary.overdueBills.map((b) => ({ id: b.id, title: `Terlewat: ${b.name}`, detail: `${rp(b.amount)} · ${b.due_date ? shortDate(parseDate(b.due_date)) : ""}`, to: "/keuangan", overdue: true })),
-    ...summary.dueTasks.map((t) => ({ id: t.id, title: t.title, detail: `Tugas · ${shortDate(parseDate(t.due_date))}`, to: "/keluarga", overdue: t.due_date < today })),
-    ...data.requests.map((r) => ({ id: r.id, title: r.title, detail: `Menunggu persetujuan · ${rp(r.amount)}`, to: "/keluarga", overdue: false })),
-  ];
+  const reminders = buildReminders([...summary.overdueBills, ...summary.dueBills], summary.dueTasks, data.requests, data.members, today);
   async function signOut() {
     setBusy(true);
     const { error } = await supabase.auth.signOut();
@@ -170,14 +167,18 @@ function Page() {
       <Screen className="pt-4">
         {data.me.is_head && <MemberApproval members={data.members} />}
         {isRefetchError && <div role="alert" className="text-[12px] text-terra">Pembaruan gagal. Data terakhir ditampilkan. <Btn variant="ghost" className="!h-8 !px-2 !text-[12px]" onClick={() => refetch()}>Coba lagi</Btn></div>}
-        <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" onClick={() => setPanel("alerts")}>Hari Ini</SectionTitle><div className="mt-3 space-y-2">
-          {summary.dueBills.length > 0 && <Link to="/keuangan" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{summary.dueBills.length} kewajiban jatuh tempo minggu ini</Link>}
-          {data.requests.length > 0 && <Link to="/keluarga" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{data.requests.length} pengajuan menunggu persetujuan</Link>}
-          {summary.dueTasks.length > 0 && <Link to="/keluarga" className="block bg-sand rounded-r-xl border-l-2 border-terra p-3 text-[12px]">{summary.dueTasks.length} tugas jatuh tempo</Link>}
-          {summary.overdueBills.slice(0, 2).map((b) => <Link key={b.id} to="/keuangan" className="block bg-terra/10 rounded-r-xl border-l-2 border-terra p-3 text-terra text-[12px]">Terlewat: {b.name}</Link>)}
-          {!reminders.length && <p className="text-muted text-[13px] flex items-center gap-2 py-2"><CircleCheck size={18} className="text-sage" />Tidak ada pengingat hari ini.</p>}
-        </div></section>
-        <section className="bg-surface rounded-[28px] p-5"><p className="text-[11px] text-muted uppercase">Goal Terdekat</p><div className="space-y-2 mt-3">{summary.activeGoals.slice(0, 3).map((g) => <Link key={g.id} to="/goals" className="flex items-center gap-3 rounded-2xl bg-sand p-3"><Ring pct={goalPct(g.saved, g.target)} size={42}><span className="text-[10px] font-bold">{goalPct(g.saved, g.target)}%</span></Ring><div className="min-w-0"><p className="text-[12px] font-semibold break-words">{g.name}</p><p className="text-[11px] text-muted mt-1">kurang <Money short value={Math.max(0, g.target - g.saved)} /></p></div></Link>)}{!summary.activeGoals.length && <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} action={<Link to="/goals" className="text-terra text-sm">Lihat Goals →</Link>} />}</div></section>
+        <section className="px-1 py-2">
+          <SectionTitle {...(reminders.length > 3 ? { action: `Semua (${reminders.length})`, onClick: () => setPanel("alerts") } : {})}>Pengingat</SectionTitle>
+          <div className="mt-3">
+            {reminders.length ? <ReminderList items={reminders.slice(0, 3)} /> : <p className="text-muted text-[13px] flex items-center gap-2"><CircleCheck size={18} className="text-sage" />Semua aman hari ini.</p>}
+          </div>
+        </section>
+        <section className="px-1 py-2">
+          <SectionTitle action="Semua" to="/goals">Goals</SectionTitle>
+          <div className="mt-3 pr-1">
+            {summary.activeGoals.length ? <GoalCapsules goals={summary.activeGoals.slice(0, 3)} /> : <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} />}
+          </div>
+        </section>
         <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><p className="font-display text-[30px] break-all"><Money value={summary.balance} /></p></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
           <WalletCarousel wallets={summary.balances} />
         </section>
@@ -185,7 +186,7 @@ function Page() {
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? IconIncome : t.type === "transfer" ? IconTransfer : IconExpense; return <Link key={t.id} to="/keuangan" className="flex items-center gap-2.5 py-3 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}><Money short sign={t.type === "income" ? "+" : t.type === "expense" ? "−" : ""} value={t.amount} /></span></Link>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
         
       </Screen>
-      <Sheet open={panel === "alerts"} onClose={() => setPanel("none")} title="Pengingat">{reminders.length ? reminders.map((r) => <Link key={r.id} to={r.to} className="block py-4 border-b border-line last:border-0"><p className={`text-sm font-semibold break-words ${r.overdue ? "text-terra" : "text-ink"}`}>{r.title}</p><p className="text-muted text-[12px] mt-1">{r.detail}</p></Link>) : <Empty title="Tidak ada pengingat" />}</Sheet>
+      <Sheet open={panel === "alerts"} onClose={() => setPanel("none")} title="Pengingat">{reminders.length ? <ReminderList items={reminders} /> : <Empty title="Tidak ada pengingat" />}</Sheet>
       <Sheet open={panel === "profile"} onClose={() => { setPanel("none"); setConfirmOut(false); }} title="Profil">
         <div className="space-y-3 pb-2">
           <div className="flex items-center gap-3 bg-sand rounded-[22px] p-4"><Avatar name={data.me.name} size={52} /><div className="min-w-0"><p className="font-semibold text-[15px] break-words">{data.me.name}</p><p className="text-muted text-[12px] mt-0.5 break-words">{data.me.relation || "Anggota keluarga"}</p></div></div>
