@@ -176,7 +176,7 @@ function Page() {
         <section className="px-1 py-2">
           <SectionTitle action="Semua" to="/goals">Goals</SectionTitle>
           <div className="mt-3 pr-1">
-            {summary.activeGoals.length ? <GoalCapsules goals={summary.activeGoals.slice(0, 3)} /> : <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} />}
+            {summary.activeGoals.length ? <GoalCapsules goals={summary.activeGoals.slice(0, 4)} /> : <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} />}
           </div>
         </section>
         <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><p className="font-display text-[30px] break-all"><Money value={summary.balance} /></p></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
