@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/app/wordmark";
 import { createFileRoute, Navigate, Outlet, redirect, Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef } from "react";
@@ -133,7 +134,7 @@ function AuthenticatedLayout() {
           <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
             <Mark className="w-5 h-5" />
           </span>
-          <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Ruma</span>
+          <Wordmark className="h-[20px]" />
         </Link>
 
         {/* Tombol Profil & Wadah Popover Melayang */}

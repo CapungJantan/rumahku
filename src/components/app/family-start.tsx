@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/app/wordmark";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -87,7 +88,7 @@ export function FamilyStart() {
     <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-5 py-6 gap-4">
       <div className="flex items-center gap-1.5">
         <Mark className="w-5 h-5 text-terra" />
-        <span className="font-brand text-[18px] font-medium">Ruma</span>
+        <Wordmark className="h-[18px]" />
       </div>
 
       <div className="bg-terra text-surface rounded-[24px] p-5">

@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/app/wordmark";
 import { createPortal } from "react-dom";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Children, createContext, isValidElement, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
@@ -23,7 +24,7 @@ export function Brand({ tone = "ink" }: { tone?: "ink" | "surface" }) {
   return (
     <Link to="/beranda" className={cn("flex items-center gap-1.5 h-7 shrink-0", tone === "ink" ? "text-ink" : "text-surface")} aria-label="Ruma, ke Beranda">
       <Mark className={cn("w-[18px] h-[18px]", tone === "ink" ? "text-terra" : "text-surface")} />
-      <span className="font-brand text-[17px] font-medium tracking-[-0.01em]">Ruma</span>
+      <Wordmark className="h-[17px]" />
     </Link>
   );
 }
@@ -70,7 +71,7 @@ export function Header({
           <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
             <Mark className="w-5 h-5" />
           </span>
-          <span className="font-brand text-[20px] font-medium tracking-[-0.01em]">Ruma</span>
+          <Wordmark className="h-[20px]" />
         </Link>
 
         {/* Tengah: Judul Laman */}
