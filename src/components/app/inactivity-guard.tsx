@@ -15,6 +15,7 @@ import {
   verifyBiometric,
 } from "@/lib/security-auth";
 import { getAutoLockMs } from "@/lib/auto-lock";
+import { takeFreshLogin } from "@/lib/fresh-login";
 
 // Hitung mundur 10 detik; batas tidak aktif diatur pengguna di menu Keamanan
 const COUNTDOWN_SECONDS = 10;
@@ -73,7 +74,8 @@ export function InactivityGuard() {
 
   useEffect(() => {
     let cancelled = false;
-    const skipLock = ["/reset-password", "/gabung"].some((p) => window.location.pathname.startsWith(p));
+    // Baru saja login atau daftar: langsung masuk tanpa PIN
+    const skipLock = takeFreshLogin() || ["/reset-password", "/gabung"].some((p) => window.location.pathname.startsWith(p));
     const lockAtStart = (id: string) => {
       const hasPin = hasPinRegistered(id);
       if (!hasPin && !hasBiometricRegistered(id)) return false;
@@ -98,8 +100,7 @@ export function InactivityGuard() {
       })
       .catch(() => {
         if (cancelled) return;
-        // Sesi tidak terbaca: tetap kunci bila perangkat ini punya PIN
-        if (!skipLock && lockAtStart("")) return;
+        // Login tidak terdeteksi: cukup animasi, tanpa PIN (halaman akun tetap butuh sesi)
         setStartup("loading");
       });
     return () => { cancelled = true; };
@@ -365,6 +366,8 @@ useEffect(() => {
     if (isStartupPin) {
       setViaPin(true);
       setStartup("loading");
+      // Setelah PIN, selalu mulai dari Beranda
+      void router.navigate({ to: "/beranda", replace: true });
     }
     else toast.success("Sesi dilanjutkan!");
     resetIdleTimer();

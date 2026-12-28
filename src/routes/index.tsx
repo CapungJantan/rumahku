@@ -7,6 +7,7 @@ import { lovable } from "@/integrations/lovable";
 import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { Btn, Field, Mark, TextInput } from "@/components/app/ui";
 import { readInvite } from "@/lib/invite";
+import { markFreshLogin } from "@/lib/fresh-login";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -94,6 +95,7 @@ function Welcome() {
   }
 
   async function google() {
+    markFreshLogin();
     const r = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
       extraParams: { prompt: "select_account" },
