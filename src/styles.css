@@ -230,3 +230,9 @@ html[data-inactivity-active="locked"] body { background-color: var(--lock); }
 @media (prefers-reduced-motion: reduce) {
   .ruma-merged .ruma-r, .ruma-merged .ruma-u, .ruma-merged .ruma-m, .ruma-merged .ruma-home { animation-duration: 1ms; animation-delay: 0s; }
 }
+
+/* Layar "putar perangkat": ikon HP berputar dari miring ke tegak. */
+@media (prefers-reduced-motion: no-preference) {
+  .rotate-to-portrait { animation: rotate-to-portrait 2.4s ease-in-out infinite; }
+}
+@keyframes rotate-to-portrait { 0%, 25% { transform: rotate(-90deg); } 60%, 90% { transform: rotate(0); } 100% { transform: rotate(-90deg); } }

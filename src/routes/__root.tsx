@@ -1,3 +1,5 @@
+import { keepScrollAcrossRotation } from "@/lib/rotation-scroll";
+import { Smartphone } from "lucide-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -155,13 +157,14 @@ function RootComponent() {
 
   
   useEffect(() => installProtection(import.meta.env.PROD), []);
+  useEffect(() => keepScrollAcrossRotation(), []);
   
   return (
     <QueryClientProvider client={queryClient}>
       {/* Layar blokir jika HP diputar horizontal di browser biasa */}
       <div className="fixed inset-0 z-[9999] hidden flex-col items-center justify-center bg-[#F7EFE6] px-6 text-center text-ink [@media(orientation:landscape)_and_(max-height:550px)]:flex">
-        <div className="w-14 h-14 rounded-full bg-terra/10 text-terra flex items-center justify-center text-2xl mb-3 animate-bounce">
-          📱
+        <div className="w-14 h-14 rounded-full bg-terra/10 text-terra flex items-center justify-center mb-3">
+          <Smartphone size={28} aria-hidden="true" className="rotate-to-portrait" />
         </div>
         <p className="font-semibold text-[16px] text-ink">Mohon Putar Perangkat Anda</p>
         <p className="text-[13px] text-muted mt-1 max-w-[280px]">@capungjantan</p>
