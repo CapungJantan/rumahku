@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useIsFetching } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
+import { hideBalances } from "@/components/app/balance-visibility";
 import { Wordmark } from "@/components/app/wordmark";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -35,6 +36,11 @@ export function InactivityGuard() {
   const isPublicPage = PUBLIC_PATHS.some((path) =>
     path === "/" ? currentPath === "/" : currentPath.startsWith(path)
   );
+
+  // Pindah laman: saldo kembali tersembunyi sebelum laman baru tergambar
+  useLayoutEffect(() => {
+    hideBalances();
+  }, [currentPath]);
 
   const [isWarningOpen, setIsWarningOpen] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
@@ -95,6 +101,9 @@ export function InactivityGuard() {
         if (user && !skipLock) {
           cachePinHash(user.id, user.user_metadata?.["pin_hash"]);
           if (lockAtStart(user.id)) return;
+          // Tanpa PIN pun, aplikasi yang dibuka ulang mulai dari Beranda
+          const path = window.location.pathname;
+          if (path !== "/beranda" && !PUBLIC_PATHS.includes(path)) void router.navigate({ to: "/beranda", replace: true });
         }
         setStartup("loading");
       })
@@ -287,6 +296,7 @@ useEffect(() => {
   // Aksi saat waktu habis: Kunci layar (TIDAK LOGOUT)
   const handleCloseApp = async () => {
     clearAllTimers();
+    hideBalances();
     setIsWarningOpen(false);
     setIsAppClosed(true);
     setIsAwake(false); // Capung mulai dalam keadaan tidur

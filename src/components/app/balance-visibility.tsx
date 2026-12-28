@@ -2,27 +2,32 @@ import { useSyncExternalStore } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Money } from "@/components/app/money";
 
-const KEY = "rumahku:saldo-terlihat";
 const listeners = new Set<() => void>();
-let visible: boolean | undefined;
+let visible = false;
 
-/** Saldo tersembunyi sampai pengguna membuka mata; pilihannya diingat di perangkat ini. */
-function read() {
-  if (visible === undefined) {
-    try { visible = localStorage.getItem(KEY) === "1"; } catch { visible = false; }
-  }
-  return visible;
-}
+/** Saldo selalu mulai tersembunyi; pilihan mata tidak disimpan di perangkat. */
+const read = () => visible;
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
 
-function toggle() {
-  visible = !read();
-  try { localStorage.setItem(KEY, visible ? "1" : "0"); } catch { /* tetap berlaku selama halaman terbuka */ }
+function setVisible(next: boolean) {
+  if (visible === next) return;
+  visible = next;
   listeners.forEach((l) => l());
+}
+
+export const hideBalances = () => setVisible(false);
+const toggle = () => setVisible(!visible);
+
+// Anti intip: sembunyikan begitu aplikasi ditinggalkan (pindah aplikasi, layar mati, atau ditutup)
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") hideBalances();
+  });
+  window.addEventListener("pagehide", hideBalances);
 }
 
 const useBalanceVisible = () => useSyncExternalStore(subscribe, read, () => false);
