@@ -237,17 +237,3 @@ export const goldPriceQuery = () =>
     },
   });
 
-
-/** Harga spot dunia dalam Rupiah per gram (bukan harga jual/buyback Antam). */
-export const goldPriceQuery = () =>
-  queryOptions({
-    queryKey: ["harga-emas"],
-    staleTime: 60_000,
-    refetchInterval: 5 * 60_000,
-    refetchIntervalInBackground: false,
-    queryFn: async ({ signal }) => {
-      const res = await fetch("https://xaus.com/api/v1/spot?currency=IDR&unit=gram", { signal });
-      if (!res.ok) throw new Error("Harga emas belum bisa diambil.");
-      return parseGoldSpot(await res.json());
-    },
-  });
