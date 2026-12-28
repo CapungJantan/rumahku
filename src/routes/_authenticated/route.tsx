@@ -3,7 +3,7 @@ import { createFileRoute, Navigate, Outlet, redirect, Link, useRouter, useRouter
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, Mark, Sheet, TabBar } from "@/components/app/ui";
+import { Mark, Sheet, TabBar } from "@/components/app/ui";
 import { QuickCatat } from "@/components/app/quick-catat";
 import { persistSnapshots, restoreSnapshot } from "@/lib/snapshot";
 import { useScrollState } from "@/lib/use-scroll-state";
@@ -130,10 +130,7 @@ function AuthenticatedLayout() {
       <>
       {/* Header Freeze Menetap di Seluruh Halaman */}
       <div data-app-topbar className={`fixed top-0 inset-x-0 z-[60] transition-colors duration-300 ${scrolled ? "bg-terra/90" : "bg-terra"} text-surface h-16 px-5 flex items-center justify-between gap-3 mx-auto`}>
-        <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center gap-2 min-w-0">
-          <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
-            <Mark className="w-5 h-5" />
-          </span>
+        <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center h-10 min-w-0">
           <Wordmark className="h-[20px]" />
         </Link>
 
@@ -148,7 +145,9 @@ function AuthenticatedLayout() {
             aria-label={profileOpen ? "Tutup profil" : "Buka profil"}
             className="relative z-[80] w-11 h-11 p-0 shrink-0 grid place-items-center active:scale-95 transition-transform"
           >
-            <Avatar name={meName} size={36} ring />
+            <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
+              <Mark className="w-5 h-5" />
+            </span>
           </button>
 
           {/* Kartu Popover Melayang */}

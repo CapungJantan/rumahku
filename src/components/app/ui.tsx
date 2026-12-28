@@ -66,11 +66,8 @@ export function Header({
     <>
       {/* Header Freeze (Sticky) Berlatar Terakota */}
       <div className="sticky top-0 z-30 h-16 px-5 flex items-center justify-between bg-terra text-surface shadow-xs">
-        {/* Sisi Kiri: Logo Berlingkar Putih + Nama Ruma */}
-        <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center gap-2 min-w-0">
-          <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
-            <Mark className="w-5 h-5" />
-          </span>
+        {/* Sisi Kiri: Nama Ruma */}
+        <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center h-10 min-w-0">
           <Wordmark className="h-[20px]" />
         </Link>
 
@@ -81,14 +78,16 @@ export function Header({
           </span>
         )}
 
-        {/* Sisi Kanan: Avatar Profil */}
+        {/* Sisi Kanan: Logo, membuka menu profil */}
         <button
           type="button"
           onClick={() => { setConfirmOut(false); setPanel("profile"); }}
           aria-label="Buka profil"
           className="w-10 h-10 shrink-0 rounded-full grid place-items-center active:scale-95 transition-transform"
         >
-          <Avatar name={meName} size={36} ring />
+          <span className="w-10 h-10 shrink-0 rounded-full bg-surface text-terra grid place-items-center shadow-xs">
+            <Mark className="w-5 h-5" />
+          </span>
         </button>
       </div>
 
