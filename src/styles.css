@@ -129,6 +129,12 @@ body { color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing:
   body { color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   :focus-visible { outline: 2px solid var(--terra); outline-offset: 2px; }
 
+/* Teks dan gambar tidak bisa diblok atau diseret; kolom isian tetap normal */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img, svg, a { -webkit-user-drag: none; }
+@media print { body { display: none; } }
+
 html[data-inactivity-active] [data-app-topbar] { background-color: var(--lock); }
 html[data-inactivity-active="locked"],
 html[data-inactivity-active="locked"] body { background-color: var(--lock); }

@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { installProtection } from "@/lib/protect";
 import { InactivityGuard } from "@/components/app/inactivity-guard";
 
 function NotFoundComponent() {
@@ -152,20 +153,7 @@ function RootComponent() {
   }, []);
 
   
-  useEffect(() => {
-    const prevent = (e: Event) => e.preventDefault();
-    const preventMulti = (e: TouchEvent) => {
-      if (e.touches.length > 1) e.preventDefault();
-    };
-    document.addEventListener("gesturestart", prevent);
-    document.addEventListener("gesturechange", prevent);
-    document.addEventListener("touchstart", preventMulti, { passive: false });
-    return () => {
-      document.removeEventListener("gesturestart", prevent);
-      document.removeEventListener("gesturechange", prevent);
-      document.removeEventListener("touchstart", preventMulti);
-    };
-  }, []);
+  useEffect(() => installProtection(import.meta.env.PROD), []);
   
   return (
     <QueryClientProvider client={queryClient}>
