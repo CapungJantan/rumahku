@@ -7,7 +7,7 @@ import { Btn, Sheet, TextInput } from "./ui";
 const placeSchema = z.object({ name: z.string(), latitude: z.number(), longitude: z.number(), admin1: z.string().optional(), admin2: z.string().optional(), country: z.string().optional() });
 type Place = z.infer<typeof placeSchema>;
 const weatherSchema = z.object({ timezone: z.string(), current: z.object({ temperature_2m: z.number(), apparent_temperature: z.number(), relative_humidity_2m: z.number(), weather_code: z.number(), wind_speed_10m: z.number(), time: z.string() }), hourly: z.object({ time: z.array(z.string()), temperature_2m: z.array(z.number()), weather_code: z.array(z.number()) }) });
-const areaSchema = z.object({ principalSubdivision: z.string().optional(), city: z.string().optional(), localityInfo: z.object({ administrative: z.array(z.object({ name: z.string(), adminLevel: z.number().optional() })).optional() }).optional() });
+const areaSchema = z.object({ principalSubdivision: z.string().optional(), city: z.string().optional(), locality: z.string().optional(), localityInfo: z.object({ administrative: z.array(z.object({ name: z.string(), adminLevel: z.number().optional() })).optional() }).optional() });
 const zones: Record<string, string> = { "Asia/Jakarta": "WIB", "Asia/Pontianak": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT" };
 // Kode cuaca WMO dari Open-Meteo. Kode yang tidak dikenal tidak ditebak.
 function condition(code: number) {
@@ -36,7 +36,7 @@ export function Weather() {
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       setPlace({ name: "Lokasimu", latitude: coords.latitude, longitude: coords.longitude });
       setLocationMessage("");
-    }, () => setLocationMessage("Pilih daerah"), { timeout: 10_000, maximumAge: 300_000 });
+    }, () => setLocationMessage("Pilih daerah"), { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 });
   }
   useEffect(() => { locate(); }, []);
   useEffect(() => { const timer = setTimeout(() => setTerm(search.trim()), 350); return () => clearTimeout(timer); }, [search]);
@@ -55,7 +55,7 @@ export function Weather() {
     if (!res.ok) throw new Error("Pencarian gagal");
     return z.object({ results: z.array(placeSchema).optional() }).parse(await res.json()).results ?? [];
   } });
-  // Nama kabupaten dan provinsi untuk lokasi GPS; hasil pencarian sudah membawanya.
+  // Nama kecamatan/daerah terdekat untuk lokasi GPS; hasil pencarian sudah membawanya.
   const area = useQuery({
     queryKey: ["weather-area", place?.latitude, place?.longitude], enabled: place?.name === "Lokasimu", staleTime: Infinity, retry: 1,
     queryFn: async ({ signal }) => {
@@ -69,9 +69,12 @@ export function Weather() {
   const timeZone = weather.data?.timezone;
   const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(now);
   const isGps = place?.name === "Lokasimu";
-  const regency = isGps ? area.data?.localityInfo?.administrative?.find((a) => a.adminLevel === 5)?.name ?? area.data?.city : place?.admin2 ?? place?.name;
-  const province = isGps ? area.data?.principalSubdivision : place?.admin1;
-  const region = [regency, province].filter(Boolean).join(" - ");
+  const levels = area.data?.localityInfo?.administrative;
+  const district = levels?.find((a) => a.adminLevel === 6)?.name;
+  const regency = levels?.find((a) => a.adminLevel === 5)?.name ?? area.data?.city;
+  const nearby = isGps ? district ?? area.data?.locality ?? area.data?.city : place?.name;
+  const wider = isGps ? regency : place?.admin2 ?? place?.admin1;
+  const region = [...new Set([nearby, wider].filter(Boolean))].join(" - ");
   const current = weather.data?.current;
   const nextHours = weather.data?.hourly.time.map((time, i) => ({ time, temp: weather.data?.hourly.temperature_2m[i], code: weather.data?.hourly.weather_code[i] })).filter((h) => current && h.time >= current.time).slice(0, 5) ?? [];
   const hourly = weather.data?.hourly;
@@ -100,12 +103,12 @@ export function Weather() {
           <span className="text-[12px] font-semibold leading-tight">
             {h.hour}
           </span>
-    
+
           {/* 2. Suhu + Derajat */}
           <span className="font-medium">
             Suhu {h.temp == null ? "—" : `${Math.round(h.temp)}°`}
           </span>
-    
+
           {/* 3. Jenis Cuaca + Logo Cuaca */}
           {h.code == null ? (
             <span className="h-3" />
