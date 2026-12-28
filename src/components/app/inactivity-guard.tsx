@@ -23,6 +23,8 @@ const COUNTDOWN_SECONDS = 10;
 const SPLASH_MS = 1500;
 // Batas tunggu muat halaman agar layar pembuka tidak pernah macet
 const MAX_LOADING_MS = 10000;
+// Lama animasi huruf masuk ke rumah setelah PIN benar
+const MERGE_MS = 1900;
 
 // Daftar rute publik (tidak perlu penghitung waktu saat belum login)
 const PUBLIC_PATHS = ["/", "/auth", "/gabung", "/reset-password"];
@@ -60,6 +62,8 @@ export function InactivityGuard() {
   // splash: animasi, pin: minta PIN di layar yang sama, loading: menunggu halaman selesai dimuat
   const [startup, setStartup] = useState<"splash" | "pin" | "loading" | "done">("splash");
   const isStartupPin = startup === "pin";
+  const [viaPin, setViaPin] = useState(false);
+  const [mergeDone, setMergeDone] = useState(false);
   const isRouteLoading = useRouterState({ select: (s) => s.isLoading });
   const pendingData = useIsFetching({
     predicate: (q) => q.state.data === undefined && ["beranda", "keuangan"].includes(String(q.queryKey[0])),
@@ -102,11 +106,17 @@ export function InactivityGuard() {
   }, []);
 
   useEffect(() => {
-    if (startup !== "loading" || isPageBusy) return;
+    if (startup !== "loading" || isPageBusy || (viaPin && !mergeDone)) return;
     // Jeda singkat: permintaan data bisa baru dimulai setelah halaman terpasang
     const t = setTimeout(() => setStartup("done"), 300);
     return () => clearTimeout(t);
-  }, [startup, isPageBusy]);
+  }, [startup, isPageBusy, viaPin, mergeDone]);
+
+  useEffect(() => {
+    if (!viaPin) return;
+    const t = setTimeout(() => setMergeDone(true), MERGE_MS);
+    return () => clearTimeout(t);
+  }, [viaPin]);
 
   useEffect(() => {
     if (startup !== "loading") return;
@@ -342,7 +352,10 @@ useEffect(() => {
     setShowPinPad(false);
     setPinInput("");
     setPinError(false);
-    if (isStartupPin) setStartup("loading");
+    if (isStartupPin) {
+      setViaPin(true);
+      setStartup("loading");
+    }
     else toast.success("Sesi dilanjutkan!");
     resetIdleTimer();
   };
@@ -493,11 +506,11 @@ useEffect(() => {
           className="fixed inset-0 z-[100000] overflow-y-auto overscroll-none bg-terra text-surface select-none"
         >
           <div className="min-h-full flex flex-col items-center justify-center p-6 text-center">
-            <Wordmark animated className="h-14 sm:h-20" />
+            <Wordmark animated merged={viaPin} className="h-14 sm:h-20" />
             {/* PIN muncul di bawah logo, pada layar yang sama */}
-            <div className={`grid w-full max-w-[260px] transition-all duration-500 ${isStartupPin ? "grid-rows-[1fr] opacity-100 mt-8" : "grid-rows-[0fr] opacity-0"}`}>
+            <div className={`grid w-full max-w-[260px] transition-all duration-500 ${isStartupPin ? "grid-rows-[1fr] opacity-100 mt-8" : "grid-rows-[0fr] opacity-0 pointer-events-none"}`}>
               <div className="overflow-hidden">
-                {isStartupPin && (
+                {(isStartupPin || viaPin) && (
                   <div className="space-y-3">
                     <p className="text-[14px] font-medium">Masukkan PIN</p>
                     {isPinActive && renderPinPad("bg-surface border-surface")}

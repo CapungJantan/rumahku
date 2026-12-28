@@ -207,3 +207,15 @@ html[data-inactivity-active="locked"] body { background-color: var(--lock); }
 @keyframes ruma-drop { 0% { opacity: 0; transform: translateY(-48px) scale(0.9); } 60% { opacity: 1; transform: translateY(0) scale(1.14, 0.86); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes ruma-hop { 0%, 60%, 100% { transform: translateY(0); } 75% { transform: translateY(-9px) scale(0.96, 1.05); } 88% { transform: translateY(0) scale(1.06, 0.94); } }
 @keyframes ruma-door { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* Setelah PIN benar: huruf r, u, m masuk ke rumah, lalu rumah pindah ke tengah. */
+.ruma-merged .ruma-r, .ruma-merged .ruma-u, .ruma-merged .ruma-m { transform-box: fill-box; transform-origin: center; animation: ruma-enter 0.55s cubic-bezier(0.55, 0, 0.8, 0.4) forwards; }
+.ruma-merged .ruma-m { --ruma-dx: 90px; }
+.ruma-merged .ruma-u { --ruma-dx: 172px; animation-delay: 0.14s; }
+.ruma-merged .ruma-r { --ruma-dx: 225px; animation-delay: 0.28s; }
+.ruma-merged .ruma-home { transform-box: fill-box; transform-origin: center; animation: ruma-center 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) 0.85s forwards; }
+@keyframes ruma-enter { to { opacity: 0; transform: translateX(var(--ruma-dx)) scale(0.2); } }
+@keyframes ruma-center { to { transform: translateX(-106px) scale(1.35); } }
+@media (prefers-reduced-motion: reduce) {
+  .ruma-merged .ruma-r, .ruma-merged .ruma-u, .ruma-merged .ruma-m, .ruma-merged .ruma-home { animation-duration: 1ms; animation-delay: 0s; }
+}
