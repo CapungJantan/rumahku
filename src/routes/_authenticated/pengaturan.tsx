@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { DatabaseBackup, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { homeQuery } from "@/lib/home.functions";
+import { shellQuery } from "@/lib/home.functions";
 import { Badge, Btn, Card, Screen, SectionTitle } from "@/components/app/ui";
 import { MenuRow } from "@/components/app/menu-row";
 import { SecuritySheet } from "@/components/app/security-sheet";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/pengaturan")({
 function PengaturanPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data } = useQuery(homeQuery());
+  const { data } = useQuery(shellQuery());
 
   const [busy, setBusy] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);

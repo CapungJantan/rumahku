@@ -7,7 +7,7 @@ import { Mark, Sheet, TabBar } from "@/components/app/ui";
 import { QuickCatat } from "@/components/app/quick-catat";
 import { persistSnapshots, restoreSnapshot } from "@/lib/snapshot";
 import { useScrollState } from "@/lib/use-scroll-state";
-import { homeQuery } from "@/lib/home.functions";
+import { shellQuery } from "@/lib/home.functions";
 import { toast } from "sonner";
 import { 
   Settings, 
@@ -37,7 +37,7 @@ function AuthenticatedLayout() {
   const { scrolled } = useScrollState();
   const queryClient = useQueryClient();
   const currentPath = useRouterState({ select: (s) => s.location.pathname });
-  const { data, isPending } = useQuery(homeQuery());
+  const { data, isPending } = useQuery(shellQuery());
   // Belum punya keluarga (atau masih menunggu persetujuan): halaman penuh tanpa bilah atas & menu bawah.
   const onboarding = data === null || Boolean(data?.me.relation?.startsWith("PENDING:"));
   const chrome = !isPending && !onboarding;

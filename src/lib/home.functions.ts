@@ -52,3 +52,23 @@ export const homeQuery = (mode: HomeMode = "dashboard") => queryOptions({
   queryKey: ["beranda", mode],
   queryFn: () => getHome({ data: { mode } }),
 });
+
+// Data ringan untuk kerangka aplikasi (header, menu) dan Pengaturan: tanpa dompet maupun transaksi.
+export const getShell = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: me, error } = await supabase.from("family_members").select("*").eq("user_id", userId).maybeSingle();
+    if (error) throw error;
+    if (!me) return null;
+    const family = await supabase.from("families").select("*").eq("id", me.family_id).single();
+    if (family.error) throw family.error;
+    return { me, family: family.data };
+  });
+
+// Kunci berawalan "beranda" agar ikut disegarkan dan disimpan seperti data Beranda.
+export const shellQuery = () => queryOptions({
+  ...appQueryPolicy,
+  queryKey: ["beranda", "shell"],
+  queryFn: () => getShell(),
+});
