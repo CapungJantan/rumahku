@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as GabungRouteImport } from './routes/gabung'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAnggaranRouteImport } from './routes/_authenticated/anggaran'
+import { Route as AuthenticatedAsetRouteImport } from './routes/_authenticated/aset'
 import { Route as AuthenticatedBerandaRouteImport } from './routes/_authenticated/beranda'
 import { Route as AuthenticatedCicilanRouteImport } from './routes/_authenticated/cicilan'
 import { Route as AuthenticatedDompetRouteImport } from './routes/_authenticated/dompet'
@@ -55,6 +56,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AuthenticatedAnggaranRoute = AuthenticatedAnggaranRouteImport.update({
   id: '/anggaran',
   path: '/anggaran',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAsetRoute = AuthenticatedAsetRouteImport.update({
+  id: '/aset',
+  path: '/aset',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedBerandaRoute = AuthenticatedBerandaRouteImport.update({
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/gabung': typeof GabungRoute
   '/reset-password': typeof ResetPasswordRoute
   '/anggaran': typeof AuthenticatedAnggaranRoute
+  '/aset': typeof AuthenticatedAsetRoute
   '/beranda': typeof AuthenticatedBerandaRoute
   '/cicilan': typeof AuthenticatedCicilanRoute
   '/dompet': typeof AuthenticatedDompetRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/gabung': typeof GabungRoute
   '/reset-password': typeof ResetPasswordRoute
   '/anggaran': typeof AuthenticatedAnggaranRoute
+  '/aset': typeof AuthenticatedAsetRoute
   '/beranda': typeof AuthenticatedBerandaRoute
   '/cicilan': typeof AuthenticatedCicilanRoute
   '/dompet': typeof AuthenticatedDompetRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/gabung': typeof GabungRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/anggaran': typeof AuthenticatedAnggaranRoute
+  '/_authenticated/aset': typeof AuthenticatedAsetRoute
   '/_authenticated/beranda': typeof AuthenticatedBerandaRoute
   '/_authenticated/cicilan': typeof AuthenticatedCicilanRoute
   '/_authenticated/dompet': typeof AuthenticatedDompetRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/gabung'
     | '/reset-password'
     | '/anggaran'
+    | '/aset'
     | '/beranda'
     | '/cicilan'
     | '/dompet'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/gabung'
     | '/reset-password'
     | '/anggaran'
+    | '/aset'
     | '/beranda'
     | '/cicilan'
     | '/dompet'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/gabung'
     | '/reset-password'
     | '/_authenticated/anggaran'
+    | '/_authenticated/aset'
     | '/_authenticated/beranda'
     | '/_authenticated/cicilan'
     | '/_authenticated/dompet'
@@ -288,6 +300,13 @@ declare module '@tanstack/react-router' {
       path: '/anggaran'
       fullPath: '/anggaran'
       preLoaderRoute: typeof AuthenticatedAnggaranRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/aset': {
+      id: '/_authenticated/aset'
+      path: '/aset'
+      fullPath: '/aset'
+      preLoaderRoute: typeof AuthenticatedAsetRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/beranda': {
@@ -379,6 +398,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAnggaranRoute: typeof AuthenticatedAnggaranRoute
+  AuthenticatedAsetRoute: typeof AuthenticatedAsetRoute
   AuthenticatedBerandaRoute: typeof AuthenticatedBerandaRoute
   AuthenticatedCicilanRoute: typeof AuthenticatedCicilanRoute
   AuthenticatedDompetRoute: typeof AuthenticatedDompetRoute
@@ -395,6 +415,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAnggaranRoute: AuthenticatedAnggaranRoute,
+  AuthenticatedAsetRoute: AuthenticatedAsetRoute,
   AuthenticatedBerandaRoute: AuthenticatedBerandaRoute,
   AuthenticatedCicilanRoute: AuthenticatedCicilanRoute,
   AuthenticatedDompetRoute: AuthenticatedDompetRoute,

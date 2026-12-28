@@ -530,6 +530,18 @@ function KeuanganPage() {
             </Link>
 
             <Link
+              to="/aset"
+              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+            >
+              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10M10 20v-5h4v5" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-medium text-ink text-center leading-tight">Aset</span>
+            </Link>
+
+            <Link
               to="/laporan"
               className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >

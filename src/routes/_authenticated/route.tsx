@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 // Sub menu Keuangan: geser ke kanan untuk kembali ke laman sebelumnya
-const FINANCE_PAGES = ["/transaksi", "/dompet", "/anggaran", "/utang", "/wishlist", "/goals", "/cicilan", "/laporan"];
+const FINANCE_PAGES = ["/transaksi", "/dompet", "/anggaran", "/utang", "/wishlist", "/goals", "/cicilan", "/laporan", "/aset"];
 
 // Urutan tab dari kiri ke kanan
 const MAIN_TABS = ["/beranda", "/keuangan", "/kalender", "/keluarga", "/pengaturan"] as const;
