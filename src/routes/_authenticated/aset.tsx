@@ -100,10 +100,10 @@ function AsetPage() {
           )}
         </div>
 
-        <Card className="p-4 border border-line space-y-1">
+                <Card className="p-4 border border-line space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-muted font-semibold uppercase">
-              Harga emas 24K / gram
+              Harga emas Antam 24K / gram
             </span>
             <button
               onClick={() => void gold.refetch()}
@@ -113,23 +113,49 @@ function AsetPage() {
               <RefreshCw size={14} className={gold.isFetching ? "animate-spin" : ""} />
             </button>
           </div>
-          <div className="text-[20px] font-semibold text-ink">
-            {price ? (
-              <Money value={price} />
-            ) : (
-              <span className="text-[13px] text-muted">
-                {gold.isError ? "Belum bisa diambil. Coba muat ulang." : "Memuat…"}
-              </span>
-            )}
-          </div>
+
+          {gold.data ? (
+            <div className="grid grid-cols-2 gap-3 pt-0.5">
+              <div>
+                <span className="block text-[10px] font-semibold uppercase text-muted">
+                  Harga Jual
+                </span>
+                <div className="text-[18px] font-semibold text-ink">
+                  <Money value={gold.data.sellPrice} />
+                </div>
+              </div>
+              <div className="border-l border-line pl-3">
+                <span className="block text-[10px] font-semibold uppercase text-muted">
+                  Buyback
+                </span>
+                <div className="text-[18px] font-semibold text-ink">
+                  {gold.data.buybackPrice ? (
+                    <Money value={gold.data.buybackPrice} />
+                  ) : (
+                    <span className="text-[13px] text-muted">—</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-[13px] text-muted">
+              {gold.isError ? "Belum bisa diambil. Coba muat ulang." : "Memuat…"}
+            </div>
+          )}
+
           <p className="text-[11px] text-muted">
-            Harga spot dunia, bukan harga jual/buyback Antam atau toko.
+            Nilai aset emas dihitung dari harga buyback.
             {gold.data?.at &&
               ` Per ${new Date(gold.data.at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}.`}
             {(gold.data?.stale || (gold.isError && price)) && " Data mungkin belum terbaru."}{" "}
             Sumber:{" "}
-            <a className="underline" href="https://xaus.com" target="_blank" rel="noreferrer">
-              xaus.com
+            <a
+              className="underline"
+              href={gold.data?.sourceUrl ?? "https://www.hargaemas.com"}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {gold.data?.sourceName ?? "hargaemas.com"}
             </a>
           </p>
         </Card>
