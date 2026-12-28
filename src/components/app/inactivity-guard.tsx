@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { useIsFetching } from "@tanstack/react-query";
+import { useRouter, useRouterState } from "@tanstack/react-router";
+import { Wordmark } from "@/components/app/wordmark";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { KeyRound, Fingerprint, Delete, ArrowLeft } from "lucide-react";
 import {
   cachePinHash,
+  clearDeviceLocks,
   checkBiometricAvailability,
   hasPinRegistered,
   hasBiometricRegistered,
@@ -15,6 +18,11 @@ import { getAutoLockMs } from "@/lib/auto-lock";
 
 // Hitung mundur 10 detik; batas tidak aktif diatur pengguna di menu Keamanan
 const COUNTDOWN_SECONDS = 10;
+
+// Lama animasi pembuka sampai pintu rumah terbuka
+const SPLASH_MS = 1500;
+// Batas tunggu muat halaman agar layar pembuka tidak pernah macet
+const MAX_LOADING_MS = 10000;
 
 // Daftar rute publik (tidak perlu penghitung waktu saat belum login)
 const PUBLIC_PATHS = ["/", "/auth", "/gabung", "/reset-password"];
@@ -47,6 +55,79 @@ export function InactivityGuard() {
 
   const isGuardActive = isWarningOpen || isAppClosed;
 
+  // Saat aplikasi baru dibuka: animasi logo dulu, lalu minta PIN bila sudah diatur
+  const router = useRouter();
+  // splash: animasi, pin: minta PIN di layar yang sama, loading: menunggu halaman selesai dimuat
+  const [startup, setStartup] = useState<"splash" | "pin" | "loading" | "done">("splash");
+  const isStartupPin = startup === "pin";
+  const isRouteLoading = useRouterState({ select: (s) => s.isLoading });
+  const pendingData = useIsFetching({
+    predicate: (q) => q.state.data === undefined && ["beranda", "keuangan"].includes(String(q.queryKey[0])),
+  });
+  const isPageBusy = isRouteLoading || pendingData > 0;
+  const [confirmForgot, setConfirmForgot] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const skipLock = ["/reset-password", "/gabung"].some((p) => window.location.pathname.startsWith(p));
+    const lockAtStart = (id: string) => {
+      const hasPin = hasPinRegistered(id);
+      if (!hasPin && !hasBiometricRegistered(id)) return false;
+      setUserId(id);
+      setIsPinActive(hasPin);
+      setIsBioActive(hasBiometricRegistered(id));
+      setIsAppClosed(true);
+      setIsAwake(true);
+      setStartup("pin");
+      return true;
+    };
+    const wait = new Promise((resolve) => setTimeout(resolve, SPLASH_MS));
+    void Promise.all([supabase.auth.getSession(), wait])
+      .then(([{ data }]) => {
+        if (cancelled) return;
+        const user = data.session?.user;
+        if (user && !skipLock) {
+          cachePinHash(user.id, user.user_metadata?.["pin_hash"]);
+          if (lockAtStart(user.id)) return;
+        }
+        setStartup("loading");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // Sesi tidak terbaca: tetap kunci bila perangkat ini punya PIN
+        if (!skipLock && lockAtStart("")) return;
+        setStartup("loading");
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (startup !== "loading" || isPageBusy) return;
+    // Jeda singkat: permintaan data bisa baru dimulai setelah halaman terpasang
+    const t = setTimeout(() => setStartup("done"), 300);
+    return () => clearTimeout(t);
+  }, [startup, isPageBusy]);
+
+  useEffect(() => {
+    if (startup !== "loading") return;
+    const t = setTimeout(() => setStartup("done"), MAX_LOADING_MS);
+    return () => clearTimeout(t);
+  }, [startup]);
+
+  // Lupa PIN: hapus PIN lalu keluar, sehingga masuk lagi wajib memakai akun
+  const handleForgotPin = async () => {
+    if (!confirmForgot) return setConfirmForgot(true);
+    const { error } = await supabase.auth.updateUser({ data: { pin_hash: null } });
+    if (error) return void toast.error("Belum bisa keluar. Periksa koneksi lalu coba lagi.");
+    clearDeviceLocks();
+    await supabase.auth.signOut();
+    setIsAppClosed(false);
+    setStartup("done");
+    setConfirmForgot(false);
+    setPinInput("");
+    await router.navigate({ to: "/", replace: true });
+  };
+
   // Selaraskan warna area atas dengan lapisan redup atau layar terkunci
   // Selaraskan warna area atas & latar belakang dokumen agar iOS/Android membaca ulang warna header
   // Selaraskan warna status bar/header dengan status InactivityGuard
@@ -68,7 +149,7 @@ useEffect(() => {
   const defaultHeaderColor = getTailwindColor("bg-terra", "#C65A33");
   const lockColor = getTailwindColor("bg-lock", "#1C1917");
 
-  if (!isGuardActive) {
+  if (!isGuardActive || isStartupPin) {
     root.removeAttribute("data-inactivity-active");
     if (themeMeta) themeMeta.content = defaultHeaderColor;
     return;
@@ -88,7 +169,7 @@ useEffect(() => {
       themeMeta.content = defaultHeaderColor;
     }
   };
-}, [isGuardActive, isAppClosed]);
+}, [isGuardActive, isAppClosed, isStartupPin]);
 
 
 
@@ -261,7 +342,8 @@ useEffect(() => {
     setShowPinPad(false);
     setPinInput("");
     setPinError(false);
-    toast.success("Sesi dilanjutkan!");
+    if (isStartupPin) setStartup("loading");
+    else toast.success("Sesi dilanjutkan!");
     resetIdleTimer();
   };
 
@@ -312,6 +394,67 @@ useEffect(() => {
     }
   };
 
+  const renderPinPad = (filledDot: string, onBack?: () => void) => (
+              <div className="w-full space-y-4 animate-in fade-in zoom-in-95 duration-200">
+                {/* 6 Titik Indikator PIN */}
+                <div className="flex justify-center items-center gap-3 py-1">
+                  {[0, 1, 2, 3, 4, 5].map((idx) => (
+                    <div
+                      key={idx}
+                      className={`w-3.5 h-3.5 rounded-full border transition-all duration-150 ${
+                        pinError
+                          ? "bg-rose-500 border-rose-500 animate-shake"
+                          : pinInput.length > idx
+                          ? `${filledDot} scale-110 shadow-xs`
+                          : "border-surface/40 bg-transparent"
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* Papan Tombol Angka (3x4) */}
+                <div className="grid grid-cols-3 gap-2 w-full max-w-[220px] mx-auto">
+                  {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => handlePinDigit(num)}
+                      className="h-11 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:scale-90 transition-transform"
+                    >
+                      {num}
+                    </button>
+                  ))}
+
+                  {/* Tombol Kembali ke Pilihan */}
+                  {onBack ? (
+                    <button type="button" onClick={onBack} aria-label="Kembali" className="h-11 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:scale-90 transition-transform">
+                      <ArrowLeft size={18} />
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+
+                  {/* Digit 0 */}
+                  <button
+                    type="button"
+                    onClick={() => handlePinDigit("0")}
+                    className="h-11 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:scale-90 transition-transform"
+                  >
+                    0
+                  </button>
+
+                  {/* Tombol Hapus */}
+                  <button
+                    type="button"
+                    onClick={handlePinDelete}
+                    className="h-11 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:scale-90 transition-transform"
+                  >
+                    <Delete size={18} />
+                  </button>
+                </div>
+              </div>
+  );
+
   // Listener sentuhan & aktivitas
   useEffect(() => {
     if (isPublicPage || isAppClosed) {
@@ -343,10 +486,41 @@ useEffect(() => {
 
   return (
     <>
+      {startup !== "done" && (
+        <div
+          role={isStartupPin ? "dialog" : "status"}
+          aria-label={isStartupPin ? "Masukkan PIN" : "Membuka Ruma"}
+          className="fixed inset-0 z-[100000] overflow-y-auto overscroll-none bg-terra text-surface select-none"
+        >
+          <div className="min-h-full flex flex-col items-center justify-center p-6 text-center">
+            <Wordmark animated className="h-14 sm:h-20" />
+            {/* PIN muncul di bawah logo, pada layar yang sama */}
+            <div className={`grid w-full max-w-[260px] transition-all duration-500 ${isStartupPin ? "grid-rows-[1fr] opacity-100 mt-8" : "grid-rows-[0fr] opacity-0"}`}>
+              <div className="overflow-hidden">
+                {isStartupPin && (
+                  <div className="space-y-3">
+                    <p className="text-[14px] font-medium">Masukkan PIN</p>
+                    {isPinActive && renderPinPad("bg-surface border-surface")}
+                    {isBioSupported && isBioActive && (
+                      <button type="button" onClick={handleBiometricUnlock} className="mx-auto flex items-center gap-2 h-11 px-4 rounded-full bg-surface/15 text-[13px] font-medium">
+                        <Fingerprint size={18} /> Face ID / Jari
+                      </button>
+                    )}
+                    <button type="button" onClick={handleForgotPin} className="text-[12px] text-surface/80 hover:text-surface py-2 px-3">
+                      {confirmForgot ? "Ketuk lagi untuk keluar dan hapus PIN" : "Lupa PIN? Keluar akun"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ============================================================== */}
       {/* LAYAR CAPUNG: TAMPILAN TERKUNCI (SESI TETAP ADA)              */}
       {/* ============================================================== */}
-      {isAppClosed && (
+      {isAppClosed && !isStartupPin && (
         <div className="inactivity-screen fixed inset-0 min-h-[100dvh] w-full overflow-hidden overscroll-none z-[99999] bg-lock text-surface flex flex-col items-center justify-center p-6 text-center select-none">
           {/* Ilustrasi Capung Interaktif (100% Persis Tanpa Diubah) */}
           <div
@@ -630,69 +804,12 @@ useEffect(() => {
               </div>
             ) : (
               // TAMPILAN KEYPAD ANGKA 6 DIGIT MINIMALIS
-              <div className="w-full space-y-4 animate-in fade-in zoom-in-95 duration-200">
-                {/* 6 Titik Indikator PIN */}
-                <div className="flex justify-center items-center gap-3 py-1">
-                  {[0, 1, 2, 3, 4, 5].map((idx) => (
-                    <div
-                      key={idx}
-                      className={`w-3.5 h-3.5 rounded-full border transition-all duration-150 ${
-                        pinError
-                          ? "bg-rose-500 border-rose-500 animate-shake"
-                          : pinInput.length > idx
-                          ? "bg-terra border-terra scale-110 shadow-xs"
-                          : "border-surface/40 bg-transparent"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                {/* Papan Tombol Angka (3x4) */}
-                <div className="grid grid-cols-3 gap-2 w-full max-w-[220px] mx-auto">
-                  {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handlePinDigit(num)}
-                      className="h-11 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:scale-90 transition-transform"
-                    >
-                      {num}
-                    </button>
-                  ))}
-
-                  {/* Tombol Kembali ke Pilihan */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic(20);
-                      setShowPinPad(false);
-                      setPinInput("");
-                      setPinError(false);
-                    }}
-                    className="h-11 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:scale-90 transition-transform"
-                  >
-                    <ArrowLeft size={18} />
-                  </button>
-
-                  {/* Digit 0 */}
-                  <button
-                    type="button"
-                    onClick={() => handlePinDigit("0")}
-                    className="h-11 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:scale-90 transition-transform"
-                  >
-                    0
-                  </button>
-
-                  {/* Tombol Hapus */}
-                  <button
-                    type="button"
-                    onClick={handlePinDelete}
-                    className="h-11 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:scale-90 transition-transform"
-                  >
-                    <Delete size={18} />
-                  </button>
-                </div>
-              </div>
+              renderPinPad("bg-terra border-terra", () => {
+                triggerHaptic(20);
+                setShowPinPad(false);
+                setPinInput("");
+                setPinError(false);
+              })
             )}
           </div>
         </div>

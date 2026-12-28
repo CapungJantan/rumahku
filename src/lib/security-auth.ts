@@ -115,6 +115,13 @@ export async function verifyPin(pin: string, userId: string): Promise<boolean> {
 }
 
 
+/** Hapus semua PIN dan biometrik yang tersimpan di perangkat ini. */
+export function clearDeviceLocks(storage: Storage = localStorage): void {
+  Object.keys(storage)
+    .filter((key) => key.startsWith(PIN_STORAGE_KEY) || key.startsWith(BIO_STORAGE_KEY))
+    .forEach((key) => storage.removeItem(key));
+}
+
 export function hasPinRegistered(userId: string, cloudHash?: string | null): boolean {
   if (cloudHash) return true;
   if (typeof window === "undefined") return false;

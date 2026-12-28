@@ -15,79 +15,19 @@ import { Balance, BalanceToggle } from "@/components/app/balance-visibility";
 import { ReminderList } from "@/components/app/reminder-list";
 import { GoalCapsules } from "@/components/app/goal-capsules";
 import { buildReminders } from "@/lib/reminders";
+import { RumaLoading } from "@/components/app/wordmark";
 import { MemberApproval } from "@/components/app/member-approval";
 import { IconIncome, IconExpense, IconTransfer, IconCalendar } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
 
-export function MiniDragonflyLoading() {
-  return (
-    <div
-      className="min-h-[75vh] flex flex-col items-center justify-center select-none"
-      aria-busy="true"
-      aria-label="Memuat beranda"
-    >
-      <div className="relative flex items-center justify-center w-12 h-12">
-        <svg
-          viewBox="0 0 36 36"
-          className="w-7 h-7 overflow-visible text-terra animate-[bounce_2s_ease-in-out_infinite]"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <style>{`
-              @keyframes flutterLeft {
-                0%, 100% { transform: rotate(0deg) scaleY(1); }
-                50% { transform: rotate(-8deg) scaleY(0.7); }
-              }
-              @keyframes flutterRight {
-                0%, 100% { transform: rotate(0deg) scaleY(1); }
-                50% { transform: rotate(8deg) scaleY(0.7); }
-              }
-              .wing-l {
-                transform-origin: 18px 14px;
-                animation: flutterLeft 0.35s ease-in-out infinite;
-              }
-              .wing-r {
-                transform-origin: 18px 14px;
-                animation: flutterRight 0.35s ease-in-out infinite;
-              }
-            `}</style>
-          </defs>
-
-          {/* Sayap Kiri (Transparan Tipis) */}
-          <g className="wing-l">
-            <ellipse cx="10" cy="12" rx="7" ry="2.2" transform="rotate(-15 10 12)" className="fill-terra/30 stroke-terra/60" strokeWidth="0.8" />
-            <ellipse cx="11" cy="16" rx="6" ry="1.8" transform="rotate(-5 11 16)" className="fill-terra/20 stroke-terra/50" strokeWidth="0.8" />
-          </g>
-
-          {/* Sayap Kanan (Transparan Tipis) */}
-          <g className="wing-r">
-            <ellipse cx="26" cy="12" rx="7" ry="2.2" transform="rotate(15 26 12)" className="fill-terra/30 stroke-terra/60" strokeWidth="0.8" />
-            <ellipse cx="25" cy="16" rx="6" ry="1.8" transform="rotate(5 25 16)" className="fill-terra/20 stroke-terra/50" strokeWidth="0.8" />
-          </g>
-
-          {/* Badan Ramping Capung */}
-          <ellipse cx="18" cy="14" rx="2" ry="3.5" className="fill-terra" />
-          {/* Ekor Beruas Panjang */}
-          <path d="M 18 17 L 18 29" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          {/* Kepala Bulat Mini */}
-          <circle cx="18" cy="9.5" r="2.2" className="fill-terra" />
-          {/* Mata Kecil */}
-          <circle cx="16.8" cy="8.8" r="0.7" className="fill-sand" />
-          <circle cx="19.2" cy="8.8" r="0.7" className="fill-sand" />
-        </svg>
-      </div>
-      <span className="text-[11px] text-muted tracking-wider mt-1 opacity-75">
-        Memuat…
-      </span>
-    </div>
-  );
+function HomeLoading() {
+  return <RumaLoading className="min-h-[75vh] text-terra" label="Memuat beranda" />;
 }
 
 export const Route = createFileRoute("/_authenticated/beranda")({
   loader: ({ context }) => { void context.queryClient.prefetchQuery(homeQuery()); },
   head: () => ({ meta: [{ title: "Beranda · Ruma" }, { name: "description", content: "Cuaca lokal, pengingat keluarga, goals, saldo dompet, dan transaksi terbaru di Ruma." }, { property: "og:title", content: "Beranda · Ruma" }, { property: "og:description", content: "Ringkasan keuangan dan agenda keluarga hari ini." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
-  pendingComponent: MiniDragonflyLoading,
+  pendingComponent: HomeLoading,
   errorComponent: HomeError,
   notFoundComponent: () => <Empty title="Beranda tidak ditemukan" />,
   component: Page,
