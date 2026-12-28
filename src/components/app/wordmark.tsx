@@ -5,7 +5,7 @@ export function Wordmark({ className, animated = false, merged = false }: { clas
   return (
     <svg viewBox="66 328 254 72" role="img" aria-label="Ruma" className={cn("w-auto shrink-0 overflow-visible", animated && "ruma-animated", merged && "ruma-merged", className)}
       fill="none" stroke="currentColor" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round">
-      <g className="ruma-letters" strokeLinecap="square" strokeLinejoin="miter">
+      <g className="ruma-letters">
         <path className="ruma-r" d="M74 392V360H102" />
         <path className="ruma-u" d="M130 360V392H160V360" />
         <path className="ruma-m" d="M188 392V360H232V392M210 360V392" />
