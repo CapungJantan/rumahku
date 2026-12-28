@@ -117,29 +117,102 @@ export const assetsQuery = () =>
     },
   });
 
-export function parseGoldSpot(json: unknown): { price: number; at: string | null; stale: boolean } {
-  const j = json as {
-    xau?: { price?: number; currency?: string; unit?: string };
-    price_as_of?: string;
-    updated_at?: string;
-    stale?: boolean;
-    data_state?: { status?: string };
-  };
-  const price = Number(j?.xau?.price);
-  if (
-    !Number.isFinite(price) ||
-    price <= 0 ||
-    j.xau?.currency !== "IDR" ||
-    j.xau?.unit !== "gram"
-  ) {
-    throw new Error("Harga emas tidak terbaca.");
+export type GoldPriceData = {
+  price: number;
+  sellPrice: number;
+  buybackPrice: number | null;
+  at: string | null;
+  stale: boolean;
+  sourceName: string;
+  sourceUrl: string;
+};
+
+type LogamMuliaRow = {
+  material?: string;
+  materialType?: string;
+  weight?: number;
+  sellPrice?: number;
+  buybackPrice?: number;
+  currency?: string;
+  recordedDate?: string;
+  displayName?: string;
+  urlHomepage?: string;
+};
+
+export function parseAntamPrice(
+  json: unknown,
+  fallbackName: string,
+  fallbackUrl: string,
+): GoldPriceData {
+  const j = json as { success?: boolean; timestamp?: string; data?: LogamMuliaRow[] };
+  const rows = Array.isArray(j?.data) ? j.data : [];
+  const antamRows = rows.filter(
+    (r) =>
+      r.material === "gold" &&
+      r.weight === 1 &&
+      r.currency === "IDR" &&
+      Number(r.sellPrice) > 0 &&
+      /antam/i.test(r.materialType ?? ""),
+  );
+  // Prioritaskan baris Antam yang juga memiliki harga buyback
+  const picked =
+    antamRows.find((r) => Number(r.buybackPrice) > 0) ?? antamRows[0];
+
+  if (!picked) {
+    throw new Error("Harga emas Antam tidak terbaca.");
   }
+
+  const sellPrice = Math.round(Number(picked.sellPrice));
+  const rawBuyback = Number(picked.buybackPrice);
+  const buybackPrice = Number.isFinite(rawBuyback) && rawBuyback > 0 ? Math.round(rawBuyback) : null;
+
   return {
-    price: Math.round(price),
-    at: j.price_as_of ?? j.updated_at ?? null,
-    stale: Boolean(j.stale),
+    // Nilai hitung aset emas memakai buyback (nilai cair); ubah ke sellPrice bila ingin harga jual
+    price: buybackPrice ?? sellPrice,
+    sellPrice,
+    buybackPrice,
+    at: j.timestamp ?? picked.recordedDate ?? null,
+    stale: false,
+    sourceName: picked.displayName || fallbackName,
+    sourceUrl: picked.urlHomepage || fallbackUrl,
   };
 }
+
+const GOLD_SOURCES = [
+  {
+    endpoint: "https://logam-mulia-api.iamutaki.workers.dev/api/prices/hargaemas-com",
+    name: "hargaemas.com",
+    url: "https://www.hargaemas.com",
+  },
+  {
+    endpoint: "https://logam-mulia-api.iamutaki.workers.dev/api/prices/hargaemas-net",
+    name: "harga-emas.net",
+    url: "https://harga-emas.net",
+  },
+] as const;
+
+/** Harga emas Antam 1 gram (jual & buyback) dari hargaemas-com, cadangan hargaemas-net. */
+export const goldPriceQuery = () =>
+  queryOptions({
+    queryKey: ["harga-emas"],
+    staleTime: 5 * 60_000,
+    refetchInterval: 15 * 60_000,
+    refetchIntervalInBackground: false,
+    queryFn: async ({ signal }) => {
+      let lastError: unknown;
+      for (const src of GOLD_SOURCES) {
+        try {
+          const res = await fetch(src.endpoint, { signal });
+          if (!res.ok) throw new Error(`Gagal memuat ${src.name}.`);
+          return parseAntamPrice(await res.json(), src.name, src.url);
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError instanceof Error ? lastError : new Error("Harga emas belum bisa diambil.");
+    },
+  });
+)
 
 /** Harga spot dunia dalam Rupiah per gram (bukan harga jual/buyback Antam). */
 export const goldPriceQuery = () =>
