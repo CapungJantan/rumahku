@@ -134,7 +134,7 @@ export function InactivityGuard() {
     setIsAppClosed(false);
     setStartup("done");
     setConfirmForgot(false);
-    setPinInput("");
+    resetPinEntry();
     await router.navigate({ to: "/", replace: true });
   };
 
@@ -265,6 +265,16 @@ useEffect(() => {
     }
   };
 
+  const pinRef = useRef("");
+  const verifyingRef = useRef(false);
+  const errorTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const resetPinEntry = () => {
+    clearTimeout(errorTimerRef.current);
+    pinRef.current = "";
+    setPinInput("");
+    setPinError(false);
+  };
+
   // Bersihkan semua timer
   const clearAllTimers = () => {
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
@@ -280,7 +290,7 @@ useEffect(() => {
     setIsAppClosed(true);
     setIsAwake(false); // Capung mulai dalam keadaan tidur
     setShowPinPad(false);
-    setPinInput("");
+    resetPinEntry();
     setPinError(false);
     triggerHaptic([250]);
 
@@ -350,7 +360,7 @@ useEffect(() => {
     setIsAppClosed(false);
     setIsAwake(false);
     setShowPinPad(false);
-    setPinInput("");
+    resetPinEntry();
     setPinError(false);
     if (isStartupPin) {
       setViaPin(true);
@@ -361,39 +371,50 @@ useEffect(() => {
   };
 
   // Verifikasi PIN 6 Digit
+  // Ref menyimpan angka terbaru, sehingga ketukan yang sangat cepat tidak saling menimpa
   const handlePinDigit = async (digit: string) => {
-    if (verifyingPin || pinInput.length >= 6) return;
+    if (verifyingRef.current) return;
+    // Mengetik lagi setelah PIN salah langsung memulai dari awal
+    if (pinRef.current.length >= 6) resetPinEntry();
     triggerHaptic(20);
 
-    const nextPin = pinInput + digit;
+    const nextPin = pinRef.current + digit;
+    pinRef.current = nextPin;
     setPinInput(nextPin);
     setPinError(false);
+    if (nextPin.length < 6) return;
 
-    if (nextPin.length === 6) {
-      setVerifyingPin(true);
-      const valid = await verifyPin(nextPin, userId);
-      setVerifyingPin(false);
+    verifyingRef.current = true;
+    setVerifyingPin(true);
+    // Jeda singkat: titik keenam terlihat dan jari sempat terangkat sebelum layar berganti
+    const [valid] = await Promise.all([
+      verifyPin(nextPin, userId),
+      new Promise((resolve) => setTimeout(resolve, 150)),
+    ]);
+    verifyingRef.current = false;
+    setVerifyingPin(false);
 
-      if (valid) {
-        unlockSuccessfully();
-      } else {
-        triggerHaptic([80, 60, 80]);
-        setPinError(true);
-        toast.error("PIN salah, coba lagi.");
-        setTimeout(() => {
-          setPinInput("");
-          setPinError(false);
-        }, 600);
-      }
-    }
+    if (valid) return unlockSuccessfully();
+    triggerHaptic([80, 60, 80]);
+    setPinError(true);
+    toast.error("PIN salah, coba lagi.");
+    errorTimerRef.current = setTimeout(resetPinEntry, 600);
   };
 
   const handlePinDelete = () => {
-    if (verifyingPin) return;
+    if (verifyingRef.current) return;
     triggerHaptic(20);
-    setPinInput((prev) => prev.slice(0, -1));
-    setPinError(false);
+    if (pinRef.current.length >= 6) return resetPinEntry();
+    pinRef.current = pinRef.current.slice(0, -1);
+    setPinInput(pinRef.current);
   };
+
+  // Tombol bereaksi saat disentuh (bukan saat dilepas), jadi ketukan dua jari yang bertumpuk tetap terbaca.
+  // onClick dengan detail 0 hanya berasal dari keyboard atau pembaca layar.
+  const pressKey = (action: () => void) => ({
+    onPointerDown: (e: React.PointerEvent) => { if (e.button === 0) action(); },
+    onClick: (e: React.MouseEvent) => { if (e.detail === 0) action(); },
+  });
 
   // Verifikasi Biometrik (Face ID / Sidik Jari)
   const handleBiometricUnlock = async () => {
@@ -426,13 +447,13 @@ useEffect(() => {
                 </div>
 
                 {/* Papan Tombol Angka (3x4) */}
-                <div className="grid grid-cols-3 gap-2 w-full max-w-[220px] mx-auto">
+                <div className="grid grid-cols-3 gap-2 w-full max-w-[220px] sm:max-w-[260px] mx-auto touch-manipulation">
                   {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
                     <button
                       key={num}
                       type="button"
-                      onClick={() => handlePinDigit(num)}
-                      className="h-11 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:scale-90 transition-transform"
+                      {...pressKey(() => void handlePinDigit(num))}
+                      className="h-11 sm:h-14 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:bg-surface/30 transition-colors"
                     >
                       {num}
                     </button>
@@ -440,7 +461,7 @@ useEffect(() => {
 
                   {/* Tombol Kembali ke Pilihan */}
                   {onBack ? (
-                    <button type="button" onClick={onBack} aria-label="Kembali" className="h-11 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:scale-90 transition-transform">
+                    <button type="button" onClick={onBack} aria-label="Kembali" className="h-11 sm:h-14 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:bg-surface/30 transition-colors">
                       <ArrowLeft size={18} />
                     </button>
                   ) : (
@@ -450,8 +471,8 @@ useEffect(() => {
                   {/* Digit 0 */}
                   <button
                     type="button"
-                    onClick={() => handlePinDigit("0")}
-                    className="h-11 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:scale-90 transition-transform"
+                    {...pressKey(() => void handlePinDigit("0"))}
+                    className="h-11 sm:h-14 rounded-2xl bg-surface/10 hover:bg-surface/20 border border-surface/15 text-surface text-lg font-semibold active:bg-surface/30 transition-colors"
                   >
                     0
                   </button>
@@ -459,8 +480,9 @@ useEffect(() => {
                   {/* Tombol Hapus */}
                   <button
                     type="button"
-                    onClick={handlePinDelete}
-                    className="h-11 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:scale-90 transition-transform"
+                    {...pressKey(handlePinDelete)}
+                    aria-label="Hapus"
+                    className="h-11 sm:h-14 rounded-2xl flex items-center justify-center text-surface/60 hover:text-surface active:bg-surface/30 transition-colors"
                   >
                     <Delete size={18} />
                   </button>
@@ -820,7 +842,7 @@ useEffect(() => {
               renderPinPad("bg-terra border-terra", () => {
                 triggerHaptic(20);
                 setShowPinPad(false);
-                setPinInput("");
+                resetPinEntry();
                 setPinError(false);
               })
             )}
