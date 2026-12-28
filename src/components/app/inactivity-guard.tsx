@@ -16,6 +16,7 @@ import {
   verifyBiometric,
 } from "@/lib/security-auth";
 import { getAutoLockMs } from "@/lib/auto-lock";
+import { playChime, primeChime } from "@/lib/chime";
 import { takeFreshLogin } from "@/lib/fresh-login";
 
 // Hitung mundur 10 detik; batas tidak aktif diatur pengguna di menu Keamanan
@@ -27,6 +28,8 @@ const SPLASH_MS = 1500;
 const MAX_LOADING_MS = 10000;
 // Lama animasi huruf masuk ke rumah setelah PIN benar
 const MERGE_MS = 1900;
+// Saat rumah mengetuk ke bawah (lihat ruma-tap di styles.css)
+const TAP_SECONDS = 1.82;
 
 // Daftar rute publik (tidak perlu penghitung waktu saat belum login)
 const PUBLIC_PATHS = ["/", "/auth", "/gabung", "/reset-password"];
@@ -375,6 +378,7 @@ useEffect(() => {
     setPinError(false);
     if (isStartupPin) {
       setViaPin(true);
+      playChime(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TAP_SECONDS);
       setStartup("loading");
       // Setelah PIN, selalu mulai dari Beranda
       void router.navigate({ to: "/beranda", replace: true });
@@ -426,12 +430,14 @@ useEffect(() => {
   // onClick dengan detail 0 hanya berasal dari keyboard atau pembaca layar.
   const pressKey = (action: () => void) => ({
     onPointerDown: (e: React.PointerEvent) => { if (e.button === 0) action(); },
+    onPointerUp: primeChime,
     onClick: (e: React.MouseEvent) => { if (e.detail === 0) action(); },
   });
 
   // Verifikasi Biometrik (Face ID / Sidik Jari)
   const handleBiometricUnlock = async () => {
     if (!userId || !isBioActive) return;
+    primeChime();
     triggerHaptic(40);
     const success = await verifyBiometric(userId);
     if (success) {
