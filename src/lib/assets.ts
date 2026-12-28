@@ -117,6 +117,30 @@ export const assetsQuery = () =>
     },
   });
 
+export function parseGoldSpot(json: unknown): { price: number; at: string | null; stale: boolean } {
+  const j = json as {
+    xau?: { price?: number; currency?: string; unit?: string };
+    price_as_of?: string;
+    updated_at?: string;
+    stale?: boolean;
+    data_state?: { status?: string };
+  };
+  const price = Number(j?.xau?.price);
+  if (
+    !Number.isFinite(price) ||
+    price <= 0 ||
+    j.xau?.currency !== "IDR" ||
+    j.xau?.unit !== "gram"
+  ) {
+    throw new Error("Harga emas tidak terbaca.");
+  }
+  return {
+    price: Math.round(price),
+    at: j.price_as_of ?? j.updated_at ?? null,
+    stale: Boolean(j.stale),
+  };
+}
+
 export type GoldPriceData = {
   price: number;
   sellPrice: number;
@@ -212,7 +236,7 @@ export const goldPriceQuery = () =>
       throw lastError instanceof Error ? lastError : new Error("Harga emas belum bisa diambil.");
     },
   });
-)
+
 
 /** Harga spot dunia dalam Rupiah per gram (bukan harga jual/buyback Antam). */
 export const goldPriceQuery = () =>
