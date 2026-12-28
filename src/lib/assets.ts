@@ -195,7 +195,7 @@ export function parseAntamPrice(
     price: buybackPrice ?? sellPrice,
     sellPrice,
     buybackPrice,
-    at: j.timestamp ?? picked.recordedDate ?? null,
+    at: picked.recordedDate ?? j.timestamp ?? null,
     stale: false,
     sourceName: picked.displayName || fallbackName,
     sourceUrl: picked.urlHomepage || fallbackUrl,

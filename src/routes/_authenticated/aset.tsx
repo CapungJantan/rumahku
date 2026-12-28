@@ -144,9 +144,9 @@ function AsetPage() {
           )}
 
           <p className="text-[11px] text-muted">
-            Nilai aset emas dihitung dari harga buyback.
+            {gold.data && `Nilai aset emas dihitung dari harga ${gold.data.buybackPrice ? "buyback" : "jual"}.`}
             {gold.data?.at &&
-              ` Per ${new Date(gold.data.at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}.`}
+              ` Per ${new Date(gold.data.at).toLocaleString("id-ID", { dateStyle: "medium", ...(gold.data.at.includes("T") && { timeStyle: "short" as const }) })}.`}
             {(gold.data?.stale || (gold.isError && price)) && " Data mungkin belum terbaru."}{" "}
             Sumber:{" "}
             <a
