@@ -8,7 +8,7 @@ export function Wordmark({ className, animated = false, merged = false }: { clas
       <g className="ruma-letters">
         <path className="ruma-r" d="M60 392V350H90V362" />
         <path className="ruma-u" d="M120 350V392H156V350" />
-        <path className="ruma-m" d="M186 392V350H232V392M209 350V392" />
+        <path className="ruma-m" d="M186 392V350H232V392M209 350V368" />
       </g>
       <g className="ruma-home"><g className="ruma-house">
         <path d="M260 392V360L286 336L312 360V392Z" />
