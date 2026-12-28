@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 /** Tulisan merek "ruma": huruf digambar khusus, huruf a berbentuk rumah. Warnanya mengikuti teks. */
 export function Wordmark({ className, animated = false, merged = false }: { className?: string; animated?: boolean; merged?: boolean }) {
   return (
-    <svg viewBox="52 328 268 72" role="img" aria-label="Ruma" className={cn("w-auto shrink-0 overflow-visible", animated && "ruma-animated", merged && "ruma-merged", className)}
+    <svg viewBox="40 328 280 72" role="img" aria-label="Ruma" className={cn("w-auto shrink-0 overflow-visible", animated && "ruma-animated", merged && "ruma-merged", className)}
       fill="none" stroke="currentColor" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round">
       <g className="ruma-letters">
-        <path className="ruma-r" d="M60 392V350H90V362" />
-        <path className="ruma-u" d="M120 350V392H156V350" />
-        <path className="ruma-m" d="M186 392V350H232V392M209 350V368" />
+        <path className="ruma-r" d="M48 392V370Q52 350 74 350" />
+        <path className="ruma-u" d="M96 350V374a18 18 0 0 0 36 0V350" />
+        <path className="ruma-m" d="M160 392V368a18 18 0 0 1 36 0V392M196 368a18 18 0 0 1 36 0V392" />
       </g>
       <g className="ruma-home"><g className="ruma-house">
         <path d="M260 392V360L286 336L312 360V392Z" />

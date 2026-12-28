@@ -216,12 +216,12 @@ html[data-inactivity-active="locked"] body { background-color: var(--lock); }
 
 /* Setelah PIN benar: huruf r, u, m masuk ke rumah, lalu rumah pindah ke tengah. */
 .ruma-merged .ruma-r, .ruma-merged .ruma-u, .ruma-merged .ruma-m { transform-box: fill-box; transform-origin: center; animation: ruma-enter 0.55s cubic-bezier(0.55, 0, 0.8, 0.4) forwards; }
-.ruma-merged .ruma-m { --ruma-dx: 77px; }
-.ruma-merged .ruma-u { --ruma-dx: 148px; animation-delay: 0.14s; }
-.ruma-merged .ruma-r { --ruma-dx: 211px; animation-delay: 0.28s; }
+.ruma-merged .ruma-m { --ruma-dx: 90px; }
+.ruma-merged .ruma-u { --ruma-dx: 172px; animation-delay: 0.14s; }
+.ruma-merged .ruma-r { --ruma-dx: 225px; animation-delay: 0.28s; }
 .ruma-merged .ruma-home { transform-box: fill-box; transform-origin: center; animation: ruma-center 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) 0.85s forwards; }
 @keyframes ruma-enter { to { opacity: 0; transform: translateX(var(--ruma-dx)) scale(0.2); } }
-@keyframes ruma-center { to { transform: translateX(-100px) scale(1.35); } }
+@keyframes ruma-center { to { transform: translateX(-106px) scale(1.35); } }
 /* Penutup: rumah terangkat lalu mengetuk ke bawah, bersamaan dengan denting */
 @media (prefers-reduced-motion: no-preference) {
   .ruma-merged .ruma-house { animation: ruma-tap 0.4s ease-in 1.5s both; }
