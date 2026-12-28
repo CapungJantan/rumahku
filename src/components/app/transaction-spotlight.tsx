@@ -55,7 +55,7 @@ export function TransactionSpotlight({ children, className, label, onEdit, onDel
       {children}
     </Btn></span>
     {anchor && createPortal(
-      <div className="fixed inset-0 z-[100]" onWheel={(event) => event.preventDefault()} onTouchMove={(event) => event.preventDefault()}>
+      <div data-swipe-ignore="true" className="fixed inset-0 z-[100]" onWheel={(event) => event.preventDefault()} onTouchMove={(event) => event.preventDefault()}>
         <Btn variant="ghost" aria-label="Tutup pilihan transaksi" className="!absolute !inset-0 !h-full !w-full !rounded-none bg-ink/50" onClick={close} />
         <div ref={panel} role="dialog" aria-modal="true" aria-label="Pilihan transaksi" className="fixed bg-surface rounded-lg shadow-float"
           style={{ top: anchor.top, left: anchor.left, width: anchor.width }}>

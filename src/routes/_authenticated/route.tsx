@@ -15,6 +15,9 @@ import {
   LogOut 
 } from "lucide-react";
 
+// Sub menu Keuangan: geser ke kanan untuk kembali ke laman sebelumnya
+const FINANCE_PAGES = ["/transaksi", "/dompet", "/anggaran", "/utang", "/wishlist", "/goals", "/cicilan", "/laporan"];
+
 // Urutan tab dari kiri ke kanan
 const MAIN_TABS = ["/beranda", "/keuangan", "/kalender", "/keluarga", "/pengaturan"] as const;
 
@@ -60,8 +63,10 @@ function AuthenticatedLayout() {
     const touch = e.touches[0];
     if (!touch) return;
     const target = e.target as HTMLElement | null;
+    // Di sub menu Keuangan, kartu berupa tombol tetap boleh digeser
+    const isSubPage = FINANCE_PAGES.includes(currentPath);
     const isInteractive = target?.closest(
-      '.overflow-x-auto, input, textarea, select, button, [role="dialog"], [data-swipe-ignore="true"]'
+      `.overflow-x-auto, input, textarea, select, [role="dialog"], [data-swipe-ignore="true"]${isSubPage ? "" : ", button"}`
     );
     touchRef.current = {
       startX: touch.clientX,
@@ -79,6 +84,14 @@ function AuthenticatedLayout() {
     const deltaY = touch.clientY - touchRef.current.startY;
 
     if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+      if (FINANCE_PAGES.includes(currentPath)) {
+        // Sentuhan dari tepi layar dibiarkan untuk gestur kembali bawaan ponsel
+        if (deltaX < 0 || touchRef.current.startX < 24) return;
+        if (router.history.canGoBack()) router.history.back();
+        else router.navigate({ to: "/keuangan" });
+        return;
+      }
+
       const currentIdx = MAIN_TABS.findIndex(
         (tab) => currentPath === tab || currentPath.startsWith(tab + "/")
       );

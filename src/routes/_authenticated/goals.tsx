@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
@@ -230,7 +231,15 @@ function GoalsPage() {
 
   return (
     <div className="min-h-screen mx-auto">
-      <Screen className="space-y-4 pt-2">
+      <Screen className="space-y-4">
+        <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
+          <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink"><ArrowLeft size={18} /></Link>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-[18px] font-semibold text-ink leading-tight">Goals & Arisan</h1>
+            <p className="text-[12px] text-muted truncate">Target tabungan impian & arisan keluarga</p>
+          </div>
+        </div>
+
         {/* Ringkasan Akumulasi Impian */}
         <Card className="bg-sand/40 border border-line p-4 space-y-3 shadow-float">
           <div className="flex items-center justify-between">
