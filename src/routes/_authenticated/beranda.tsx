@@ -11,6 +11,7 @@ import { homeQuery } from "@/lib/home.functions";
 import { homeSummary } from "@/lib/home";
 import { dayLong, greeting, parseDate, shortDate, toISODate } from "@/lib/format";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
+import { Balance, BalanceToggle } from "@/components/app/balance-visibility";
 import { ReminderList } from "@/components/app/reminder-list";
 import { GoalCapsules } from "@/components/app/goal-capsules";
 import { buildReminders } from "@/lib/reminders";
@@ -179,7 +180,7 @@ function Page() {
             {summary.activeGoals.length ? <GoalCapsules goals={summary.activeGoals.slice(0, 4)} /> : <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} />}
           </div>
         </section>
-        <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><p className="font-display text-[30px] break-all"><Money value={summary.balance} /></p></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
+        <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><div className="flex items-center gap-1"><p className="font-display text-[length:clamp(22px,7.5vw,30px)]"><Balance value={summary.balance} /></p><BalanceToggle /></div></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
           <WalletCarousel wallets={summary.balances} />
         </section>
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Agenda Terdekat</SectionTitle>{summary.upcomingEvents.slice(0, 3).map((e) => <Link key={e.id} to="/kalender" className="flex items-start gap-3 py-3 border-b border-line last:border-0"><CalendarDays size={18} className="text-terra mt-1 shrink-0" /><div><p className="text-[13px] font-semibold break-words">{e.title}</p><p className="text-[11px] text-muted mt-1">{shortDate(new Date(e.start_at))} · {new Date(e.start_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p></div></Link>)}{!summary.upcomingEvents.length && <Empty title="Belum ada agenda mendatang" />}</section>

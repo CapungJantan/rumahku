@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Plus, Wallet as WalletIcon } from "lucide-react";
 import { BULAN, parseDate, rp } from "@/lib/format";
 import { cardStatus, isCard, nextDueDate, type WalletWithBalance } from "@/lib/wallet";
-import { Money } from "@/components/app/money";
+import { Balance } from "@/components/app/balance-visibility";
 
 const WALLET_BG: Record<string, string> = {
   ink: "bg-[#222222]",
@@ -74,10 +74,10 @@ function CardFace({ wallet }: { wallet: WalletWithBalance }) {
       </div>
       <p className="text-[16px] font-semibold mt-3 truncate" title={wallet.name}>{wallet.name}</p>
       <p className="text-[10px] opacity-75 mt-3">{card ? "TAGIHAN" : "SALDO"}</p>
-      <p className="font-display text-[length:clamp(17px,5.5vw,22px)] font-semibold"><Money value={card ? card.debt : wallet.balance} /></p>
+      <p className="font-display text-[length:clamp(17px,5.5vw,22px)] font-semibold"><Balance value={card ? card.debt : wallet.balance} /></p>
       {card && (
         <p className="text-[12px] font-medium truncate">
-          {card.remaining === null ? "Limit belum diisi" : <>Sisa limit <Money value={card.remaining} /></>}
+          {card.remaining === null ? "Limit belum diisi" : <>Sisa limit <Balance value={card.remaining} /></>}
         </p>
       )}
       <p className="text-[11px] opacity-75 mt-3 truncate">

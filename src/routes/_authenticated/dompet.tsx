@@ -12,8 +12,8 @@ import {
   type CardFields, type WalletGroup, type WalletWithBalance,
 } from "@/lib/wallet";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
+import { Balance, BalanceToggle } from "@/components/app/balance-visibility";
 import { Btn, Card, Field, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
-import { Money } from "@/components/app/money";
 
 const WALLET_PALETTE = [
   { id: "ink", bg: "bg-[#222222]", hex: "#222222", label: "Hitam Arang" },
@@ -154,12 +154,15 @@ function DompetPage() {
 
         <div className="grid grid-cols-2 gap-2.5">
           <Card className="p-3.5 bg-surface border border-line">
-            <span className="text-[10px] text-muted font-semibold uppercase block">Total Saldo</span>
-            <span className="text-[14px] font-semibold text-ink mt-1 block"><Money value={total} /></span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[10px] text-muted font-semibold uppercase">Total Saldo</span>
+              <span className="-my-2.5 -mr-2"><BalanceToggle /></span>
+            </div>
+            <span className="text-[14px] font-semibold text-ink mt-1 block"><Balance value={total} /></span>
           </Card>
           <Card className="p-3.5 bg-surface border border-line">
             <span className="text-[10px] text-muted font-semibold uppercase block">Tagihan Kartu</span>
-            <span className="text-[14px] font-semibold text-terra mt-1 block"><Money value={cardDebt} /></span>
+            <span className="text-[14px] font-semibold text-terra mt-1 block"><Balance value={cardDebt} /></span>
           </Card>
         </div>
 

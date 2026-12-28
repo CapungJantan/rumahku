@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
 import { WalletCarousel } from "@/components/app/wallet-carousel";
+import { Balance, BalanceToggle } from "@/components/app/balance-visibility";
 import { cardDebtTotal, cashTotal } from "@/lib/wallet";
 import { deleteWallet } from "@/lib/wallet-actions";
 import { TransactionSpotlight } from "@/components/app/transaction-spotlight";
@@ -392,12 +393,15 @@ function KeuanganPage() {
         {/* Kartu Utama: Kekayaan Keluarga */}
         <Card className="bg-surface border border-line shadow-float p-5 space-y-4">
           <div>
-            <Eyebrow>KEKAYAAN KELUARGA</Eyebrow>
+            <div className="flex items-center justify-between gap-2">
+              <Eyebrow>KEKAYAAN KELUARGA</Eyebrow>
+              <BalanceToggle />
+            </div>
             <div className="text-[length:clamp(22px,8.5vw,32px)] sm:text-[40px] font-display font-semibold text-ink tracking-tight mt-0.5">
-              <Money value={totalKas} />
+              <Balance value={totalKas} />
             </div>
             <div className="flex items-center gap-1.5 text-[12px] text-sage font-medium mt-1">
-              <span>▲ <Money value={incomeMonth - expenseMonth} /></span>
+              <span>▲ <Balance value={incomeMonth - expenseMonth} /></span>
               <span className="text-muted">bulan ini</span>
             </div>
           </div>
@@ -405,7 +409,7 @@ function KeuanganPage() {
           <div className="grid grid-cols-3 gap-2 pt-3 border-t border-line/70">
             <div>
               <div className="text-[10px] text-muted font-medium tracking-wide">UANG BEBAS</div>
-              <div className="text-[13px] font-semibold text-ink mt-0.5"><Money short value={totalKas} /></div>
+              <div className="text-[13px] font-semibold text-ink mt-0.5"><Balance short value={totalKas} /></div>
             </div>
             <div>
               <div className="text-[10px] text-muted font-medium tracking-wide">HUTANG</div>
@@ -415,7 +419,7 @@ function KeuanganPage() {
             </div>
             <div>
               <div className="text-[10px] text-muted font-medium tracking-wide">BERSIH</div>
-              <div className="text-[13px] font-semibold text-ink mt-0.5"><Money short value={kekayaanBersih} /></div>
+              <div className="text-[13px] font-semibold text-ink mt-0.5"><Balance short value={kekayaanBersih} /></div>
             </div>
           </div>
 
