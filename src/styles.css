@@ -227,7 +227,7 @@ html[data-inactivity-active="locked"] body { background-color: var(--lock); }
 @keyframes ruma-center { to { transform: translateX(-106px) scale(1.35); } }
 /* Penutup: rumah terangkat lalu mengetuk ke bawah, bersamaan dengan denting */
 @media (prefers-reduced-motion: no-preference) {
-  .ruma-merged .ruma-house { animation: ruma-tap 0.4s ease-in 1.5s both; }
+  .ruma-merged .ruma-house { transform-box: fill-box; transform-origin: 50% 100%; animation: ruma-tap 0.4s ease-in 1.5s both; }
 }
 @keyframes ruma-tap { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-9px) scale(0.96, 1.05); } 80% { transform: translateY(0) scale(1.1, 0.9); } }
 @media (prefers-reduced-motion: reduce) {
