@@ -175,7 +175,11 @@ export function InactivityGuard() {
     const root = document.documentElement;
     const next = startup === "leave" ? "done" : "loading";
     const finish = () => {
-      if (startup === "enter") setViaPin(true);
+      if (startup === "enter") {
+        setViaPin(true);
+        // Penutup sama dengan setelah PIN: denting saat rumah mengetuk
+        playChime(reducedMotion() ? 0 : TAP_SECONDS);
+      }
       setStartup(next);
     };
     const overlay = overlayRef.current;

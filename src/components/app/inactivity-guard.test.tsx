@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InactivityGuard } from "./inactivity-guard";
 
-const bio = vi.hoisted(() => ({ registered: true, verify: vi.fn() }));
+const bio = vi.hoisted(() => ({ registered: true, verify: vi.fn(), chime: vi.fn() }));
 
 vi.mock("@tanstack/react-router", () => ({
   useRouter: () => ({ navigate: vi.fn() }),
@@ -22,7 +22,7 @@ vi.mock("@/integrations/supabase/client", () => {
     },
   };
 });
-vi.mock("@/lib/chime", () => ({ playChime: vi.fn(), primeChime: vi.fn() }));
+vi.mock("@/lib/chime", () => ({ playChime: bio.chime, primeChime: vi.fn() }));
 vi.mock("@/lib/security-auth", () => ({
   cachePinHash: () => true,
   clearDeviceLocks: vi.fn(),
@@ -41,6 +41,7 @@ describe("Face ID saat aplikasi dibuka", () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as never;
     bio.registered = true;
     bio.verify.mockReset();
+    bio.chime.mockReset();
   });
   afterEach(() => {
     cleanup();
@@ -77,6 +78,7 @@ describe("Face ID saat aplikasi dibuka", () => {
     await afterSplash();
     act(() => void window.dispatchEvent(new Event("ruma:login")));
     expect(document.querySelector("svg.ruma-merged")).toBeTruthy();
+    expect(bio.chime).toHaveBeenCalledTimes(1);
   });
 
   it("langsung PIN bila Face ID belum diaktifkan", async () => {

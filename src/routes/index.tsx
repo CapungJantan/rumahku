@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { Btn, Field, TextInput } from "@/components/app/ui";
+import { primeChime } from "@/lib/chime";
 import { readInvite } from "@/lib/invite";
 import { announceLogin, markFreshLogin } from "@/lib/fresh-login";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,8 @@ function Welcome() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // Disiapkan saat tombol disentuh agar denting setelah login boleh berbunyi
+    primeChime();
     setBusy(true);
     try {
       if (mode === "in") {
@@ -104,6 +107,7 @@ function Welcome() {
 
   async function google() {
     markFreshLogin();
+    primeChime();
     const r = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
       extraParams: { prompt: "select_account" },
