@@ -6,7 +6,6 @@ export type Activity = {
   action: "insert" | "update" | "delete";
   tx_type: "income" | "expense" | "transfer" | null;
   title: string;
-  amount: number | null;
   created_at: string;
 };
 
@@ -17,6 +16,17 @@ const ENTITY: Record<string, string> = {
   debts: "utang/piutang",
   installments: "cicilan",
   wishlist_items: "wishlist",
+  assets: "aset",
+  asset_expenses: "biaya aset",
+  categories: "kategori/budget",
+  arisan: "arisan",
+  events: "agenda",
+  tasks: "tugas",
+  requests: "pengajuan",
+  messages: "pesan chat",
+  journals: "jurnal",
+  family_members: "anggota",
+  families: "profil keluarga",
 };
 const TX = { income: "pemasukan", expense: "pengeluaran", transfer: "transfer" } as const;
 const VERB = { insert: "menambahkan", update: "mengubah", delete: "menghapus" } as const;

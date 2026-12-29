@@ -15,7 +15,6 @@ const a = (
   entity: "transactions",
   tx_type: "expense",
   title: "",
-  amount: 1000,
 });
 
 describe("aktivitas keluarga", () => {

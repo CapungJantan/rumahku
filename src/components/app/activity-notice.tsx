@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/data";
 import { activityText, mergeEdits, unreadCount, type Activity } from "@/lib/activity";
-import { Money } from "./money";
 
 /** Spanduk notifikasi aktivitas keluarga, bergaya sama dengan persetujuan usulan di Wishlist. */
 export function ActivityNotice({
@@ -145,11 +144,6 @@ export function ActivityNotice({
                       })}
                     </span>
                   </div>
-                  {a.amount != null && (
-                    <span className="font-bold text-[13px] text-terra shrink-0">
-                      <Money short value={a.amount} />
-                    </span>
-                  )}
                 </li>
               ))}
             </ul>
