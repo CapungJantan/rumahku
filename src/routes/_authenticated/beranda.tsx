@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, ChevronRight, CalendarDays, CircleCheck, LogOut, RefreshCw } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, ChevronRight, CircleCheck, LogOut, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Btn, Empty, Header, Mark, Screen, SectionTitle, Sheet } from "@/components/app/ui";
@@ -126,7 +126,7 @@ function Page() {
         <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><div className="flex items-center gap-1"><p className="font-display text-[length:clamp(22px,7.5vw,30px)]"><Balance value={summary.balance} /></p><BalanceToggle /></div></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
           <WalletCarousel wallets={summary.balances} />
         </section>
-        <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Agenda Terdekat<UpcomingAgenda events={summary.upcomingEvents.slice(0, 3)} members={data.members} now={now} />
+        <UpcomingAgenda events={summary.upcomingEvents.slice(0, 3)} members={data.members} now={now} />
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? IconIncome : t.type === "transfer" ? IconTransfer : IconExpense; return <Link key={t.id} to="/keuangan" className="flex items-center gap-2.5 py-3 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}><Money short sign={t.type === "income" ? "+" : t.type === "expense" ? "−" : ""} value={t.amount} /></span></Link>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
         
       </Screen>
