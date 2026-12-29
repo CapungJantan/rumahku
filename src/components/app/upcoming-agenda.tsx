@@ -13,19 +13,18 @@ type Props = {
 };
 
 export function UpcomingAgenda({ events, tasks, members, now }: Props) {
-  const [selected, setSelected] = useState<AgendaItem | null>(null);
-  const [open, setOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const today = toISODate(now);
   const days = buildAgenda(events, tasks, today, 3);
   const nameOf = (id: string | null) =>
     (id ? members.find((m) => m.id === id)?.name : null) ?? "Semua";
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    if (!selectedId) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelectedId(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [selectedId]);
 
   return (
     <section className="px-1 py-2">
@@ -38,7 +37,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
           const tone = isToday ? "bg-terra text-surface" : "bg-sand text-ink";
           return (
             <div key={day.date}>
-              {/* Tanggal kapsul dibuat lebih kecil */}
+              {/* Tanggal kapsul lebih kecil */}
               <div
                 className={cn(
                   "w-14 rounded-t-[10px] py-[2px] text-center text-[9.5px] font-semibold leading-tight",
@@ -49,60 +48,54 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
                 {isToday ? "Hari ini" : shortDate(parseDate(day.date))}
               </div>
               <ul>
-                {day.items.map((item, i) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      aria-label={`Detail ${item.title}`}
-                      onClick={() => {
-                        setSelected(item);
-                        setOpen(true);
-                      }}
-                      className="mt-0.5 flex w-full items-center gap-3 text-left"
-                    >
-                      <span
-                        className={cn(
-                          "grid h-10 w-14 shrink-0 place-items-center font-semibold",
-                          item.start ? "text-[14px]" : "text-[11px]",
-                          tone,
-                          i === day.items.length - 1 && "rounded-b-[10px]",
-                        )}
+                {day.items.map((item, i) => {
+                  const isOpen = selectedId === item.id;
+                  return (
+                    <li key={item.id} className="relative">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-label={`Detail ${item.title}`}
+                        onClick={() => setSelectedId((v) => (v === item.id ? null : item.id))}
+                        className="mt-0.5 flex w-full items-center gap-3 text-left"
                       >
-                        {item.start ? hhmm(item.start) : "Tugas"}
-                      </span>
-                      <span className="min-w-0 break-words text-[14px] font-semibold">
-                        {item.title}{" "}
-                        <span className="font-normal text-muted">({nameOf(item.memberId)})</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                        <span
+                          className={cn(
+                            "grid h-10 w-14 shrink-0 place-items-center font-semibold",
+                            item.start ? "text-[14px]" : "text-[11px]",
+                            tone,
+                            i === day.items.length - 1 && "rounded-b-[10px]",
+                          )}
+                        >
+                          {item.start ? hhmm(item.start) : "Tugas"}
+                        </span>
+                        <span className="min-w-0 break-words text-[14px] font-semibold">
+                          {item.title}{" "}
+                          <span className="font-normal text-muted">({nameOf(item.memberId)})</span>
+                        </span>
+                      </button>
+
+                      {/* Kartu melayang seperti pilihan edit foto di menu Keluarga */}
+                      {isOpen && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-[65]"
+                            onClick={() => setSelectedId(null)}
+                          />
+                          <div className="absolute left-16 top-full z-[70] mt-1 w-[200px] rounded-2xl border border-line bg-surface px-3 py-2.5 shadow-xl animate-in fade-in zoom-in-95 duration-150">
+                            <AgendaDetail item={item} who={nameOf(item.memberId)} />
+                          </div>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           );
         })}
         {!days.length && <Empty title="Belum ada agenda mendatang" />}
       </div>
-
-      {/* Popup kecil dan minimalis tanpa label */}
-      {open && selected && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <button
-            type="button"
-            aria-label="Tutup"
-            onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-black/45"
-          />
-          <div className="relative w-full max-w-[220px] rounded-2xl bg-surface px-4 py-3 text-center shadow-xl">
-            <AgendaDetail item={selected} who={nameOf(selected.memberId)} />
-          </div>
-        </div>
-      )}
     </section>
   );
 }
@@ -119,8 +112,8 @@ function AgendaDetail({ item, who }: { item: AgendaItem; who: string }) {
     item.type === "task" ? `${who} · ${item.xp} XP` : item.note.trim() || null;
 
   return (
-    <div className="space-y-0.5 text-center">
-      <p className="text-[12.5px] font-semibold text-ink">
+    <div className="space-y-0.5 text-left">
+      <p className="text-[12px] font-semibold text-ink">
         {weekday}, {shortDate(date)} {date.getFullYear()}
       </p>
       {time && <p className="text-[12px] text-ink">{time}</p>}
