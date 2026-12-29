@@ -72,8 +72,10 @@ export function ActivityNotice({
   }, [familyId, qc]);
 
   const list = mergeEdits(data);
+  const unreadList = list.filter((a) => a.id > seen);
   const unread = unreadCount(list, seen);
   if (unread === 0) return null;
+
 
   function markRead() {
     const latest = list[0]!.id;
@@ -120,10 +122,10 @@ export function ActivityNotice({
               </button>
             </div>
             <ul className="space-y-2 max-h-[260px] overflow-y-auto no-scrollbar pr-0.5">
-              {list.map((a) => (
+              {unreadList.map((a) => (
                 <li
                   key={a.id}
-                  className={`p-2.5 bg-sand/30 rounded-xl border flex items-start justify-between gap-2 ${a.id > seen ? "border-[#8FC2EE]" : "border-line/50"}`}
+                  className="p-2.5 bg-sand/30 rounded-xl border border-[#8FC2EE] flex items-start justify-between gap-2"
                 >
                   <div className="min-w-0">
                     <span className="text-[13px] text-ink block break-words">
