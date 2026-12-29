@@ -33,7 +33,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
             <div key={day.date}>
               <div
                 className={cn(
-                  "w-[92px] rounded-t-[16px] py-1 text-center text-[12px] font-semibold",
+                  "w-16 rounded-t-[12px] py-0.5 text-center text-[11px] font-semibold",
                   tone,
                   isToday && "brightness-75",
                 )}
@@ -51,25 +51,21 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
                         setSelected(item);
                         setOpen(true);
                       }}
-                      className="mt-0.5 flex w-full items-center gap-3.5 text-left"
+                      className="mt-0.5 flex w-full items-center gap-3 text-left"
                     >
                       <span
                         className={cn(
-                          "grid h-[58px] w-[92px] shrink-0 place-items-center font-semibold",
-                          item.start ? "text-[20px]" : "text-[15px]",
+                          "grid h-11 w-16 shrink-0 place-items-center font-semibold",
+                          item.start ? "text-[15px]" : "text-[12px]",
                           tone,
-                          i === day.items.length - 1 && "rounded-b-[16px]",
+                          i === day.items.length - 1 && "rounded-b-[12px]",
                         )}
                       >
                         {item.start ? hhmm(item.start) : "Tugas"}
                       </span>
-                      <span className="min-w-0">
-                        <span className="block break-words text-[15px] font-semibold">
-                          {item.title}
-                        </span>
-                        <span className="mt-0.5 block text-[12px] text-muted">
-                          {nameOf(item.memberId)}
-                        </span>
+                      <span className="min-w-0 break-words text-[14px] font-semibold">
+                        {item.title}{" "}
+                        <span className="font-normal text-muted">({nameOf(item.memberId)})</span>
                       </span>
                     </button>
                   </li>
@@ -81,7 +77,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
         {!days.length && <Empty title="Belum ada agenda mendatang" />}
       </div>
 
-      <Sheet open={open} onClose={() => setOpen(false)}>
+      <Sheet open={open} onClose={() => setOpen(false)} hideClose className="!max-w-[260px]">
         {selected && <AgendaDetail item={selected} who={nameOf(selected.memberId)} />}
       </Sheet>
     </section>
@@ -92,34 +88,22 @@ function AgendaDetail({ item, who }: { item: AgendaItem; who: string }) {
   const date = parseDate(item.date);
   const [weekday] = dayLong(date).split(",");
   const endsLater = item.end && toISODate(item.end) !== item.date;
-  const rows: [string, string][] = [
-    ["Hari", weekday ?? ""],
-    ["Tanggal", `${shortDate(date)} ${date.getFullYear()}`],
-    ...(item.start && item.end
-      ? [
-          [
-            "Jam",
-            `${hhmm(item.start)} – ${endsLater ? `${shortDate(item.end)}, ` : ""}${hhmm(item.end)}`,
-          ] as [string, string],
-        ]
-      : []),
-    [
-      "Keterangan",
-      item.type === "task"
-        ? `Tugas untuk ${who} · ${item.xp} XP`
-        : item.note || "Tidak ada keterangan",
-    ],
-  ];
+  const time =
+    item.start && item.end
+      ? `${hhmm(item.start)} – ${endsLater ? `${shortDate(item.end)}, ` : ""}${hhmm(item.end)}`
+      : null;
+  const note =
+    item.type === "task"
+      ? `Tugas untuk ${who} · ${item.xp} XP`
+      : item.note || "Tidak ada keterangan";
+
   return (
-    <dl className="space-y-3">
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <dt className="text-[11px] uppercase text-muted">{label}</dt>
-          <dd className="mt-0.5 whitespace-pre-wrap break-words text-[15px] font-semibold">
-            {value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="space-y-1 text-center">
+      <p className="text-[14px] font-semibold">
+        {weekday}, {shortDate(date)} {date.getFullYear()}
+      </p>
+      {time && <p className="text-[14px]">{time}</p>}
+      <p className="whitespace-pre-wrap break-words text-[13px] text-muted">{note}</p>
+    </div>
   );
 }
