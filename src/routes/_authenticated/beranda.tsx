@@ -111,14 +111,14 @@ function Page() {
         {data.me.is_head && <MemberApproval members={data.members} />}
         <ActivityNotice familyId={data.family.id} meId={data.me.id} members={data.members} />
         {isRefetchError && <div role="alert" className="text-[12px] text-terra">Pembaruan gagal. Data terakhir ditampilkan. <Btn variant="ghost" className="!h-8 !px-2 !text-[12px]" onClick={() => refetch()}>Coba lagi</Btn></div>}
+        <UpcomingAgenda events={data.events} tasks={data.tasks} members={data.members} now={now} />
+
         <section className="px-1 py-2">
           <SectionTitle {...(reminders.length > 3 ? { action: `Semua (${reminders.length})`, onClick: () => setPanel("alerts") } : {})}>Pengingat</SectionTitle>
           <div className="mt-3">
             {reminders.length ? <ReminderList items={reminders.slice(0, 3)} /> : <p className="text-muted text-[13px] flex items-center gap-2"><CircleCheck size={18} className="text-sage" />Semua aman hari ini.</p>}
           </div>
         </section>
-
-        <UpcomingAgenda events={summary.upcomingEvents.slice(0, 3)} members={data.members} now={now} />
 
         <section className="px-1 py-2">
           <SectionTitle action="Semua" to="/goals">Goals</SectionTitle>
