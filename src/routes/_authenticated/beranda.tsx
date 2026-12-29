@@ -19,6 +19,7 @@ import { RumaLoading } from "@/components/app/wordmark";
 import { MemberApproval } from "@/components/app/member-approval";
 import { IconIncome, IconExpense, IconTransfer, IconCalendar } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
+import { ActivityNotice } from "@/components/app/activity-notice";
 
 function HomeLoading() {
   return <RumaLoading className="min-h-[75vh] text-terra" label="Memuat beranda" />;
@@ -107,6 +108,7 @@ function Page() {
 
       <Screen className="pt-4">
         {data.me.is_head && <MemberApproval members={data.members} />}
+        <ActivityNotice familyId={data.family.id} meId={data.me.id} members={data.members} />
         {isRefetchError && <div role="alert" className="text-[12px] text-terra">Pembaruan gagal. Data terakhir ditampilkan. <Btn variant="ghost" className="!h-8 !px-2 !text-[12px]" onClick={() => refetch()}>Coba lagi</Btn></div>}
         <section className="px-1 py-2">
           <SectionTitle {...(reminders.length > 3 ? { action: `Semua (${reminders.length})`, onClick: () => setPanel("alerts") } : {})}>Pengingat</SectionTitle>
