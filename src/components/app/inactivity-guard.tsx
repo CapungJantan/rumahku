@@ -69,9 +69,12 @@ export function InactivityGuard() {
 
   // Saat aplikasi baru dibuka: animasi logo dulu, lalu minta PIN bila sudah diatur
   const router = useRouter();
-  // splash: animasi, pin: minta PIN di layar yang sama, loading: menunggu halaman selesai dimuat
-  const [startup, setStartup] = useState<"splash" | "pin" | "loading" | "done">("splash");
+  // splash: animasi, bio: pindai Face ID sebelum PIN muncul, pin: minta PIN di layar yang sama, loading: menunggu halaman selesai dimuat
+  const [startup, setStartup] = useState<"splash" | "bio" | "pin" | "loading" | "done">("splash");
   const isStartupPin = startup === "pin";
+  // Layar pembuka masih terkunci (Face ID atau PIN)
+  const isStartupLock = startup === "bio" || isStartupPin;
+  const bioTriedRef = useRef(false);
   const [viaPin, setViaPin] = useState(false);
   const [mergeDone, setMergeDone] = useState(false);
   const isRouteLoading = useRouterState({ select: (s) => s.isLoading });
@@ -93,7 +96,8 @@ export function InactivityGuard() {
       setIsBioActive(hasBiometricRegistered(id));
       setIsAppClosed(true);
       setIsAwake(true);
-      setStartup("pin");
+      // Face ID sudah diaktifkan di perangkat ini: pindai dulu, PIN jadi cadangan
+      setStartup(hasBiometricRegistered(id) ? "bio" : "pin");
       return true;
     };
     const wait = new Promise((resolve) => setTimeout(resolve, SPLASH_MS));
@@ -172,7 +176,7 @@ useEffect(() => {
   const defaultHeaderColor = getTailwindColor("bg-terra", "#C65A33");
   const lockColor = getTailwindColor("bg-lock", "#1C1917");
 
-  if (!isGuardActive || isStartupPin) {
+  if (!isGuardActive || isStartupLock) {
     root.removeAttribute("data-inactivity-active");
     if (themeMeta) themeMeta.content = defaultHeaderColor;
     return;
@@ -192,7 +196,7 @@ useEffect(() => {
       themeMeta.content = defaultHeaderColor;
     }
   };
-}, [isGuardActive, isAppClosed, isStartupPin]);
+}, [isGuardActive, isAppClosed, isStartupLock]);
 
 
 
@@ -376,7 +380,7 @@ useEffect(() => {
     setShowPinPad(false);
     resetPinEntry();
     setPinError(false);
-    if (isStartupPin) {
+    if (isStartupLock) {
       setViaPin(true);
       playChime(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TAP_SECONDS);
       setStartup("loading");
@@ -386,6 +390,16 @@ useEffect(() => {
     else toast.success("Sesi dilanjutkan!");
     resetIdleTimer();
   };
+
+  // Panggil Face ID sekali setelah animasi pembuka; gagal atau batal kembali ke PIN
+  useEffect(() => {
+    if (startup !== "bio" || !userId || bioTriedRef.current) return;
+    bioTriedRef.current = true;
+    void verifyBiometric(userId).then((ok) => {
+      if (ok) unlockSuccessfully();
+      else setStartup((s) => (s === "bio" ? "pin" : s));
+    });
+  }, [startup, userId]);
 
   // Verifikasi PIN 6 Digit
   // Ref menyimpan angka terbaru, sehingga ketukan yang sangat cepat tidak saling menimpa
@@ -542,12 +556,23 @@ useEffect(() => {
     <>
       {startup !== "done" && (
         <div
-          role={isStartupPin ? "dialog" : "status"}
+          role={isStartupLock ? "dialog" : "status"}
           aria-label={isStartupPin ? "Masukkan PIN" : "Membuka Ruma"}
           className="fixed inset-0 z-[100000] overflow-y-auto overscroll-none bg-terra text-surface select-none"
         >
           <div className="min-h-full flex flex-col items-center justify-center p-6 text-center">
             <Wordmark animated merged={viaPin} className="h-14 sm:h-20" />
+            {startup === "bio" && (
+              <div className="mt-8 space-y-2">
+                <p role="status" className="flex items-center justify-center gap-2 text-[14px] font-medium">
+                  <Fingerprint size={18} /> Memindai Face ID…
+                </p>
+                {/* Jalan keluar bila perangkat tidak memunculkan pemindai */}
+                <button type="button" onClick={() => setStartup("pin")} className="text-[12px] text-surface/80 hover:text-surface py-2 px-3">
+                  {isPinActive ? "Pakai PIN" : "Buka pilihan lain"}
+                </button>
+              </div>
+            )}
             {/* PIN muncul di bawah logo, pada layar yang sama */}
             <div className={`grid w-full max-w-[260px] transition-all duration-500 ${isStartupPin ? "grid-rows-[1fr] opacity-100 mt-8" : "grid-rows-[0fr] opacity-0 pointer-events-none"}`}>
               <div className="overflow-hidden">
@@ -574,7 +599,7 @@ useEffect(() => {
       {/* ============================================================== */}
       {/* LAYAR CAPUNG: TAMPILAN TERKUNCI (SESI TETAP ADA)              */}
       {/* ============================================================== */}
-      {isAppClosed && !isStartupPin && (
+      {isAppClosed && !isStartupLock && (
         <div className="inactivity-screen fixed inset-0 min-h-[100dvh] w-full overflow-hidden overscroll-none z-[99999] bg-lock text-surface flex flex-col items-center justify-center p-6 text-center select-none">
           {/* Ilustrasi Capung Interaktif (100% Persis Tanpa Diubah) */}
           <div
