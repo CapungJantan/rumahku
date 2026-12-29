@@ -28,7 +28,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
 
   return (
     <section className="px-1 py-2">
-      <SectionTitle action="Kalender ›" to="/kalender">
+      <SectionTitle action="Lihat semua" to="/kalender">
         Agenda terdekat
       </SectionTitle>
       <div className="mt-3 space-y-3">

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { Balance, BalanceToggle } from "@/components/app/balance-visibility";
 import {
   cardStatus,
@@ -53,24 +52,30 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
             <span className={`w-2 h-2 rounded-full ${GROUP_COLOR[g.id]}`} />
             {g.title}
           </p>
-          {g.items.map((w) => (
-            <Link
-              key={w.id}
-              to="/keuangan"
-              className="flex items-center justify-between gap-3 py-2 text-[13px]"
-            >
-              <span className="truncate">{w.name}</span>
-              <span className="shrink-0 font-semibold">
-                {isCard(w) ? (
-                  <>
-                    Tagihan <Balance value={cardStatus(w).debt} />
-                  </>
-                ) : (
-                  <Balance value={w.balance} />
-                )}
-              </span>
-            </Link>
-          ))}
+          <div
+            role="region"
+            aria-label={`Dompet ${g.title}`}
+            tabIndex={0}
+            className="flex gap-2 overflow-x-auto overscroll-x-contain snap-x no-scrollbar mt-2"
+          >
+            {g.items.map((w) => (
+              <div
+                key={w.id}
+                className="shrink-0 snap-start max-w-[70%] rounded-[14px] border border-line bg-surface px-3 py-2"
+              >
+                <p className="truncate text-[11px] text-muted">{w.name}</p>
+                <p className="text-[13px] font-semibold whitespace-nowrap">
+                  {isCard(w) ? (
+                    <>
+                      Tagihan <Balance value={cardStatus(w).debt} />
+                    </>
+                  ) : (
+                    <Balance value={w.balance} />
+                  )}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       ))}
 

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import type { Goal } from "@/lib/data";
 import { categoryOf } from "@/lib/category-icon";
 import { goalPct } from "@/lib/finance";
@@ -20,7 +19,7 @@ export function GoalCapsules({ goals }: { goals: Goal[] }) {
         const arc = `${(LENGTH * pct) / 100} ${LENGTH}`;
         return (
           <li key={g.id} className="min-w-0">
-            <Link to="/goals" className="flex h-full flex-col overflow-hidden rounded-t-full rounded-b-xl border border-line bg-surface motion-safe:transition-transform active:translate-y-0.5">
+            <div className="flex h-full flex-col overflow-hidden rounded-t-full rounded-b-xl border border-line bg-surface">
               <span className="relative mx-auto mt-3 mb-2 block aspect-square w-[68%]">
                 <svg viewBox="0 0 80 80" className="size-full -rotate-90" aria-hidden="true">
                   <circle cx="40" cy="40" r={R} fill="none" stroke="var(--sand)" strokeWidth="10" />
@@ -39,7 +38,7 @@ export function GoalCapsules({ goals }: { goals: Goal[] }) {
                   </span>
                 </span>
               </span>
-            </Link>
+            </div>
           </li>
         );
       })}

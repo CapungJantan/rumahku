@@ -188,11 +188,13 @@ export function Card({ children, className, onClick }: { children: ReactNode; cl
 }
 
 export function SectionTitle({ children, action, to, onClick }: { children: ReactNode; action?: string; to?: string; onClick?: () => void }) {
+  const pill = "inline-flex shrink-0 items-center gap-1 rounded-full bg-sand py-1.5 pl-3 pr-2 text-[12px] font-semibold text-terra";
+  const label = <>{action}<ChevronRight size={14} aria-hidden="true" /></>;
   return (
-    <div className="flex items-baseline justify-between">
+    <div className="flex items-center justify-between gap-2">
       <h2 className="font-semibold text-[15px]">{children}</h2>
-      {action && (to ? <Link to={to} className="text-terra text-[13px] font-semibold">{action}</Link>
-        : <button onClick={onClick} className="text-terra text-[13px] font-semibold">{action}</button>)}
+      {action && (to ? <Link to={to} className={pill}>{label}</Link>
+        : <button type="button" onClick={onClick} className={pill}>{label}</button>)}
     </div>
   );
 }

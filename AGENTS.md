@@ -39,7 +39,7 @@ use the editor.
 
 - Cold opens restore a per-user localStorage snapshot of beranda/keuangan summary queries (marked stale, refreshed in background, cleared on sign-out); history pages are never snapshotted.
 - Screen owns bottom navigation clearance using shared tab height, safe-area offset, and content-gap tokens; page wrappers must not add bottom padding, to prevent duplicate scroll space.
-- Beranda lists wallets in a grouped WalletBoard; Keuangan uses the native-scroll wallet carousel; wallet deletion requires explicit cascade warning and a returned family-scoped deleted row before success, so RLS denials cannot appear successful.
+- Beranda shows compact per-group wallet carousels (WalletBoard) and navigates only from section title links; Keuangan uses the shared native-scroll wallet carousel; wallet deletion requires explicit cascade warning and a returned family-scoped deleted row before success, so RLS denials cannot appear successful.
 - Transaction period bounds and validation share a browser-safe module; exports traverse the same authenticated filtered history pages so files include all matching rows without changing dashboard balances.
 - Load document-generation libraries only on export, and offer a separate ready-file download click to preserve mobile browser user activation.
 - Mount finance entry sheets only for their active mode and pass the shared membership and calculated balances; inactive forms must not render or access missing props.
