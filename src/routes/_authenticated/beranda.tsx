@@ -20,6 +20,7 @@ import { MemberApproval } from "@/components/app/member-approval";
 import { IconIncome, IconExpense, IconTransfer, IconCalendar } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
 import { ActivityNotice } from "@/components/app/activity-notice";
+import { UpcomingAgenda } from "@/components/app/upcoming-agenda";
 
 function HomeLoading() {
   return <RumaLoading className="min-h-[75vh] text-terra" label="Memuat beranda" />;
@@ -125,7 +126,7 @@ function Page() {
         <section className="space-y-3 pt-2"><SectionTitle action="Keuangan ›" to="/keuangan">Board Keuangan</SectionTitle><div className="flex items-end justify-between gap-2"><div><p className="text-muted text-[10px] uppercase">Saldo Dompet</p><div className="flex items-center gap-1"><p className="font-display text-[length:clamp(22px,7.5vw,30px)]"><Balance value={summary.balance} /></p><BalanceToggle /></div></div><p className="text-muted text-[11px] pb-1">{data.wallets.length} dompet</p></div>
           <WalletCarousel wallets={summary.balances} />
         </section>
-        <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Agenda Terdekat</SectionTitle>{summary.upcomingEvents.slice(0, 3).map((e) => <Link key={e.id} to="/kalender" className="flex items-start gap-3 py-3 border-b border-line last:border-0"><CalendarDays size={18} className="text-terra mt-1 shrink-0" /><div><p className="text-[13px] font-semibold break-words">{e.title}</p><p className="text-[11px] text-muted mt-1">{shortDate(new Date(e.start_at))} · {new Date(e.start_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p></div></Link>)}{!summary.upcomingEvents.length && <Empty title="Belum ada agenda mendatang" />}</section>
+        <section className="bg-surface rounded-[28px] p-5"><SectionTitle>Agenda Terdekat<UpcomingAgenda events={summary.upcomingEvents.slice(0, 3)} members={data.members} now={now} />
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? IconIncome : t.type === "transfer" ? IconTransfer : IconExpense; return <Link key={t.id} to="/keuangan" className="flex items-center gap-2.5 py-3 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}><Money short sign={t.type === "income" ? "+" : t.type === "expense" ? "−" : ""} value={t.amount} /></span></Link>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
         
       </Screen>
