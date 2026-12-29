@@ -17,7 +17,7 @@ import {
 } from "@/lib/security-auth";
 import { getAutoLockMs } from "@/lib/auto-lock";
 import { playChime, primeChime } from "@/lib/chime";
-import { takeFreshLogin } from "@/lib/fresh-login";
+import { LOGIN_EVENT, LOGO_FLIGHT_MS, takeFreshLogin } from "@/lib/fresh-login";
 
 // Hitung mundur 10 detik; batas tidak aktif diatur pengguna di menu Keamanan
 const COUNTDOWN_SECONDS = 10;
@@ -33,6 +33,25 @@ const TAP_SECONDS = 1.82;
 
 // Daftar rute publik (tidak perlu penghitung waktu saat belum login)
 const PUBLIC_PATHS = ["/", "/auth", "/gabung", "/reset-password"];
+
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/** Transform yang menempatkan logo tengah layar persis di atas logo halaman Masuk. */
+function toTarget(logo: HTMLElement | null) {
+  const target = document.querySelector("[data-ruma-target] svg")?.getBoundingClientRect();
+  const from = logo?.getBoundingClientRect();
+  if (!target?.width || !from?.width) return null;
+  const dx = target.left + target.width / 2 - (from.left + from.width / 2);
+  const dy = target.top + target.height / 2 - (from.top + from.height / 2);
+  return `translate(${dx}px, ${dy}px) scale(${target.width / from.width})`;
+}
+
+/** Latar oranye dipotong seukuran kartu oranye di halaman Masuk, agar logo tidak pernah ganti warna. */
+function toCard() {
+  const r = document.querySelector("[data-ruma-card]")?.getBoundingClientRect();
+  if (!r) return "inset(0px round 0px)";
+  return `inset(${r.top}px ${window.innerWidth - r.right}px ${window.innerHeight - r.bottom}px ${r.left}px round 24px)`;
+}
 
 export function InactivityGuard() {
   const currentPath = useRouterState({ select: (s) => s.location.pathname });
@@ -70,7 +89,11 @@ export function InactivityGuard() {
   // Saat aplikasi baru dibuka: animasi logo dulu, lalu minta PIN bila sudah diatur
   const router = useRouter();
   // splash: animasi, bio: pindai Face ID sebelum PIN muncul, pin: minta PIN di layar yang sama, loading: menunggu halaman selesai dimuat
-  const [startup, setStartup] = useState<"splash" | "bio" | "pin" | "loading" | "done">("splash");
+  const [startup, setStartup] = useState<"splash" | "bio" | "pin" | "loading" | "leave" | "enter" | "done">("splash");
+  // leave: logo pindah ke layar Masuk; enter: logo kembali ke tengah setelah login
+  const logoRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const [fromLogin, setFromLogin] = useState(false);
   const isStartupPin = startup === "pin";
   // Layar pembuka masih terkunci (Face ID atau PIN)
   const isStartupLock = startup === "bio" || isStartupPin;
@@ -87,7 +110,8 @@ export function InactivityGuard() {
   useEffect(() => {
     let cancelled = false;
     // Baru saja login atau daftar: langsung masuk tanpa PIN
-    const skipLock = takeFreshLogin() || ["/reset-password", "/gabung"].some((p) => window.location.pathname.startsWith(p));
+    const freshLogin = takeFreshLogin();
+    const skipLock = freshLogin || ["/reset-password", "/gabung"].some((p) => window.location.pathname.startsWith(p));
     const lockAtStart = (id: string) => {
       const hasPin = hasPinRegistered(id);
       if (!hasPin && !hasBiometricRegistered(id)) return false;
@@ -112,6 +136,8 @@ export function InactivityGuard() {
           const path = window.location.pathname;
           if (path !== "/beranda" && !PUBLIC_PATHS.includes(path)) void router.navigate({ to: "/beranda", replace: true });
         }
+        // Baru login (Google atau tautan email): animasi pembuka langsung disambung
+        if (user && freshLogin) setViaPin(true);
         setStartup("loading");
       })
       .catch(() => {
@@ -125,9 +151,53 @@ export function InactivityGuard() {
   useEffect(() => {
     if (startup !== "loading" || isPageBusy || (viaPin && !mergeDone)) return;
     // Jeda singkat: permintaan data bisa baru dimulai setelah halaman terpasang
-    const t = setTimeout(() => setStartup("done"), 300);
+    const leaving = !viaPin && !reducedMotion() && document.querySelector("[data-ruma-target]");
+    const t = setTimeout(() => setStartup(leaving ? "leave" : "done"), 300);
     return () => clearTimeout(t);
   }, [startup, isPageBusy, viaPin, mergeDone]);
+
+  // Login dari layar Masuk: logo berangkat dari posisinya di sana
+  useEffect(() => {
+    const onLogin = () => {
+      setViaPin(false);
+      setMergeDone(false);
+      setFromLogin(true);
+      setStartup("enter");
+    };
+    window.addEventListener(LOGIN_EVENT, onLogin);
+    return () => window.removeEventListener(LOGIN_EVENT, onLogin);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (startup !== "leave" && startup !== "enter") return;
+    const logo = logoRef.current;
+    const away = reducedMotion() ? null : toTarget(logo);
+    const root = document.documentElement;
+    const next = startup === "leave" ? "done" : "loading";
+    const finish = () => {
+      if (startup === "enter") setViaPin(true);
+      setStartup(next);
+    };
+    const overlay = overlayRef.current;
+    if (!logo || !away || !overlay) return finish();
+    const full = "inset(0px round 0px)";
+    const leave = startup === "leave";
+    root.setAttribute("data-ruma-flying", "");
+    logo.style.transition = overlay.style.transition = "none";
+    logo.style.transform = leave ? "" : away;
+    overlay.style.clipPath = leave ? full : toCard();
+    void logo.offsetWidth; // pasang posisi awal sebelum transisi
+    const ease = `${LOGO_FLIGHT_MS}ms cubic-bezier(0.65, 0, 0.35, 1)`;
+    logo.style.transition = `transform ${ease}`;
+    overlay.style.transition = `clip-path ${ease}`;
+    logo.style.transform = leave ? away : "";
+    overlay.style.clipPath = leave ? toCard() : full;
+    const t = setTimeout(finish, LOGO_FLIGHT_MS);
+    return () => {
+      clearTimeout(t);
+      root.removeAttribute("data-ruma-flying");
+    };
+  }, [startup]);
 
   useEffect(() => {
     if (!viaPin) return;
@@ -558,10 +628,13 @@ useEffect(() => {
         <div
           role={isStartupLock ? "dialog" : "status"}
           aria-label={isStartupPin ? "Masukkan PIN" : "Membuka Ruma"}
-          className="fixed inset-0 z-[100000] overflow-y-auto overscroll-none bg-terra text-surface select-none"
+          ref={overlayRef}
+          className={`fixed inset-0 z-[100000] overflow-y-auto overscroll-none bg-terra text-surface select-none ${startup === "leave" ? "pointer-events-none" : ""}`}
         >
           <div className="min-h-full flex flex-col items-center justify-center p-6 text-center">
-            <Wordmark animated merged={viaPin} className="h-14 sm:h-20" />
+            <div ref={logoRef}>
+              <Wordmark animated={!fromLogin} merged={viaPin} className="h-14 sm:h-20" />
+            </div>
             {startup === "bio" && (
               <div className="mt-8 space-y-2">
                 <p role="status" className="flex items-center justify-center gap-2 text-[14px] font-medium">

@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { Eye, EyeOff, MailCheck } from "lucide-react";
-import { Btn, Field, Mark, TextInput } from "@/components/app/ui";
+import { Btn, Field, TextInput } from "@/components/app/ui";
 import { readInvite } from "@/lib/invite";
-import { markFreshLogin } from "@/lib/fresh-login";
+import { announceLogin, markFreshLogin } from "@/lib/fresh-login";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -47,10 +47,18 @@ function Welcome() {
   }, []);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let leaving = false;
     const { data } = supabase.auth.onAuthStateChange((_e, s) => {
-      if (s) navigate({ to: "/beranda", replace: true });
+      if (!s || leaving) return;
+      leaving = true;
+      // Logo di atas bergerak ke tengah dulu, baru halaman berganti di baliknya
+      timer = setTimeout(() => void navigate({ to: "/beranda", replace: true }), announceLogin());
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      clearTimeout(timer);
+      data.subscription.unsubscribe();
+    };
   }, [navigate]);
 
   async function submit(e: React.FormEvent) {
@@ -108,12 +116,10 @@ function Welcome() {
 
   return (
     <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-5 py-6 gap-4">
-      <div className="flex items-center gap-1.5">
-        <Mark className="w-5 h-5 text-terra" />
-        <Wordmark className="h-[18px]" />
-      </div>
-
-      <div className="bg-terra text-surface rounded-[24px] p-5">
+      <div data-ruma-card className="bg-terra text-surface rounded-[24px] p-5">
+        <span data-ruma-target className="flex mb-4">
+          <Wordmark className="h-[24px]" />
+        </span>
         <h1 className="font-display font-semibold text-[24px] leading-[1.15]">{heading}</h1>
         <p className="mt-1.5 opacity-90 text-[13px]">
           {invited

@@ -203,6 +203,9 @@ html[data-inactivity-active="locked"] body { background-color: var(--lock); }
 @keyframes art-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes art-pop { from { transform: scale(0); } to { transform: scale(1); } }
 
+/* Saat logo sedang berpindah, logo asli di layar Masuk disembunyikan agar tidak dobel */
+[data-ruma-flying] [data-ruma-target] { visibility: hidden; }
+
 /* Animasi logo pembuka: rumah turun, memantul, lalu pintunya terbuka. */
 @media (prefers-reduced-motion: no-preference) {
   .ruma-animated .ruma-letters { animation: ruma-fade 0.5s ease-out both; }

@@ -71,6 +71,14 @@ describe("Face ID saat aplikasi dibuka", () => {
     expect(screen.getByText("Masukkan PIN")).toBeTruthy();
   });
 
+  it("menyambung animasi logo setelah login dari layar Masuk", async () => {
+    bio.registered = false;
+    render(<InactivityGuard />);
+    await afterSplash();
+    act(() => void window.dispatchEvent(new Event("ruma:login")));
+    expect(document.querySelector("svg.ruma-merged")).toBeTruthy();
+  });
+
   it("langsung PIN bila Face ID belum diaktifkan", async () => {
     bio.registered = false;
     render(<InactivityGuard />);
