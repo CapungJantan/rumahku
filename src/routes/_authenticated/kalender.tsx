@@ -111,7 +111,7 @@ function KalenderPage() {
   const dateIndicators = useMemo(() => {
     const map: Record<string, { hasEvent: boolean; hasTask: boolean; hasBill: boolean }> = {};
     for (const e of events) {
-      const d = e.start_at.slice(0, 10);
+      const d = toISODate(new Date(e.start_at));
       if (!map[d]) map[d] = { hasEvent: false, hasTask: false, hasBill: false };
       map[d].hasEvent = true;
     }
@@ -132,7 +132,7 @@ function KalenderPage() {
 
   // Agenda hari terpilih
   const dayEvents = useMemo(() => {
-    return events.filter((e) => e.start_at.startsWith(selectedDate));
+        return events.filter((e) => toISODate(new Date(e.start_at)) === selectedDate);
   }, [events, selectedDate]);
 
   const dayTasks = useMemo(() => {
@@ -240,8 +240,8 @@ function KalenderPage() {
     if (!eventTitle.trim()) return;
     setBusy(true);
     try {
-      const startAt = `${selectedDate}T${eventStartTime}:00`;
-      const endAt = `${selectedDate}T${eventEndTime}:00`;
+      const startAt = new Date(`${selectedDate}T${eventStartTime}:00`).toISOString();
+      const endAt = new Date(`${selectedDate}T${eventEndTime}:00`).toISOString();
 
       if (editingEventId) {
         const { error } = await supabase
