@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Empty, SectionTitle, Sheet } from "@/components/app/ui";
+import { useEffect, useState } from "react";
+import { Empty, SectionTitle } from "@/components/app/ui";
 import { buildAgenda, type AgendaItem } from "@/lib/agenda";
 import type { EventRow, Task } from "@/lib/data";
 import { dayLong, hhmm, parseDate, shortDate, toISODate } from "@/lib/format";
@@ -20,20 +20,28 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
   const nameOf = (id: string | null) =>
     (id ? members.find((m) => m.id === id)?.name : null) ?? "Semua";
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
     <section className="px-1 py-2">
       <SectionTitle action="Kalender ›" to="/kalender">
         Agenda terdekat
       </SectionTitle>
-      <div className="mt-3 space-y-3.5">
+      <div className="mt-3 space-y-3">
         {days.map((day) => {
           const isToday = day.date === today;
           const tone = isToday ? "bg-terra text-surface" : "bg-sand text-ink";
           return (
             <div key={day.date}>
+              {/* Tanggal kapsul dibuat lebih kecil */}
               <div
                 className={cn(
-                  "w-16 rounded-t-[12px] py-0.5 text-center text-[11px] font-semibold",
+                  "w-14 rounded-t-[10px] py-[2px] text-center text-[9.5px] font-semibold leading-tight",
                   tone,
                   isToday && "brightness-75",
                 )}
@@ -55,10 +63,10 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
                     >
                       <span
                         className={cn(
-                          "grid h-11 w-16 shrink-0 place-items-center font-semibold",
-                          item.start ? "text-[15px]" : "text-[12px]",
+                          "grid h-10 w-14 shrink-0 place-items-center font-semibold",
+                          item.start ? "text-[14px]" : "text-[11px]",
                           tone,
-                          i === day.items.length - 1 && "rounded-b-[12px]",
+                          i === day.items.length - 1 && "rounded-b-[10px]",
                         )}
                       >
                         {item.start ? hhmm(item.start) : "Tugas"}
@@ -77,9 +85,24 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
         {!days.length && <Empty title="Belum ada agenda mendatang" />}
       </div>
 
-      <Sheet open={open} onClose={() => setOpen(false)} hideClose className="!max-w-[260px]">
-        {selected && <AgendaDetail item={selected} who={nameOf(selected.memberId)} />}
-      </Sheet>
+      {/* Popup kecil dan minimalis tanpa label */}
+      {open && selected && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <button
+            type="button"
+            aria-label="Tutup"
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-black/45"
+          />
+          <div className="relative w-full max-w-[220px] rounded-2xl bg-surface px-4 py-3 text-center shadow-xl">
+            <AgendaDetail item={selected} who={nameOf(selected.memberId)} />
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -93,17 +116,19 @@ function AgendaDetail({ item, who }: { item: AgendaItem; who: string }) {
       ? `${hhmm(item.start)} – ${endsLater ? `${shortDate(item.end)}, ` : ""}${hhmm(item.end)}`
       : null;
   const note =
-    item.type === "task"
-      ? `Tugas untuk ${who} · ${item.xp} XP`
-      : item.note || "Tidak ada keterangan";
+    item.type === "task" ? `${who} · ${item.xp} XP` : item.note.trim() || null;
 
   return (
-    <div className="space-y-1 text-center">
-      <p className="text-[14px] font-semibold">
+    <div className="space-y-0.5 text-center">
+      <p className="text-[12.5px] font-semibold text-ink">
         {weekday}, {shortDate(date)} {date.getFullYear()}
       </p>
-      {time && <p className="text-[14px]">{time}</p>}
-      <p className="whitespace-pre-wrap break-words text-[13px] text-muted">{note}</p>
+      {time && <p className="text-[12px] text-ink">{time}</p>}
+      {note && (
+        <p className="whitespace-pre-wrap break-words pt-0.5 text-[11.5px] text-muted">
+          {note}
+        </p>
+      )}
     </div>
   );
 }
