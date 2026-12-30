@@ -53,12 +53,14 @@ function padZero(num: number): string {
 }
 
 // Satu segmen per jam berisi acara; jam kosong yang berurutan digabung.
-function timelineSegments<T>(eventsByHour: Record<number, T[]>) {
+// Jam sekarang selalu berdiri sendiri agar garis waktu pas pada jamnya.
+function timelineSegments<T>(eventsByHour: Record<number, T[]>, nowHour: number | null) {
   const segments: { from: number; to: number; events: T[] }[] = [];
   for (const hour of TIMELINE_HOURS) {
     const events = eventsByHour[hour] ?? [];
     const last = segments[segments.length - 1];
-    if (!events.length && last && !last.events.length) last.to = hour;
+    const merge = !events.length && last && !last.events.length;
+    if (merge && hour !== nowHour && last.to !== nowHour) last.to = hour;
     else segments.push({ from: hour, to: hour, events });
   }
   return segments;
@@ -482,28 +484,34 @@ function KalenderPage() {
 
           {/* Timeline ringkas: jam kosong digabung menjadi satu baris */}
           <div className="mt-2 space-y-1.5">
-            {!dayEvents.length && (
+            {!dayEvents.length && !isSelectedToday && (
               <p className="py-3 text-center text-[12px] text-muted">Belum ada acara.</p>
             )}
-            {dayEvents.length > 0 &&
-              timelineSegments(eventsByHour).map((segment) => (
-                <div key={segment.from}>
-                  {/* Penanda waktu sekarang */}
-                  {isSelectedToday && currentHour >= segment.from && currentHour <= segment.to && (
-                    <div className="flex items-center gap-2 pb-1.5">
-                      <span className="w-10 text-right text-[10px] font-bold text-terra">
+            {(dayEvents.length > 0 || isSelectedToday) &&
+              timelineSegments(eventsByHour, isSelectedToday ? currentHour : null).map((segment) => {
+                const isNow = isSelectedToday && segment.from === currentHour;
+                return (
+                <div key={segment.from} className={isNow ? "relative min-h-16" : undefined}>
+                  {/* Penanda waktu sekarang: menit 00 sejajar label jam, menit 59 di dasar baris */}
+                  {isNow && (
+                    <div
+                      className="pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center gap-2"
+                      style={{ top: `${16 + (currentMinute / 60) * 48}px` }}
+                    >
+                      <span className="w-10 bg-surface text-right text-[10px] font-bold text-terra">
                         {currentTimeLabel}
                       </span>
                       <span className="flex-1 border-t-2 border-dashed border-terra" />
                     </div>
                   )}
                   <div className="flex gap-2">
-                    <span className="w-10 shrink-0 pt-2 text-right text-[11px] font-medium text-muted">
+                    {/* Label jam disembunyikan bila tertimpa label waktu sekarang */}
+                    <span className={`w-10 shrink-0 pt-2 text-right text-[11px] font-medium text-muted ${isNow && currentMinute < 20 ? "invisible" : ""}`}>
                       {padZero(segment.from)}.00
                     </span>
                     {!segment.events.length ? (
                       <p className="flex-1 border-t border-dashed border-line pt-2 text-[11px] text-muted">
-                        Kosong {segment.to - segment.from + 1} jam
+                        {isNow ? "" : `Kosong ${segment.to - segment.from + 1} jam`}
                       </p>
                     ) : (
                       <div className="min-w-0 flex-1 space-y-1.5">
@@ -559,7 +567,8 @@ function KalenderPage() {
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
           </div>
         </div>
 
