@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Plus, X } from "lucide-react";
@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 import { CatatForm, TransferForm } from "./finance-sheets";
 import { Btn } from "./ui";
 
-const META: Record<CatatMode, { label: string; title: string; bg: string }> = {
-  income: { label: "Pemasukan", title: "Catat Pemasukan", bg: "bg-catat-income" },
-  expense: { label: "Pengeluaran", title: "Catat Pengeluaran", bg: "bg-catat-expense" },
-  transfer: { label: "Transfer", title: "Transfer Antar Dompet", bg: "bg-catat-transfer" },
+const META: Record<CatatMode, { label: string; title: string; bg: string; color: string }> = {
+  income: { label: "Pemasukan", title: "Catat Pemasukan", bg: "bg-catat-income", color: "var(--catat-income)" },
+  expense: { label: "Pengeluaran", title: "Catat Pengeluaran", bg: "bg-catat-expense", color: "var(--catat-expense)" },
+  transfer: { label: "Transfer", title: "Transfer Antar Dompet", bg: "bg-catat-transfer", color: "var(--catat-transfer)" },
 };
 
 // Tombol + tetap di kiri bawah; formulir terbuka di tengah, tepat di atasnya.
@@ -30,8 +30,8 @@ function FolderTabs({ active, onPick }: { active: CatatMode; onPick: (m: CatatMo
           onClick={() => onPick(m)}
           aria-pressed={m === active}
           className={cn(
-            "flex-1 min-w-0 truncate rounded-t-[14px] px-1 text-[13px] text-ink select-none transition-[height]",
-            m === active ? "h-11 font-semibold" : "h-9 font-medium text-ink/70",
+            "flex-1 min-w-0 truncate rounded-t-[14px] px-1 text-[13px] text-surface select-none transition-[height]",
+            m === active ? "h-11 font-semibold" : "h-9 font-medium",
             META[m].bg,
           )}
         >
@@ -104,9 +104,11 @@ export function QuickCatat() {
                 <FolderTabs active={front} onPick={setMode} />
 
                 {/* Formulir aktif. Kapsul isian dibuat putih agar kontras di atas warna lembar */}
+                {/* Lembar krem; warna jenis transaksi dipakai di bingkai, nominal, dan tombol Simpan */}
                 <div
                   ref={frontRef}
-                  className={cn("relative min-h-[272px] shadow-float overflow-y-auto overscroll-contain rounded-b-[20px] [&_.bg-sand]:!bg-surface", CARD_MAX_H, meta.bg)}
+                  style={{ borderColor: meta.color, "--catat": meta.color } as CSSProperties}
+                  className={cn("relative min-h-[272px] shadow-float overflow-y-auto overscroll-contain rounded-b-[20px] border-[3px] border-t-[6px] bg-bg [&_.bg-sand]:!bg-surface [&_input.font-num]:!text-[var(--catat)] [&_button[type=submit]]:!bg-[var(--catat)] [&_button[type=submit]]:!text-surface", CARD_MAX_H)}
                 >
                   <div className="sticky top-0 z-10 bg-inherit flex items-center justify-between gap-2 pl-3.5 pr-1 pt-1">
                     <h2 className="text-[13px] font-medium text-ink/70 min-w-0 truncate">{meta.title}</h2>

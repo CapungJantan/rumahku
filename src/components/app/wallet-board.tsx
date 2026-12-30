@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Balance, BalanceToggle } from "@/components/app/balance-visibility";
 import {
   cardStatus,
@@ -15,6 +16,23 @@ const GROUP_COLOR: Record<WalletGroup, string> = {
   cash: "bg-ink",
 };
 
+/** Samakan lebar semua kotak dompet dengan isi terlebar, termasuk saat saldo ditampilkan. */
+function useUniformWidth(wallets: WalletWithBalance[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || typeof ResizeObserver === "undefined") return undefined;
+    const contents = Array.from(root.querySelectorAll<HTMLElement>("[data-wallet-content]"));
+    const observer = new ResizeObserver(() => {
+      const width = Math.max(0, ...contents.map((el) => el.offsetWidth));
+      root.style.setProperty("--wallet-w", `${width}px`);
+    });
+    contents.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [wallets]);
+  return ref;
+}
+
 /** Total saldo, bilah proporsi per kelompok, lalu rincian per dompet. */
 export function WalletBoard({ total, wallets }: { total: number; wallets: WalletWithBalance[] }) {
   const groups = WALLET_GROUPS.map((group) => {
@@ -23,9 +41,10 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
     const share = items.reduce((sum, w) => sum + (isCard(w) ? 0 : Math.max(0, w.balance)), 0);
     return { ...group, items, share };
   }).filter((group) => group.items.length);
+  const ref = useUniformWidth(wallets);
 
   return (
-    <div className="mt-3">
+    <div ref={ref} className="mt-3">
       <p className="text-muted text-[12px]">Total saldo</p>
       <div className="flex items-center gap-1">
         <p className="font-display text-[length:clamp(22px,7.5vw,30px)]">
@@ -61,18 +80,22 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
             {g.items.map((w) => (
               <div
                 key={w.id}
-                className="shrink-0 snap-start max-w-[70%] rounded-[14px] border border-line bg-surface px-3 py-2"
+                className="shrink-0 snap-start rounded-[14px] border border-line bg-surface px-3 py-2"
               >
-                <p className="truncate text-[11px] text-muted">{w.name}</p>
-                <p className="text-[13px] font-semibold whitespace-nowrap">
-                  {isCard(w) ? (
-                    <>
-                      Tagihan <Balance value={cardStatus(w).debt} />
-                    </>
-                  ) : (
-                    <Balance value={w.balance} />
-                  )}
-                </p>
+                <div className="min-w-[var(--wallet-w)]">
+                  <div data-wallet-content className="w-max">
+                    <p className="max-w-[180px] truncate text-[11px] text-muted">{w.name}</p>
+                    <p className="text-[13px] font-semibold whitespace-nowrap">
+                      {isCard(w) ? (
+                        <>
+                          Tagihan <Balance value={cardStatus(w).debt} />
+                        </>
+                      ) : (
+                        <Balance value={w.balance} />
+                      )}
+                    </p>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
