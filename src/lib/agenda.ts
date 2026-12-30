@@ -11,6 +11,8 @@ export type AgendaItem = {
   memberId: string | null;
   note: string;
   xp: number;
+  /** Label bila sudah ditutup: "Selesai" atau "Dilewati". */
+  closed: "Selesai" | "Dilewati" | null;
 };
 
 const DONE = ["done", "completed", "verified", "skipped"];
@@ -22,35 +24,33 @@ export function buildAgenda(events: EventRow[], tasks: Task[], today: string, li
   const until = toISODate(last);
 
   const items: AgendaItem[] = [
-    ...events
-      .filter((e) => !e.done)
-      .map((e): AgendaItem => {
-        const start = new Date(e.start_at);
-        return {
-          id: e.id,
-          type: "event",
-          title: e.title,
-          date: toISODate(start),
-          start,
-          end: new Date(e.end_at),
-          memberId: e.member_id,
-          note: e.note,
-          xp: 0,
-        };
-      }),
-    ...tasks
-      .filter((t) => !DONE.includes(t.status))
-      .map((t): AgendaItem => ({
-        id: t.id,
-        type: "task",
-        title: t.title,
-        date: t.due_date,
-        start: null,
-        end: null,
-        memberId: t.assignee_id,
-        note: "",
-        xp: t.xp,
-      })),
+    ...events.map((e): AgendaItem => {
+      const start = new Date(e.start_at);
+      return {
+        id: e.id,
+        type: "event",
+        title: e.title,
+        date: toISODate(start),
+        start,
+        end: new Date(e.end_at),
+        memberId: e.member_id,
+        note: e.note,
+        xp: 0,
+        closed: e.done ? "Selesai" : null,
+      };
+    }),
+    ...tasks.map((t): AgendaItem => ({
+      id: t.id,
+      type: "task",
+      title: t.title,
+      date: t.due_date,
+      start: null,
+      end: null,
+      memberId: t.assignee_id,
+      note: "",
+      xp: t.xp,
+      closed: t.status === "skipped" ? "Dilewati" : DONE.includes(t.status) ? "Selesai" : null,
+    })),
   ]
     .filter((i) => i.date >= today && i.date <= until)
     .sort(

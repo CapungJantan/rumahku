@@ -41,12 +41,24 @@ describe("buildAgenda", () => {
     ]);
   });
 
-  it("membuang yang selesai dan di luar 7 hari", () => {
+  it("tetap menampilkan yang selesai dengan label", () => {
     const tasks = [
       { ...task, status: "done" },
+      { ...task, id: "lewati", status: "skipped" },
+    ];
+    const [day] = buildAgenda([{ ...event, done: true }], tasks, "2026-12-29", 5);
+    expect(day?.items.map((i) => [i.id, i.closed])).toEqual([
+      ["event", "Selesai"],
+      ["task", "Selesai"],
+      ["lewati", "Dilewati"],
+    ]);
+  });
+
+  it("membuang yang di luar 7 hari", () => {
+    const tasks = [
       { ...task, due_date: "2026-12-28" },
       { ...task, due_date: "2027-01-05" },
     ];
-    expect(buildAgenda([{ ...event, done: true }], tasks, "2026-12-29", 5)).toEqual([]);
+    expect(buildAgenda([], tasks, "2026-12-29", 5)).toEqual([]);
   });
 });

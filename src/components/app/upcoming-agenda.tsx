@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Empty, SectionTitle } from "@/components/app/ui";
+import { useVisibleClock } from "@/hooks/use-visible-clock";
 import { buildAgenda } from "@/lib/agenda";
 import type { EventRow, Task } from "@/lib/data";
 import { hhmm, parseDate, shortDate, toISODate } from "@/lib/format";
@@ -16,6 +17,8 @@ type Props = {
 export function UpcomingAgenda({ events, tasks, members, now }: Props) {
   const today = toISODate(now);
   const [selected, setSelected] = useState(today);
+  // Jam berjalan, supaya acara yang baru terlewat langsung diredupkan.
+  const clock = useVisibleClock(true);
   const items = buildAgenda(events, tasks, today, 200).flatMap((d) => d.items);
   const nameOf = (id: string | null) =>
     (id ? members.find((m) => m.id === id)?.name : null) ?? "Semua";
@@ -27,7 +30,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
   });
   const active = strip.some((d) => d.iso === selected) ? selected : today;
   const dayItems = items.filter((i) => i.date === active);
-  const next = items.find((i) => i.date > active);
+  const next = items.find((i) => i.date > active && !i.closed);
 
   return (
     <section className="bg-surface rounded-[28px] p-5">
@@ -76,27 +79,52 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
 
           {dayItems.length ? (
             <ul className="mt-3 space-y-2">
-              {dayItems.slice(0, 3).map((item) => (
-                <li key={item.id} className="flex gap-2.5 rounded-2xl border border-line p-2.5">
-                  <span className="w-[42px] shrink-0 text-[14px] font-semibold">
-                    {item.start ? hhmm(item.start) : "Tugas"}
-                  </span>
-                  <div className="min-w-0 flex-1 break-words border-l-[3px] border-terra pl-2.5">
-                    <p className="text-[14px] leading-5">{item.title}</p>
-                    <p className="text-[12px] font-semibold text-terra">{nameOf(item.memberId)}</p>
-                    {item.note.trim() && (
-                      <p className="line-clamp-2 text-[12px] leading-[17px] text-muted">
-                        {item.note.trim()}
-                      </p>
+              {dayItems.map((item) => {
+                const passed = !!item.end && item.end.getTime() < clock.getTime();
+                const dim = passed || !!item.closed;
+                const task = item.type === "task" ? item.closed : null;
+                return (
+                  <li
+                    key={item.id}
+                    className={cn(
+                      "flex gap-2.5 rounded-2xl border border-line p-2.5",
+                      dim && "bg-line/30 text-muted",
                     )}
-                  </div>
-                </li>
-              ))}
-              {dayItems.length > 3 && (
-                <li className="text-center text-[12px] text-muted">
-                  +{dayItems.length - 3} lainnya
-                </li>
-              )}
+                  >
+                    <span className="w-[42px] shrink-0 text-[14px] font-semibold">
+                      {item.start ? hhmm(item.start) : "Tugas"}
+                    </span>
+                    <div
+                      className={cn(
+                        "min-w-0 flex-1 break-words border-l-[3px] pl-2.5",
+                        dim ? "border-muted/50" : "border-terra",
+                      )}
+                    >
+                      <p className="text-[14px] leading-5">{item.title}</p>
+                      <p className={cn("text-[12px] font-semibold", !dim && "text-terra")}>
+                        {nameOf(item.memberId)}
+                      </p>
+                      {item.note.trim() && (
+                        <p className="line-clamp-2 text-[12px] leading-[17px] text-muted">
+                          {item.note.trim()}
+                        </p>
+                      )}
+                    </div>
+                    {task === "Selesai" && (
+                      <span className="shrink-0 -rotate-12 self-center rounded-md border-2 border-sage p-[2px] text-sage">
+                        <span className="block rounded-sm border border-sage px-1.5 text-[11px] font-bold uppercase leading-5 tracking-widest">
+                          Selesai
+                        </span>
+                      </span>
+                    )}
+                    {task === "Dilewati" && (
+                      <span className="shrink-0 self-center text-[11px] font-semibold">
+                        Dilewati
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <div className="mt-3 rounded-2xl border border-dashed border-clay p-4 text-center">
