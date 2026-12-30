@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Receipt } from "lucide-react";
 import { dailyAllowance, type AllowanceInput } from "@/lib/daily-allowance";
 import { toISODate } from "@/lib/format";
 import { Card, Eyebrow } from "@/components/app/ui";
 import { Money } from "@/components/app/money";
-import { CATEGORY_ICONS } from "@/components/app/category-icons";
-import { categoryOf } from "@/lib/category-icon";
 
 const COLORS = [
   "#C65A33",
@@ -104,37 +101,36 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
       </Card>
 
       {open && (
-        <ul className="absolute inset-x-0 top-full z-30 mt-1 max-h-[60vh] space-y-3 overflow-y-auto rounded-[20px] border border-line bg-surface p-3.5 shadow-float">
+        <ul className="absolute inset-x-0 top-full z-30 mt-1 grid max-h-[60vh] grid-cols-2 gap-x-3 gap-y-3 overflow-y-auto rounded-[20px] border border-line bg-surface p-3.5 shadow-float">
           {items.map((item, index) => {
-            const key = categoryOf(item.name);
-            const Icon = key === "lainnya" ? Receipt : CATEGORY_ICONS[key];
             const rest = item.quota > 0 ? Math.max(0, Math.min(1, item.left / item.quota)) : 0;
             return (
-              <li key={item.id} className="flex items-center gap-3">
-                <span
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white"
-                  style={{ background: colorOf(index) }}
+              <li key={item.id} className="min-w-0 space-y-1">
+                <p className="flex items-center gap-1.5 text-[12px] font-semibold">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ background: colorOf(index) }}
+                  />
+                  <span className="truncate">{item.name}</span>
+                </p>
+                <p
+                  className={`text-[13px] font-semibold ${item.left < 0 ? "text-destructive" : ""}`}
                 >
-                  <Icon size={18} aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex justify-between gap-2 text-[13px] font-semibold">
-                    <span className="truncate">{item.name}</span>
-                    <span className={item.left < 0 ? "text-destructive" : ""}>
-                      {item.left < 0 && "Lewat "}
-                      <Money value={Math.abs(item.left)} />
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-sand">
-                    <div
-                      className="h-full rounded-full"
-                      style={{ width: `${rest * 100}%`, background: colorOf(index) }}
-                    />
-                  </div>
-                  <p className="text-[11px] text-muted">
-                    Bulan ini <Money value={item.spent} /> dari <Money value={item.budget} />
-                  </p>
+                  {item.left < 0 && "Lewat "}
+                  <Money value={Math.abs(item.left)} />
+                </p>
+                <div className="h-2 overflow-hidden rounded-full bg-sand">
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${rest * 100}%`, background: colorOf(index) }}
+                  />
                 </div>
+                <p className="text-[10px] text-muted">
+                  Hari ini <Money value={item.used} /> / <Money value={item.quota} />
+                </p>
+                <p className="text-[10px] text-muted">
+                  Bulan ini <Money value={item.spent} /> / <Money value={item.budget} />
+                </p>
               </li>
             );
           })}
