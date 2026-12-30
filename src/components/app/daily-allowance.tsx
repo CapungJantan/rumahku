@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { dailyAllowance, type AllowanceInput } from "@/lib/daily-allowance";
-import { toISODate } from "@/lib/format";
+import { rpShort, toISODate } from "@/lib/format";
 import { Card, Eyebrow } from "@/components/app/ui";
 import { Money } from "@/components/app/money";
 
@@ -14,6 +14,9 @@ const COLORS = [
   "#16A085",
   "#5D4037",
 ];
+
+// Angka ringkas tanpa "Rp" agar muat satu baris di kolom sempit.
+const compact = (n: number) => rpShort(n).replace(/Rp\s/, "");
 
 export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[] }) {
   const [open, setOpen] = useState(false);
@@ -117,7 +120,7 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
                   className={`text-[13px] font-semibold ${item.left < 0 ? "text-destructive" : ""}`}
                 >
                   {item.left < 0 && "Lewat "}
-                  <Money value={Math.abs(item.left)} />
+                  {Math.abs(item.left).toLocaleString("id-ID")}
                 </p>
                 <div className="h-2 overflow-hidden rounded-full bg-sand">
                   <div
@@ -125,8 +128,8 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
                     style={{ width: `${rest * 100}%`, background: colorOf(index) }}
                   />
                 </div>
-                <p className="text-[10px] text-muted">
-                  Bulan ini <Money value={item.spent} /> / <Money value={item.budget} />
+                <p className="whitespace-nowrap text-[10px] text-muted">
+                  Bulan ini {compact(item.spent)} / {compact(item.budget)}
                 </p>
               </li>
             );
