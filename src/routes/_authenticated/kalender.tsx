@@ -52,6 +52,18 @@ function padZero(num: number): string {
   return String(num).padStart(2, "0");
 }
 
+// Satu segmen per jam berisi acara; jam kosong yang berurutan digabung.
+function timelineSegments<T>(eventsByHour: Record<number, T[]>) {
+  const segments: { from: number; to: number; events: T[] }[] = [];
+  for (const hour of TIMELINE_HOURS) {
+    const events = eventsByHour[hour] ?? [];
+    const last = segments[segments.length - 1];
+    if (!events.length && last && !last.events.length) last.to = hour;
+    else segments.push({ from: hour, to: hour, events });
+  }
+  return segments;
+}
+
 function KalenderPage() {
   const qc = useQueryClient();
   const { data } = useSuspenseQuery(homeQuery("calendar"));
@@ -72,6 +84,9 @@ function KalenderPage() {
   const [sheetMode, setSheetMode] = useState<"none" | "event" | "task">("none");
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Acara yang pilihan Ubah/Hapusnya sedang terbuka
+  const [openEventId, setOpenEventId] = useState<string | null>(null);
 
   // Form Acara
   const [eventTitle, setEventTitle] = useState("");
@@ -465,135 +480,86 @@ function KalenderPage() {
             </div>
           </div>
 
-                    {/* Container Grid Timeline (Scrollable dengan batas jam 12 siang) */}
-          <div className="mt-2 max-h-[256px] overflow-y-auto overscroll-contain pr-1 divide-y divide-line/40 border-t border-line/40 rounded-lg">
-            {TIMELINE_HOURS.map((hour) => {
-              const hourLabel = `${padZero(hour)}.00`;
-              const eventsAtThisHour = eventsByHour[hour] || [];
-              const hasEvents = eventsAtThisHour.length > 0;
-              const isCurrentHour = isSelectedToday && hour === currentHour;
-
-              return (
-                <div
-                  key={hour}
-                  className={`flex group relative transition-all ${
-                    hasEvents ? "min-h-[68px]" : "h-8"
-                  }`}
-                >
-                  {/* Penanda Waktu Sekarang (Live) jika berada di jam ini */}
-                  {isCurrentHour && (
-                    <div
-                      className="absolute left-0 right-0 z-20 flex items-center pointer-events-none"
-                      style={{
-                        top: `${Math.max(4, Math.min(94, (currentMinute / 60) * 100))}%`,
-                      }}
-                    >
-                      <div className="w-[50px] text-right pr-2">
-                        <span className="text-[10px] font-bold text-terra bg-surface px-1 py-0.5 rounded shadow-xs border border-terra/20">
-                          {currentTimeLabel}
-                        </span>
-                      </div>
-                      <div className="w-2 h-2 rounded-full bg-terra -ml-1 border-2 border-white shadow-xs" />
-                      <div className="flex-1 border-t-2 border-dashed border-terra ml-1" />
+          {/* Timeline ringkas: jam kosong digabung menjadi satu baris */}
+          <div className="mt-2 space-y-1.5">
+            {!dayEvents.length && (
+              <p className="py-3 text-center text-[12px] text-muted">Belum ada acara.</p>
+            )}
+            {dayEvents.length > 0 &&
+              timelineSegments(eventsByHour).map((segment) => (
+                <div key={segment.from}>
+                  {/* Penanda waktu sekarang */}
+                  {isSelectedToday && currentHour >= segment.from && currentHour <= segment.to && (
+                    <div className="flex items-center gap-2 pb-1.5">
+                      <span className="w-10 text-right text-[10px] font-bold text-terra">
+                        {currentTimeLabel}
+                      </span>
+                      <span className="flex-1 border-t-2 border-dashed border-terra" />
                     </div>
                   )}
-
-                  {/* Kolom Jam & Dot Titik */}
-                  <div
-                    className={`w-[52px] pr-2.5 text-right flex items-center justify-end gap-1.5 shrink-0 ${
-                      hasEvents ? "pt-2 self-start" : "h-8"
-                    }`}
-                  >
-                    <span className="text-[11px] font-medium text-muted">
-                      {hourLabel}
+                  <div className="flex gap-2">
+                    <span className="w-10 shrink-0 pt-2 text-right text-[11px] font-medium text-muted">
+                      {padZero(segment.from)}.00
                     </span>
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
-                        hasEvents
-                          ? "bg-terra"
-                          : "bg-transparent group-hover:bg-line"
-                      }`}
-                    />
-                  </div>
-
-                  {/* Area Konten Jadwal pada Jam Ini */}
-                  <div
-                    className={`flex-1 pl-2.5 border-l border-line/60 ${
-                      hasEvents ? "py-1.5 space-y-2" : "h-8 flex items-center"
-                    }`}
-                  >
-                    {hasEvents ? (
-                      eventsAtThisHour.map((ev) => {
-                        const start = new Date(ev.start_at);
-                        const end = new Date(ev.end_at);
-                        const creator = members.find((m) => m.id === ev.created_by);
-
-                        return (
-                          <div
-                            key={ev.id}
-                            className="bg-terra/10 border-l-4 border-terra rounded-xl p-2.5 shadow-xs space-y-1.5 transition-all hover:shadow-subtle"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <h4 className="font-semibold text-[13px] text-ink leading-tight">
+                    {!segment.events.length ? (
+                      <p className="flex-1 border-t border-dashed border-line pt-2 text-[11px] text-muted">
+                        Kosong {segment.to - segment.from + 1} jam
+                      </p>
+                    ) : (
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        {segment.events.map((ev) => {
+                          const isOpen = openEventId === ev.id;
+                          const creator = members.find((m) => m.id === ev.created_by);
+                          return (
+                            <div key={ev.id}>
+                              <button
+                                type="button"
+                                aria-expanded={isOpen}
+                                onClick={() => setOpenEventId(isOpen ? null : ev.id)}
+                                className="block w-full rounded-xl bg-terra/10 px-3 py-2 text-left"
+                              >
+                                <span className="block break-words text-[13px] font-semibold text-ink">
                                   {ev.title}
-                                </h4>
-                                <div className="flex items-center gap-1.5 text-[11px] text-muted mt-0.5">
-                                  <span>
-                                    {hhmm(start)} sampai {hhmm(end)}
+                                </span>
+                                <span className="mt-0.5 block text-[11px] text-muted">
+                                  {hhmm(new Date(ev.start_at))}–{hhmm(new Date(ev.end_at))} ·{" "}
+                                  {ev.kind || "Acara Keluarga"}
+                                  {creator ? ` · ${creator.name}` : ""}
+                                </span>
+                                {ev.note?.trim() && (
+                                  <span className="mt-1 block whitespace-pre-wrap break-words text-[11.5px] text-ink/80">
+                                    {ev.note.trim()}
                                   </span>
-                                  <span className="px-1.5 py-0.2 rounded bg-terra/20 text-terra font-semibold text-[10px]">
-                                    Acara
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* Aksi Edit & Hapus */}
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEditEvent(ev)}
-                                  className="w-8 h-8 rounded-xl bg-surface border border-line text-ink flex items-center justify-center active:scale-95 transition-all shadow-2xs hover:bg-sand/30"
-                                  title="Ubah Acara"
-                                  aria-label="Ubah Acara"
-                                >
-                                  <Pencil size={15} />
-                                </button>
-                              
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteEvent(ev.id)}
-                                  className="w-8 h-8 rounded-xl bg-surface border border-line text-destructive flex items-center justify-center active:scale-95 transition-all shadow-2xs hover:bg-destructive/10"
-                                  title="Hapus Acara"
-                                  aria-label="Hapus Acara"
-                                >
-                                  <Trash2 size={15} />
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Tag Assignee & Kategori */}
-                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                              {creator && (
-                                <div className="flex items-center gap-1 bg-surface/80 border border-line px-2 py-0.5 rounded-full text-[10px] font-medium text-ink">
-                                  <span className="w-3.5 h-3.5 rounded-full bg-terra text-white flex items-center justify-center text-[8px] font-bold">
-                                    {creator.name.charAt(0).toUpperCase()}
-                                  </span>
-                                  <span>{creator.name}</span>
+                                )}
+                              </button>
+                              {isOpen && (
+                                <div className="mt-1 flex justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEditEvent(ev)}
+                                    className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[12px] font-semibold text-ink active:scale-95"
+                                  >
+                                    <Pencil size={14} aria-hidden="true" />
+                                    Ubah
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteEvent(ev.id)}
+                                    className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[12px] font-semibold text-destructive active:scale-95"
+                                  >
+                                    <Trash2 size={14} aria-hidden="true" />
+                                    Hapus
+                                  </button>
                                 </div>
                               )}
-                              <span className="bg-surface/80 border border-line px-2 py-0.5 rounded-full text-[10px] text-muted font-medium">
-                                {ev.kind || "Acara Keluarga"}
-                              </span>
                             </div>
-                          </div>
-                        );
-                      })
-                    ) : null}
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
-              );
-            })}
+              ))}
           </div>
         </div>
 
