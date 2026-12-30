@@ -6,6 +6,8 @@ import { TRANSACTION_PAGE_SIZE } from "./performance";
 export function financeOverview(wallets: Wallet[], categories: Category[], ledger: Tx[], month: string) {
   const walletBalances = wallets.map((w) => ({ ...w, balance: walletBalance(w, ledger) }));
   const spentByCat = new Map<string, number>();
+  // Pengeluaran per kategori per tanggal, untuk jatah harian.
+  const spentByDay = new Map<string, Record<string, number>>();
   let incomeMonth = 0;
   let expenseMonth = 0;
   const [year = 0, monthNumber = 1] = month.split("-").map(Number);
@@ -21,7 +23,12 @@ export function financeOverview(wallets: Wallet[], categories: Category[], ledge
       if (t.type === "income") incomeMonth += amount;
       if (t.type === "expense") {
         expenseMonth += amount;
-        if (t.category_id) spentByCat.set(t.category_id, (spentByCat.get(t.category_id) ?? 0) + amount);
+        if (t.category_id) {
+          spentByCat.set(t.category_id, (spentByCat.get(t.category_id) ?? 0) + amount);
+          const days = spentByDay.get(t.category_id) ?? {};
+          days[t.date.slice(0, 10)] = (days[t.date.slice(0, 10)] ?? 0) + amount;
+          spentByDay.set(t.category_id, days);
+        }
       }
       if (t.type === "transfer") expenseMonth += Number(t.fee);
     }
@@ -34,7 +41,7 @@ export function financeOverview(wallets: Wallet[], categories: Category[], ledge
     categoryBudgets: categories.map((c) => {
       const spent = spentByCat.get(c.id) ?? 0;
       const budget = Number(c.budget);
-      return { ...c, spent, budget, status: budgetStatus(spent, budget) };
+      return { ...c, spent, budget, spentByDay: spentByDay.get(c.id) ?? {}, status: budgetStatus(spent, budget) };
     }),
     monthlyChart: { months, maxVal: Math.max(1, ...months.map((m) => Math.max(m.inc, m.exp))) },
     transactions: [...ledger].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)).slice(0, TRANSACTION_PAGE_SIZE),

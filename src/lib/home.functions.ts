@@ -30,11 +30,12 @@ export const getHome = createServerFn({ method: "GET" })
     const second = await Promise.all([
       dashboard || data.mode === "calendar" ? supabase.from("events").select("*").eq("family_id", id).order("start_at") : Promise.resolve({ data: [], error: null }),
       dashboard || data.mode === "family" ? supabase.from("requests").select("*").eq("family_id", id).eq("status", "pending") : Promise.resolve({ data: [], error: null }),
+      dashboard ? supabase.from("categories").select("*").eq("family_id", id).order("name") : Promise.resolve({ data: [], error: null }),
     ]);
     const results = [...first, ...second];
     for (const result of results) if (result.error) throw result.error;
     const [family, members, wallets, goals, bills, tasks] = first;
-    const [events, requests] = second;
+    const [events, requests, categories] = second;
     // Read all ledger pages: truncating transactions silently corrupts balances.
     const transactions: Tx[] = [];
     for (let offset = 0; dashboard; offset += 1000) {
@@ -44,7 +45,7 @@ export const getHome = createServerFn({ method: "GET" })
       if (page.data.length < 1000) break;
     }
     if (!family.data) throw new Error("Keluarga tidak ditemukan.");
-    return { me, family: family.data, members: members.data ?? [], wallets: wallets.data ?? [], goals: goals.data ?? [], bills: bills.data ?? [], tasks: tasks.data ?? [], events: events.data ?? [], requests: requests.data ?? [], transactions };
+    return { me, family: family.data, members: members.data ?? [], wallets: wallets.data ?? [], goals: goals.data ?? [], bills: bills.data ?? [], tasks: tasks.data ?? [], events: events.data ?? [], requests: requests.data ?? [], categories: categories.data ?? [], transactions };
   });
 
 export const homeQuery = (mode: HomeMode = "dashboard") => queryOptions({

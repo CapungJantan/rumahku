@@ -18,6 +18,8 @@ import { RumaLoading } from "@/components/app/wordmark";
 import { MemberApproval } from "@/components/app/member-approval";
 import { IconIncome, IconExpense, IconTransfer, IconCalendar } from "@/components/app/icons";
 import { Money } from "@/components/app/money";
+import { DailyAllowanceCard } from "@/components/app/daily-allowance";
+import { financeOverview } from "@/lib/finance-overview";
 import { ActivityNotice } from "@/components/app/activity-notice";
 import { UpcomingAgenda } from "@/components/app/upcoming-agenda";
 
@@ -130,6 +132,9 @@ function Page() {
           <SectionTitle action="Lihat semua" to="/keuangan">Board Keuangan</SectionTitle>
           <WalletBoard total={summary.balance} wallets={summary.balances} />
         </section>
+
+        {/* Snapshot cache lama belum memuat kategori. */}
+        <DailyAllowanceCard categories={financeOverview([], data.categories ?? [], data.transactions, today.slice(0, 7)).categoryBudgets} />
         
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? IconIncome : t.type === "transfer" ? IconTransfer : IconExpense; return <div key={t.id} className="flex items-center gap-2.5 py-3 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}><Money short sign={t.type === "income" ? "+" : t.type === "expense" ? "−" : ""} value={t.amount} /></span></div>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
       </Screen>
