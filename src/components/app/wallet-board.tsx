@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Balance, BalanceToggle } from "@/components/app/balance-visibility";
 import {
   cardStatus,
@@ -33,15 +34,14 @@ function useUniformWidth(wallets: WalletWithBalance[]) {
   return ref;
 }
 
-/** Total saldo, bilah proporsi per kelompok, lalu rincian per dompet. */
+/** Total saldo, lalu kategori dompet; rincian per dompet muncul saat kategori disentuh. */
 export function WalletBoard({ total, wallets }: { total: number; wallets: WalletWithBalance[] }) {
   const groups = WALLET_GROUPS.map((group) => {
     const items = wallets.filter((w) => walletGroup(w.kind) === group.id);
-    // Kartu kredit adalah utang, jadi tidak masuk bilah proporsi.
-    const share = items.reduce((sum, w) => sum + (isCard(w) ? 0 : Math.max(0, w.balance)), 0);
-    return { ...group, items, share };
+    return { ...group, items };
   }).filter((group) => group.items.length);
   const ref = useUniformWidth(wallets);
+  const [open, setOpen] = useState<Partial<Record<WalletGroup, boolean>>>({});
 
   return (
     <div ref={ref} className="mt-3">
@@ -53,29 +53,27 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
         <BalanceToggle />
       </div>
 
-      <div className="flex gap-0.5 h-2 mt-2" aria-hidden="true">
-        {groups
-          .filter((g) => g.share > 0)
-          .map((g) => (
-            <span
-              key={g.id}
-              className={`rounded-full min-w-1 basis-0 ${GROUP_COLOR[g.id]}`}
-              style={{ flexGrow: g.share }}
-            />
-          ))}
-      </div>
-
       {groups.map((g) => (
-        <div key={g.id} className="border-t border-line mt-3 pt-2">
-          <p className="flex items-center gap-2 text-muted text-[11px] uppercase">
+        <div key={g.id} className="border-t border-line mt-2 pt-1">
+          <button
+            type="button"
+            aria-expanded={!!open[g.id]}
+            onClick={() => setOpen((v) => ({ ...v, [g.id]: !v[g.id] }))}
+            className="flex w-full items-center gap-2 py-2 text-left text-muted text-[11px] uppercase"
+          >
             <span className={`w-2 h-2 rounded-full ${GROUP_COLOR[g.id]}`} />
-            {g.title}
-          </p>
+            <span className="flex-1">{g.title}</span>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className={`transition-transform ${open[g.id] ? "rotate-180" : ""}`}
+            />
+          </button>
           <div
             role="region"
             aria-label={`Dompet ${g.title}`}
             tabIndex={0}
-            className="flex gap-2 overflow-x-auto overscroll-x-contain snap-x no-scrollbar mt-2"
+            className={`${open[g.id] ? "flex" : "hidden"} gap-2 overflow-x-auto overscroll-x-contain snap-x no-scrollbar mt-1`}
           >
             {g.items.map((w) => (
               <div

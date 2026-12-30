@@ -52,20 +52,6 @@ function padZero(num: number): string {
   return String(num).padStart(2, "0");
 }
 
-// Satu segmen per jam berisi acara; jam kosong yang berurutan digabung.
-// Jam sekarang selalu berdiri sendiri agar garis waktu pas pada jamnya.
-function timelineSegments<T>(eventsByHour: Record<number, T[]>, nowHour: number | null) {
-  const segments: { from: number; to: number; events: T[] }[] = [];
-  for (const hour of TIMELINE_HOURS) {
-    const events = eventsByHour[hour] ?? [];
-    const last = segments[segments.length - 1];
-    const merge = !events.length && last && !last.events.length;
-    if (merge && hour !== nowHour && last.to !== nowHour) last.to = hour;
-    else segments.push({ from: hour, to: hour, events });
-  }
-  return segments;
-}
-
 function KalenderPage() {
   const qc = useQueryClient();
   const { data } = useSuspenseQuery(homeQuery("calendar"));
@@ -482,21 +468,22 @@ function KalenderPage() {
             </div>
           </div>
 
-          {/* Timeline ringkas: jam kosong digabung menjadi satu baris */}
-          <div className="mt-2 space-y-1.5">
-            {!dayEvents.length && !isSelectedToday && (
-              <p className="py-3 text-center text-[12px] text-muted">Belum ada acara.</p>
-            )}
-            {(dayEvents.length > 0 || isSelectedToday) &&
-              timelineSegments(eventsByHour, isSelectedToday ? currentHour : null).map((segment) => {
-                const isNow = isSelectedToday && segment.from === currentHour;
+          {/* Semua jam ditampilkan rapat, termasuk yang kosong */}
+          <div className="mt-4">
+            {TIMELINE_HOURS.map((hour) => {
+                const events = eventsByHour[hour] ?? [];
+                const isNow = isSelectedToday && hour === currentHour;
+                // Label jam disembunyikan bila tertimpa label waktu sekarang
+                const covered =
+                  isSelectedToday &&
+                  ((isNow && currentMinute < 24) || (hour === currentHour + 1 && currentMinute > 36));
                 return (
-                <div key={segment.from} className={isNow ? "relative min-h-16" : undefined}>
-                  {/* Penanda waktu sekarang: menit 00 sejajar label jam, menit 59 di dasar baris */}
+                <div key={hour} className="relative min-h-9">
+                  {/* Penanda waktu sekarang: menit 00 tepat di garis jam, menit 59 di dasar baris */}
                   {isNow && (
                     <div
                       className="pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center gap-2"
-                      style={{ top: `${16 + (currentMinute / 60) * 48}px` }}
+                      style={{ top: `${(currentMinute / 60) * 100}%` }}
                     >
                       <span className="w-10 bg-surface text-right text-[10px] font-bold text-terra">
                         {currentTimeLabel}
@@ -505,17 +492,14 @@ function KalenderPage() {
                     </div>
                   )}
                   <div className="flex gap-2">
-                    {/* Label jam disembunyikan bila tertimpa label waktu sekarang */}
-                    <span className={`w-10 shrink-0 pt-2 text-right text-[11px] font-medium text-muted ${isNow && currentMinute < 20 ? "invisible" : ""}`}>
-                      {padZero(segment.from)}.00
+                    <span className={`-mt-2 w-10 shrink-0 text-right text-[11px] font-medium leading-4 text-muted ${covered ? "invisible" : ""}`}>
+                      {padZero(hour)}.00
                     </span>
-                    {!segment.events.length ? (
-                      <p className="flex-1 border-t border-dashed border-line pt-2 text-[11px] text-muted">
-                        {isNow ? "" : `Kosong ${segment.to - segment.from + 1} jam`}
-                      </p>
+                    {!events.length ? (
+                      <span className="min-h-9 flex-1 border-t border-dashed border-line" />
                     ) : (
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        {segment.events.map((ev) => {
+                      <div className="min-w-0 flex-1 space-y-1.5 border-t border-dashed border-line py-1">
+                        {events.map((ev) => {
                           const isOpen = openEventId === ev.id;
                           const creator = members.find((m) => m.id === ev.created_by);
                           return (
