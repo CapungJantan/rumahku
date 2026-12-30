@@ -468,7 +468,7 @@ function KalenderPage() {
             </div>
           </div>
 
-          {/* Semua jam ditampilkan rapat, termasuk yang kosong */}
+          {/* Jam kosong rapat; ruang lebih hanya untuk jam sekarang dan jam berisi acara */}
           <div className="mt-4">
             {TIMELINE_HOURS.map((hour) => {
                 const events = eventsByHour[hour] ?? [];
@@ -476,9 +476,9 @@ function KalenderPage() {
                 // Label jam disembunyikan bila tertimpa label waktu sekarang
                 const covered =
                   isSelectedToday &&
-                  ((isNow && currentMinute < 24) || (hour === currentHour + 1 && currentMinute > 36));
+                  ((isNow && currentMinute < 21) || (hour === currentHour + 1 && currentMinute > 39));
                 return (
-                <div key={hour} className="relative min-h-9">
+                <div key={hour} className={`relative ${isNow ? "min-h-10" : "min-h-4"}`}>
                   {/* Penanda waktu sekarang: menit 00 tepat di garis jam, menit 59 di dasar baris */}
                   {isNow && (
                     <div
@@ -496,7 +496,7 @@ function KalenderPage() {
                       {padZero(hour)}.00
                     </span>
                     {!events.length ? (
-                      <span className="min-h-9 flex-1 border-t border-dashed border-line" />
+                      <span className={`${isNow ? "min-h-10" : "min-h-4"} flex-1 border-t border-dashed border-line`} />
                     ) : (
                       <div className="min-w-0 flex-1 space-y-1.5 border-t border-dashed border-line py-1">
                         {events.map((ev) => {

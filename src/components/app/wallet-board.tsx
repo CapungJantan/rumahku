@@ -38,7 +38,9 @@ function useUniformWidth(wallets: WalletWithBalance[]) {
 export function WalletBoard({ total, wallets }: { total: number; wallets: WalletWithBalance[] }) {
   const groups = WALLET_GROUPS.map((group) => {
     const items = wallets.filter((w) => walletGroup(w.kind) === group.id);
-    return { ...group, items };
+    // Kartu kredit berupa tagihan; kelompok lain berupa saldo.
+    const total = items.reduce((sum, w) => sum + (isCard(w) ? cardStatus(w).debt : w.balance), 0);
+    return { ...group, items, total };
   }).filter((group) => group.items.length);
   const ref = useUniformWidth(wallets);
   const [open, setOpen] = useState<Partial<Record<WalletGroup, boolean>>>({});
@@ -63,6 +65,10 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
           >
             <span className={`w-2 h-2 rounded-full ${GROUP_COLOR[g.id]}`} />
             <span className="flex-1">{g.title}</span>
+            <span className="text-[13px] font-semibold normal-case text-ink whitespace-nowrap">
+              {g.id === "card" && "Tagihan "}
+              <Balance value={g.total} />
+            </span>
             <ChevronDown
               size={16}
               aria-hidden="true"
@@ -73,7 +79,7 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
             role="region"
             aria-label={`Dompet ${g.title}`}
             tabIndex={0}
-            className={`${open[g.id] ? "flex" : "hidden"} gap-2 overflow-x-auto overscroll-x-contain snap-x no-scrollbar mt-1`}
+            className={`flex gap-2 overflow-x-auto overscroll-x-contain snap-x no-scrollbar ${open[g.id] ? "mt-1" : "invisible h-0"}`}
           >
             {g.items.map((w) => (
               <div
