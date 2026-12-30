@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { dailyAllowance, type AllowanceInput } from "@/lib/daily-allowance";
-import { rpShort, toISODate } from "@/lib/format";
+import { toISODate } from "@/lib/format";
 import { Card, Eyebrow } from "@/components/app/ui";
 import { Money } from "@/components/app/money";
 
@@ -15,8 +15,8 @@ const COLORS = [
   "#5D4037",
 ];
 
-// Angka ringkas tanpa "Rp" agar muat satu baris di kolom sempit.
-const compact = (n: number) => rpShort(n).replace(/Rp\s/, "");
+// Angka penuh tanpa "Rp" agar muat satu baris di kolom sempit.
+const full = (n: number) => n.toLocaleString("id-ID");
 
 export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[] }) {
   const [open, setOpen] = useState(false);
@@ -106,7 +106,8 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
       {open && (
         <ul className="absolute inset-x-0 top-full z-30 mt-1 grid max-h-[60vh] grid-cols-2 gap-x-3 gap-y-3 overflow-y-auto rounded-[20px] border border-line bg-surface p-3.5 shadow-float">
           {items.map((item, index) => {
-            const rest = item.quota > 0 ? Math.max(0, Math.min(1, item.left / item.quota)) : 0;
+            // Penuh = batas anggaran; berkurang sesuai pemakaian bulan ini.
+            const rest = Math.max(0, 1 - item.spent / item.budget);
             return (
               <li key={item.id} className="min-w-0 space-y-1">
                 <p className="flex items-center gap-1.5 text-[12px] font-semibold">
@@ -116,11 +117,14 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
                   />
                   <span className="truncate">{item.name}</span>
                 </p>
-                <p
-                  className={`text-[13px] font-semibold ${item.left < 0 ? "text-destructive" : ""}`}
-                >
-                  {item.left < 0 && "Lewat "}
-                  {Math.abs(item.left).toLocaleString("id-ID")}
+                <p className="flex items-baseline justify-between gap-1 whitespace-nowrap">
+                  <span
+                    className={`text-[13px] font-semibold ${item.left < 0 ? "text-destructive" : ""}`}
+                  >
+                    {item.left < 0 && "Lewat "}
+                    {full(Math.abs(item.left))}
+                  </span>
+                  <span className="text-[10px] text-muted">{full(item.budget)}</span>
                 </p>
                 <div className="h-2 overflow-hidden rounded-full bg-sand">
                   <div
@@ -128,9 +132,6 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
                     style={{ width: `${rest * 100}%`, background: colorOf(index) }}
                   />
                 </div>
-                <p className="whitespace-nowrap text-[10px] text-muted">
-                  Bulan ini {compact(item.spent)} / {compact(item.budget)}
-                </p>
               </li>
             );
           })}
