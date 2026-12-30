@@ -239,3 +239,10 @@ html[data-inactivity-active="locked"] body { background-color: var(--lock); }
   .rotate-to-portrait { animation: rotate-to-portrait 2.4s ease-in-out infinite; }
 }
 @keyframes rotate-to-portrait { 0%, 25% { transform: rotate(-90deg); } 60%, 90% { transform: rotate(0); } 100% { transform: rotate(-90deg); } }
+
+/* Popup notifikasi hanya memudar di tempat, tidak meluncur dari/ke status bar. */
+[data-sonner-toaster] [data-sonner-toast][data-y-position="top"][data-mounted="false"],
+[data-sonner-toaster] [data-sonner-toast][data-y-position="top"][data-removed="true"][data-swipe-out="false"] {
+  --y: translateY(0) !important;
+  opacity: 0;
+}

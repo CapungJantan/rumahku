@@ -6,6 +6,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
+      // Geser hanya ke samping, supaya tidak terdorong ke arah status bar.
+      swipeDirections={["left", "right"]}
+      offset={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
+      mobileOffset={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
       toastOptions={{
         classNames: {
           toast:
