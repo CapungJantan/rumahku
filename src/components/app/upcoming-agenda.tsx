@@ -50,36 +50,28 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
         />
       ) : (
         <>
-          {/* Kotak tanggal seperti sel kalender di laman Laporan */}
-          <div className="mt-3 grid grid-cols-5 gap-0.5">
-            {strip.map(({ iso, date }) => {
-              const count = items.filter((i) => i.date === iso).length;
-              return (
-                <div key={iso} className="min-w-0 text-center">
-                  <span className="block pb-1 text-[12px] text-muted">
-                    {date.toLocaleDateString("id-ID", { weekday: "short" })}
-                  </span>
-                  <button
-                    type="button"
-                    aria-pressed={iso === active}
-                    aria-label={`${shortDate(date)}, ${count} agenda`}
-                    onClick={() => setSelected(iso)}
-                    className={cn(
-                      "flex h-[48px] w-full flex-col items-center justify-center rounded-[4px]",
-                      iso === today ? "bg-terra text-surface" : "bg-sand text-ink",
-                      iso === active && "ring-2 ring-inset ring-ink",
-                    )}
-                  >
-                    <span className="text-[13px] font-medium">{date.getDate()}</span>
-                    {count > 0 && (
-                      <span className="whitespace-nowrap text-[9px] font-semibold leading-tight">
-                        {count} agenda
-                      </span>
-                    )}
-                  </button>
-                </div>
-              );
-            })}
+          {/* Kotak tanggal: hari, tanggal, bulan */}
+          <div className="mt-3 grid grid-cols-5 gap-1.5">
+            {strip.map(({ iso, date }) => (
+              <button
+                key={iso}
+                type="button"
+                aria-pressed={iso === active}
+                onClick={() => setSelected(iso)}
+                className={cn(
+                  "flex min-w-0 flex-col items-center rounded-2xl py-2",
+                  iso === active ? "bg-terra text-surface brightness-75" : "bg-sand text-ink",
+                )}
+              >
+                <span className="text-[12px] leading-4">
+                  {date.toLocaleDateString("id-ID", { weekday: "long" })}
+                </span>
+                <span className="text-[22px] font-medium leading-7">{date.getDate()}</span>
+                <span className="text-[12px] leading-4">
+                  {date.toLocaleDateString("id-ID", { month: "short" })}
+                </span>
+              </button>
+            ))}
           </div>
 
           {dayItems.length ? (
