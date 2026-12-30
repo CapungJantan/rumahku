@@ -132,9 +132,6 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
                     />
                   </div>
                   <p className="text-[11px] text-muted">
-                    Hari ini terpakai <Money value={item.used} /> dari <Money value={item.quota} />
-                  </p>
-                  <p className="text-[11px] text-muted">
                     Bulan ini <Money value={item.spent} /> dari <Money value={item.budget} />
                   </p>
                 </div>
