@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BanknoteArrowDown, BanknoteArrowUp, Repeat2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
@@ -246,8 +246,8 @@ function TransaksiPage() {
                       className={`p-3 flex items-center justify-between gap-2 ${isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"}`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-[13px] ${isIncome ? "bg-sage/15 text-sage" : isTransfer ? "bg-sand/70 text-ink" : "bg-terra/15 text-terra"}`}>
-                          {isIncome ? "↓" : isTransfer ? "⇄" : "↑"}
+                        <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center ${isIncome ? "bg-sage/15 text-sage" : isTransfer ? "bg-sand/70 text-ink" : "bg-terra/15 text-terra"}`}>
+                          {isIncome ? <BanknoteArrowDown size={16} aria-hidden="true" /> : isTransfer ? <Repeat2 size={16} aria-hidden="true" /> : <BanknoteArrowUp size={16} aria-hidden="true" />}
                         </span>
                         <div className="min-w-0">
                           <div className="text-[13px] font-semibold text-ink truncate">{t.note || cat?.name || (isTransfer ? "Transfer Saldo" : "Transaksi")}</div>

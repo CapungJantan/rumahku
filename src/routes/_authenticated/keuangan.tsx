@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { debtsQuery, debtTotals } from "@/lib/debts";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, BanknoteArrowDown, BanknoteArrowUp, Repeat2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, transactionHistoryQuery } from "@/lib/finance.functions";
@@ -658,7 +658,7 @@ function KeuanganPage() {
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[14px] ${
+                      className={`w-8 h-8 rounded-full flex items-center justify-center ${
                         isIncome
                           ? "bg-sage/15 text-sage"
                           : isTransfer
@@ -666,7 +666,7 @@ function KeuanganPage() {
                           : "bg-terra/15 text-terra"
                       }`}
                     >
-                      {isIncome ? "↓" : isTransfer ? "⇄" : "↑"}
+                      {isIncome ? <BanknoteArrowDown size={16} aria-hidden="true" /> : isTransfer ? <Repeat2 size={16} aria-hidden="true" /> : <BanknoteArrowUp size={16} aria-hidden="true" />}
                     </span>
                     <div>
                       <div className="text-[13px] font-semibold text-ink line-clamp-1">
