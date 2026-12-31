@@ -12,7 +12,7 @@ import { homeSummary } from "@/lib/home";
 import { dayLong, greeting, parseDate, shortDate, toISODate } from "@/lib/format";
 import { WalletBoard } from "@/components/app/wallet-board";
 import { ReminderList } from "@/components/app/reminder-list";
-import { GoalCapsules } from "@/components/app/goal-capsules";
+import { GoalRockets } from "@/components/app/goal-rockets";
 import { buildReminders } from "@/lib/reminders";
 import { RumaLoading } from "@/components/app/wordmark";
 import { MemberApproval } from "@/components/app/member-approval";
@@ -130,7 +130,7 @@ function Page() {
         <section className="px-1 py-2">
           <SectionTitle action="Lihat semua" to="/goals">Goals</SectionTitle>
           <div className="mt-3 pr-1">
-            {summary.activeGoals.length ? <GoalCapsules goals={summary.activeGoals.slice(0, 4)} /> : <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} />}
+            {summary.activeGoals.length ? <GoalRockets goals={summary.activeGoals.slice(0, 4)} /> : <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} />}
           </div>
         </section>
         {/* JATAH AMAN */}
