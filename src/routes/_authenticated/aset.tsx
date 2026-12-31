@@ -12,6 +12,7 @@ import {
   Package,
   Pencil,
   Plus,
+  ReceiptText,
   RefreshCw,
   Smartphone,
   Trash2,
@@ -36,7 +37,7 @@ import {
   type ExpenseKind,
 } from "@/lib/assets";
 import { fmtAmountInput, parseAmount, parseDate, shortDate, toISODate } from "@/lib/format";
-import { Btn, Card, Chip, Field, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
+import { Btn, Card, Field, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
 import { Money } from "@/components/app/money";
 
 const CATEGORY_ICONS = {
@@ -77,7 +78,7 @@ function AsetPage() {
   const gold = useQuery(goldPriceQuery());
   const [filter, setFilter] = useState<AssetCategory | "semua">("semua");
   const [editing, setEditing] = useState<Asset | "new" | null>(null);
-  const [adding, setAdding] = useState<Asset | null>(null);
+  const [adding, setAdding] = useState<{ asset: Asset; kind: ExpenseKind } | null>(null);
   const [finishing, setFinishing] = useState<AssetExpense | null>(null);
 
   const price = gold.data?.price ?? null;
@@ -258,15 +259,37 @@ function AsetPage() {
                   const items = expenses.filter((e) => e.asset_id === a.id);
                   const value = assetValue(a, price);
                   const gain = Number(a.buy_value) > 0 ? value - Number(a.buy_value) : null;
+                  const { Icon: CategoryIcon, color } = CATEGORY_ICONS[a.category];
                   return (
                     <Card key={a.id} className="p-3 border border-line space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-[14px] font-semibold text-ink break-words min-w-0">
-                          {a.name}
+                      <div className="flex items-center gap-2">
+                        <span className="w-9 h-9 shrink-0 rounded-full bg-sand/70 grid place-items-center">
+                          <CategoryIcon size={17} className={color} aria-hidden="true" />
                         </span>
-                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-terra/10 text-terra shrink-0">
-                          {label(a.category)}
-                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[14px] font-semibold text-ink break-words">{a.name}</p>
+                          <p className="text-[11px] text-muted">{label(a.category)}</p>
+                        </div>
+                        <button
+                          onClick={() => setEditing(a)}
+                          aria-label={`Ubah ${a.name}`}
+                          className="w-8 h-8 shrink-0 rounded-full text-muted grid place-items-center"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          onClick={() =>
+                            void remove(
+                              "assets",
+                              a.id,
+                              `Hapus aset ${a.name} beserta catatan perawatan & pajaknya?`,
+                            )
+                          }
+                          aria-label={`Hapus ${a.name}`}
+                          className="w-8 h-8 shrink-0 rounded-full text-muted grid place-items-center"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                       <div className="text-[17px] font-semibold text-ink">
                         <Money value={value} />
@@ -335,34 +358,22 @@ function AsetPage() {
                         </ul>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <Btn
-                          variant="secondary"
-                          className="!h-9 !px-3 text-[12px]"
-                          onClick={() => setAdding(a)}
-                        >
-                          <Wrench size={14} />
-                          Maintenance & pajak
-                        </Btn>
+                      <div className="grid grid-cols-2 gap-2 pt-1">
                         <button
-                          onClick={() => setEditing(a)}
-                          aria-label={`Ubah ${a.name}`}
-                          className="ml-auto w-8 h-8 rounded-full bg-sand/60 text-muted grid place-items-center"
+                          type="button"
+                          onClick={() => setAdding({ asset: a, kind: "maintenance" })}
+                          className="min-w-0 rounded-[16px] bg-sage/15 text-sage py-2.5 flex flex-col items-center gap-1 text-[11px] font-semibold active:scale-95 transition-transform"
                         >
-                          <Pencil size={14} />
+                          <Wrench size={18} aria-hidden="true" />
+                          Perawatan
                         </button>
                         <button
-                          onClick={() =>
-                            void remove(
-                              "assets",
-                              a.id,
-                              `Hapus aset ${a.name} beserta catatan perawatan & pajaknya?`,
-                            )
-                          }
-                          aria-label={`Hapus ${a.name}`}
-                          className="w-8 h-8 rounded-full bg-sand/60 text-muted grid place-items-center"
+                          type="button"
+                          onClick={() => setAdding({ asset: a, kind: "pajak" })}
+                          className="min-w-0 rounded-[16px] bg-terra/15 text-terra py-2.5 flex flex-col items-center gap-1 text-[11px] font-semibold active:scale-95 transition-transform"
                         >
-                          <Trash2 size={14} />
+                          <ReceiptText size={18} aria-hidden="true" />
+                          Pajak
                         </button>
                       </div>
                     </Card>
@@ -382,7 +393,14 @@ function AsetPage() {
           onDone={refresh}
         />
       )}
-      {adding && <ExpenseSheet asset={adding} onClose={() => setAdding(null)} onDone={refresh} />}
+      {adding && (
+        <ExpenseSheet
+          asset={adding.asset}
+          initialKind={adding.kind}
+          onClose={() => setAdding(null)}
+          onDone={refresh}
+        />
+      )}
       {finishing && fin && (
         <FinishSheet
           expense={finishing}
@@ -539,14 +557,21 @@ function AssetSheet({
 
 function ExpenseSheet({
   asset,
+  initialKind,
   onClose,
   onDone,
 }: {
   asset: Asset;
+  initialKind: ExpenseKind;
   onClose: () => void;
   onDone: () => void;
 }) {
-  const [kind, setKind] = useState<ExpenseKind>("maintenance");
+  const kind = initialKind;
+  const isTax = kind === "pajak";
+  const KindIcon = isTax ? ReceiptText : Wrench;
+  const title = isTax ? "Pajak" : "Perawatan";
+  const tone = isTax ? "bg-terra/15 text-terra" : "bg-sage/15 text-sage";
+  const activeTone = isTax ? "border-terra bg-terra/10" : "border-sage bg-sage/10";
   // Item terpilih beserta perkiraan biayanya; kunci = "jenis|nama".
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [custom, setCustom] = useState("");
@@ -607,30 +632,47 @@ function ExpenseSheet({
   const sum = Object.values(picked).reduce((s, v) => s + parseAmount(v), 0);
 
   return (
-    <Sheet open onClose={onClose} title={asset.name}>
+    <Sheet open onClose={onClose} title={title}>
       <form onSubmit={submit} className="space-y-2">
-        <div className="flex gap-1.5">
-          <Chip active={kind === "maintenance"} onClick={() => setKind("maintenance")}>
-            Maintenance
-          </Chip>
-          <Chip active={kind === "pajak"} onClick={() => setKind("pajak")}>
-            Pajak
-          </Chip>
+        <div className={`rounded-[22px] p-4 flex items-center gap-3 ${tone}`}>
+          <span className="w-11 h-11 shrink-0 rounded-full bg-surface grid place-items-center">
+            <KindIcon size={20} aria-hidden="true" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <p className="text-[14px] font-semibold text-ink break-words">{asset.name}</p>
+            <p className="text-[11px] text-muted">{label(asset.category)}</p>
+          </div>
+          <div className="text-right shrink-0">
+            <p className="text-[10px] text-muted">Total usulan</p>
+            <p className="text-[15px] font-semibold text-ink">
+              <Money value={sum} />
+            </p>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {options.map((item) => (
-            <Chip
-              key={item}
-              active={`${kind}|${item}` in picked}
-              onClick={() => toggle(`${kind}|${item}`)}
-            >
-              {item}
-            </Chip>
-          ))}
-          {options.length === 0 && (
-            <p className="text-[12px] text-muted">Tambahkan item sendiri di bawah.</p>
-          )}
+        <div className="grid grid-cols-2 gap-2">
+          {options.map((item) => {
+            const active = `${kind}|${item}` in picked;
+            return (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggle(`${kind}|${item}`)}
+                className={`min-w-0 rounded-[16px] border p-3 flex items-center gap-2 text-left text-[12px] font-medium text-ink ${active ? activeTone : "border-line bg-surface"}`}
+              >
+                <span
+                  className={`w-5 h-5 shrink-0 rounded-full grid place-items-center ${active ? tone : "bg-sand/60"}`}
+                >
+                  {active && <Check size={12} aria-hidden="true" />}
+                </span>
+                <span className="min-w-0 break-words">{item}</span>
+              </button>
+            );
+          })}
         </div>
+        {options.length === 0 && (
+          <p className="text-[12px] text-muted">Tambahkan item sendiri di bawah.</p>
+        )}
         <div className="flex gap-2">
           <TextInput
             aria-label="Item lain"
@@ -660,12 +702,6 @@ function ExpenseSheet({
             />
           </Field>
         ))}
-        {sum > 0 && (
-          <p className="px-4 text-[12px] text-muted">
-            Total usulan: <Money value={sum} />
-          </p>
-        )}
-
         <Field label="Jatuh tempo">
           <TextInput
             type="date"
