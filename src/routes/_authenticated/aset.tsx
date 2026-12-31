@@ -1,7 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Check, Pencil, Plus, RefreshCw, Trash2, Wrench } from "lucide-react";
+import {
+  ArrowLeft,
+  Car,
+  ChartLine,
+  Check,
+  Gem,
+  House,
+  LayoutGrid,
+  Package,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Smartphone,
+  Trash2,
+  Wrench,
+} from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/lib/data";
 import { financeQuery } from "@/lib/finance.functions";
@@ -23,6 +38,16 @@ import {
 import { fmtAmountInput, parseAmount, parseDate, shortDate, toISODate } from "@/lib/format";
 import { Btn, Card, Chip, Field, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
 import { Money } from "@/components/app/money";
+
+const CATEGORY_ICONS = {
+  semua: { Icon: LayoutGrid, color: "text-ink" },
+  emas: { Icon: Gem, color: "text-[#BA7517]" },
+  properti: { Icon: House, color: "text-[#1D9E75]" },
+  kendaraan: { Icon: Car, color: "text-[#378ADD]" },
+  investasi: { Icon: ChartLine, color: "text-[#7F77DD]" },
+  elektronik: { Icon: Smartphone, color: "text-[#D4537E]" },
+  lainnya: { Icon: Package, color: "text-muted" },
+};
 
 export const Route = createFileRoute("/_authenticated/aset")({
   head: () => ({
@@ -100,7 +125,7 @@ function AsetPage() {
           )}
         </div>
 
-                <Card className="p-4 border border-line space-y-2">
+        <Card className="p-4 border border-line space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-muted font-semibold uppercase">
               Harga emas Antam 24K / gram
@@ -144,7 +169,8 @@ function AsetPage() {
           )}
 
           <p className="text-[11px] text-muted">
-            {gold.data && `Nilai aset emas dihitung dari harga ${gold.data.buybackPrice ? "buyback" : "jual"}.`}
+            {gold.data &&
+              `Nilai aset emas dihitung dari harga ${gold.data.buybackPrice ? "buyback" : "jual"}.`}
             {gold.data?.at &&
               ` Per ${new Date(gold.data.at).toLocaleString("id-ID", { dateStyle: "medium", ...(gold.data.at.includes("T") && { timeStyle: "short" as const }) })}.`}
             {(gold.data?.stale || (gold.isError && price)) && " Data mungkin belum terbaru."}{" "}
@@ -196,134 +222,154 @@ function AsetPage() {
               </Card>
             </div>
 
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-              {[{ id: "semua" as const, label: "Semua" }, ...ASSET_CATEGORIES].map((c) => (
-                <Chip key={c.id} active={filter === c.id} onClick={() => setFilter(c.id)}>
-                  {c.label}
-                </Chip>
-              ))}
-            </div>
+            <div className="grid grid-cols-[64px_minmax(0,1fr)] gap-2 items-start">
+              <nav aria-label="Kategori aset" className="sticky top-2 flex flex-col gap-1">
+                {[{ id: "semua" as const, label: "Semua" }, ...ASSET_CATEGORIES].map((c) => {
+                  const { Icon, color } = CATEGORY_ICONS[c.id];
+                  const count =
+                    c.id === "semua"
+                      ? assets.length
+                      : assets.filter((a) => a.category === c.id).length;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setFilter(c.id)}
+                      aria-pressed={filter === c.id}
+                      className={`rounded-[14px] py-2 flex flex-col items-center gap-0.5 text-[10px] ${filter === c.id ? "bg-sand text-ink font-semibold" : "text-muted"}`}
+                    >
+                      <span className="flex items-center gap-1">
+                        <Icon size={16} className={color} aria-hidden="true" />
+                        <span className="text-[11px]">{count}</span>
+                      </span>
+                      <span className="leading-tight break-words max-w-full">{c.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+              <div className="min-w-0 space-y-2.5">
+                {shown.length === 0 && (
+                  <Card className="p-6 text-center text-[13px] text-muted border border-line">
+                    Belum ada aset di sini. Tekan Tambah untuk mencatat.
+                  </Card>
+                )}
 
-            {shown.length === 0 && (
-              <Card className="p-6 text-center text-[13px] text-muted border border-line">
-                Belum ada aset di sini. Tekan Tambah untuk mencatat.
-              </Card>
-            )}
-
-            {shown.map((a) => {
-              const items = expenses.filter((e) => e.asset_id === a.id);
-              const value = assetValue(a, price);
-              const gain = Number(a.buy_value) > 0 ? value - Number(a.buy_value) : null;
-              return (
-                <Card key={a.id} className="p-4 border border-line space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[14px] font-semibold text-ink break-words min-w-0">
-                      {a.name}
-                    </span>
-                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-terra/10 text-terra shrink-0">
-                      {label(a.category)}
-                    </span>
-                  </div>
-                  <div className="text-[17px] font-semibold text-ink">
-                    <Money value={value} />
-                  </div>
-                  <div className="text-[12px] text-muted space-y-0.5">
-                    {a.category === "emas" && (
-                      <div>
-                        {Number(a.gold_grams).toLocaleString("id-ID")} gram · {a.gold_karat}K
+                {shown.map((a) => {
+                  const items = expenses.filter((e) => e.asset_id === a.id);
+                  const value = assetValue(a, price);
+                  const gain = Number(a.buy_value) > 0 ? value - Number(a.buy_value) : null;
+                  return (
+                    <Card key={a.id} className="p-3 border border-line space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[14px] font-semibold text-ink break-words min-w-0">
+                          {a.name}
+                        </span>
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-terra/10 text-terra shrink-0">
+                          {label(a.category)}
+                        </span>
                       </div>
-                    )}
-                    {gain !== null && (
-                      <div className={gain >= 0 ? "text-sage" : "text-terra"}>
-                        {gain >= 0 ? "Naik " : "Turun "}
-                        <Money value={Math.abs(gain)} /> dari harga beli
+                      <div className="text-[17px] font-semibold text-ink">
+                        <Money value={value} />
                       </div>
-                    )}
-                    {a.note && <div>{a.note}</div>}
-                  </div>
-
-                  {items.length > 0 && (
-                    <ul className="divide-y divide-line border-t border-line">
-                      {items.map((e) => (
-                        <li key={e.id} className="py-2 flex items-center gap-2">
-                          <div className="flex-1 min-w-0">
-                            <p
-                              className={`text-[13px] break-words ${e.status === "selesai" ? "text-muted line-through" : "text-ink"}`}
-                            >
-                              {e.item}
-                            </p>
-                            <p className="text-[11px] text-muted">
-                              {e.kind === "pajak" ? "Pajak" : "Perawatan"} ·{" "}
-                              <Money value={Number(e.cost)} />
-                              {e.status === "selesai"
-                                ? e.done_at && ` · selesai ${shortDate(parseDate(e.done_at))}`
-                                : e.due_date &&
-                                  ` · jatuh tempo ${shortDate(parseDate(e.due_date))} ${e.due_date.slice(0, 4)}`}
-                            </p>
-                            {e.note && (
-                              <p className="text-[11px] text-muted break-words">{e.note}</p>
-                            )}
+                      <div className="text-[12px] text-muted space-y-0.5">
+                        {a.category === "emas" && (
+                          <div>
+                            {Number(a.gold_grams).toLocaleString("id-ID")} gram · {a.gold_karat}K
                           </div>
-                          {e.status === "usulan" && (
-                            <button
-                              onClick={() => setFinishing(e)}
-                              aria-label={`Selesaikan ${e.item}`}
-                              className="w-8 h-8 shrink-0 rounded-full bg-sage/15 text-sage grid place-items-center"
-                            >
-                              <Check size={15} />
-                            </button>
-                          )}
-                          <button
-                            onClick={() =>
-                              void remove(
-                                "asset_expenses",
-                                e.id,
-                                `Hapus catatan ${e.item}? Transaksi dompet tidak ikut terhapus.`,
-                              )
-                            }
-                            aria-label={`Hapus ${e.item}`}
-                            className="w-8 h-8 shrink-0 rounded-full bg-sand/60 text-muted grid place-items-center"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                        )}
+                        {gain !== null && (
+                          <div className={gain >= 0 ? "text-sage" : "text-terra"}>
+                            {gain >= 0 ? "Naik " : "Turun "}
+                            <Money value={Math.abs(gain)} /> dari harga beli
+                          </div>
+                        )}
+                        {a.note && <div>{a.note}</div>}
+                      </div>
 
-                  <div className="flex items-center gap-2 pt-1">
-                    <Btn
-                      variant="secondary"
-                      className="!h-9 !px-4 text-[13px]"
-                      onClick={() => setAdding(a)}
-                    >
-                      <Wrench size={14} />
-                      Maintenance & pajak
-                    </Btn>
-                    <button
-                      onClick={() => setEditing(a)}
-                      aria-label={`Ubah ${a.name}`}
-                      className="ml-auto w-8 h-8 rounded-full bg-sand/60 text-muted grid place-items-center"
-                    >
-                      <Pencil size={14} />
-                    </button>
-                    <button
-                      onClick={() =>
-                        void remove(
-                          "assets",
-                          a.id,
-                          `Hapus aset ${a.name} beserta catatan perawatan & pajaknya?`,
-                        )
-                      }
-                      aria-label={`Hapus ${a.name}`}
-                      className="w-8 h-8 rounded-full bg-sand/60 text-muted grid place-items-center"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </Card>
-              );
-            })}
+                      {items.length > 0 && (
+                        <ul className="divide-y divide-line border-t border-line">
+                          {items.map((e) => (
+                            <li key={e.id} className="py-2 flex items-center gap-2">
+                              <div className="flex-1 min-w-0">
+                                <p
+                                  className={`text-[13px] break-words ${e.status === "selesai" ? "text-muted line-through" : "text-ink"}`}
+                                >
+                                  {e.item}
+                                </p>
+                                <p className="text-[11px] text-muted">
+                                  {e.kind === "pajak" ? "Pajak" : "Perawatan"} ·{" "}
+                                  <Money value={Number(e.cost)} />
+                                  {e.status === "selesai"
+                                    ? e.done_at && ` · selesai ${shortDate(parseDate(e.done_at))}`
+                                    : e.due_date &&
+                                      ` · jatuh tempo ${shortDate(parseDate(e.due_date))} ${e.due_date.slice(0, 4)}`}
+                                </p>
+                                {e.note && (
+                                  <p className="text-[11px] text-muted break-words">{e.note}</p>
+                                )}
+                              </div>
+                              {e.status === "usulan" && (
+                                <button
+                                  onClick={() => setFinishing(e)}
+                                  aria-label={`Selesaikan ${e.item}`}
+                                  className="w-8 h-8 shrink-0 rounded-full bg-sage/15 text-sage grid place-items-center"
+                                >
+                                  <Check size={15} />
+                                </button>
+                              )}
+                              <button
+                                onClick={() =>
+                                  void remove(
+                                    "asset_expenses",
+                                    e.id,
+                                    `Hapus catatan ${e.item}? Transaksi dompet tidak ikut terhapus.`,
+                                  )
+                                }
+                                aria-label={`Hapus ${e.item}`}
+                                className="w-8 h-8 shrink-0 rounded-full bg-sand/60 text-muted grid place-items-center"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Btn
+                          variant="secondary"
+                          className="!h-9 !px-3 text-[12px]"
+                          onClick={() => setAdding(a)}
+                        >
+                          <Wrench size={14} />
+                          Maintenance & pajak
+                        </Btn>
+                        <button
+                          onClick={() => setEditing(a)}
+                          aria-label={`Ubah ${a.name}`}
+                          className="ml-auto w-8 h-8 rounded-full bg-sand/60 text-muted grid place-items-center"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          onClick={() =>
+                            void remove(
+                              "assets",
+                              a.id,
+                              `Hapus aset ${a.name} beserta catatan perawatan & pajaknya?`,
+                            )
+                          }
+                          aria-label={`Hapus ${a.name}`}
+                          className="w-8 h-8 rounded-full bg-sand/60 text-muted grid place-items-center"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
           </>
         )}
       </Screen>
