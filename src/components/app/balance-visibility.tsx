@@ -30,7 +30,7 @@ if (typeof document !== "undefined") {
   window.addEventListener("pagehide", hideBalances);
 }
 
-const useBalanceVisible = () => useSyncExternalStore(subscribe, read, () => false);
+export const useBalanceVisible = () => useSyncExternalStore(subscribe, read, () => false);
 
 /** Angka rupiah yang ikut disembunyikan oleh tombol mata. */
 export function Balance(props: Parameters<typeof Money>[0]) {

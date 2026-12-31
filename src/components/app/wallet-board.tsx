@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { Balance, BalanceToggle } from "@/components/app/balance-visibility";
+import { Balance, BalanceToggle, useBalanceVisible } from "@/components/app/balance-visibility";
 import {
   cardStatus,
   isCard,
@@ -45,6 +45,9 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
   const ref = useUniformWidth(wallets);
   const [open, setOpen] = useState<Partial<Record<WalletGroup, boolean>>>({});
 
+  // Rincian dompet hanya bisa dibuka saat intip saldo aktif.
+  const peek = useBalanceVisible();
+
   return (
     <div ref={ref} className="mt-3">
       <p className="text-muted text-[12px]">Total saldo</p>
@@ -59,8 +62,8 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
         <div key={g.id} className="border-t border-line mt-2 pt-1">
           <button
             type="button"
-            aria-expanded={!!open[g.id]}
-            onClick={() => setOpen((v) => ({ ...v, [g.id]: !v[g.id] }))}
+            aria-expanded={peek && !!open[g.id]}
+            onClick={() => peek && setOpen((v) => ({ ...v, [g.id]: !v[g.id] }))}
             className="flex w-full items-center gap-2 py-2 text-left text-muted text-[11px] uppercase"
           >
             <span className={`w-2 h-2 rounded-full ${GROUP_COLOR[g.id]}`} />
@@ -72,14 +75,14 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
             <ChevronDown
               size={16}
               aria-hidden="true"
-              className={`transition-transform ${open[g.id] ? "rotate-180" : ""}`}
+              className={`transition-transform ${peek && open[g.id] ? "rotate-180" : ""}`}
             />
           </button>
           <div
             role="region"
             aria-label={`Dompet ${g.title}`}
             tabIndex={0}
-            className={`flex gap-2 overflow-x-auto overscroll-x-contain snap-x no-scrollbar ${open[g.id] ? "mt-1" : "invisible h-0"}`}
+            className={`flex gap-2 overflow-x-auto overscroll-x-contain snap-x no-scrollbar ${peek && open[g.id] ? "mt-1" : "invisible h-0"}`}
           >
             {g.items.map((w) => (
               <div
