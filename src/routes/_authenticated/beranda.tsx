@@ -112,32 +112,33 @@ function Page() {
         {data.me.is_head && <MemberApproval members={data.members} />}
         <ActivityNotice familyId={data.family.id} meId={data.me.id} members={data.members} />
         {isRefetchError && <div role="alert" className="text-[12px] text-terra">Pembaruan gagal. Data terakhir ditampilkan. <Btn variant="ghost" className="!h-8 !px-2 !text-[12px]" onClick={() => refetch()}>Coba lagi</Btn></div>}
-
+        {/* PENGINGAT */}
         <section className="px-1 py-2">
           <SectionTitle {...(reminders.length > 3 ? { action: `Lihat semua (${reminders.length})`, onClick: () => setPanel("alerts") } : {})}>Pengingat</SectionTitle>
           <div className="mt-3">
             {reminders.length ? <ReminderList items={reminders.slice(0, 3)} /> : <p className="text-muted text-[13px] flex items-center gap-2"><CircleCheck size={18} className="text-sage" />Semua aman hari ini.</p>}
           </div>
         </section>
-
+        {/* AGENDR TERDEKAT */}
         <UpcomingAgenda events={data.events} tasks={data.tasks} members={data.members} now={now} />
-
+        {/* BOARD KEUANGAN */}
+        <section className="px-1 py-2">
+          <SectionTitle action="Lihat semua" to="/keuangan">Board Keuangan</SectionTitle>
+          <WalletBoard total={summary.balance} wallets={summary.balances} />
+        </section>
+        {/* GOALS */}
         <section className="px-1 py-2">
           <SectionTitle action="Lihat semua" to="/goals">Goals</SectionTitle>
           <div className="mt-3 pr-1">
             {summary.activeGoals.length ? <GoalCapsules goals={summary.activeGoals.slice(0, 4)} /> : <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} />}
           </div>
         </section>
-        <section className="px-1 py-2">
-          <SectionTitle action="Lihat semua" to="/keuangan">Board Keuangan</SectionTitle>
-          <WalletBoard total={summary.balance} wallets={summary.balances} />
-        </section>
-
-        {/* Snapshot cache lama belum memuat kategori. */}
+        {/* JATAH AMAN */}
         <DailyAllowanceCard categories={financeOverview([], data.categories ?? [], data.transactions, today.slice(0, 7)).categoryBudgets} />
-        
+        {/* TRANSAKSI TERBARU */}
         <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? IconIncome : t.type === "transfer" ? IconTransfer : IconExpense; return <div key={t.id} className="flex items-center gap-2.5 py-3 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}><Money short sign={t.type === "income" ? "+" : t.type === "expense" ? "−" : ""} value={t.amount} /></span></div>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
       </Screen>
+      
       <Sheet open={panel === "alerts"} onClose={() => setPanel("none")} title="Pengingat">{reminders.length ? <ReminderList items={reminders} /> : <Empty title="Tidak ada pengingat" />}</Sheet>
       <Sheet open={panel === "profile"} onClose={() => { setPanel("none"); setConfirmOut(false); }} title="Profil">
         <div className="space-y-3 pb-2">
