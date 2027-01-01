@@ -22,6 +22,7 @@ import {
   TextInput,
   Select,
 } from "@/components/app/ui";
+import { TimeInput } from "@/components/app/time-input";
 import { Money } from "@/components/app/money";
 
 export const Route = createFileRoute("/_authenticated/kalender")({
@@ -660,19 +661,11 @@ function KalenderPage() {
           </Field>
 
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Jam Mulai">
-              <TextInput
-                type="time"
-                value={eventStartTime}
-                onChange={(e) => setEventStartTime(e.target.value)}
-              />
+            <Field label="Jam Mulai" as="div">
+              <TimeInput label="Jam Mulai" value={eventStartTime} onChange={setEventStartTime} />
             </Field>
-            <Field label="Jam Selesai">
-              <TextInput
-                type="time"
-                value={eventEndTime}
-                onChange={(e) => setEventEndTime(e.target.value)}
-              />
+            <Field label="Jam Selesai" as="div">
+              <TimeInput label="Jam Selesai" value={eventEndTime} onChange={setEventEndTime} />
             </Field>
           </div>
 
