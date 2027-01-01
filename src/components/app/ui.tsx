@@ -180,7 +180,7 @@ export function TabBar() {
 
 
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cn("px-5 app-content-clearance space-y-2.5", className)}>{children}</main>;
+  return <main className={cn("stagger px-5 app-content-clearance space-y-2.5", className)}>{children}</main>;
 }
 
 export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: (() => void) | undefined }) {

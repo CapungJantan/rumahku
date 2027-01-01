@@ -246,3 +246,17 @@ html[data-inactivity-active="locked"] body { background-color: var(--lock); }
   --y: translateY(0) !important;
   opacity: 0;
 }
+
+/* Isi halaman muncul berurutan saat dibuka. Pakai `translate` dan `backwards`
+   agar setelah selesai tidak tersisa transform yang mengganggu elemen fixed/sticky. */
+@media (prefers-reduced-motion: no-preference) {
+  .stagger > :not([role="dialog"]) { animation: stagger-in 0.35s ease-out backwards; animation-delay: 420ms; }
+  .stagger > :nth-child(1) { animation-delay: 0ms; }
+  .stagger > :nth-child(2) { animation-delay: 60ms; }
+  .stagger > :nth-child(3) { animation-delay: 120ms; }
+  .stagger > :nth-child(4) { animation-delay: 180ms; }
+  .stagger > :nth-child(5) { animation-delay: 240ms; }
+  .stagger > :nth-child(6) { animation-delay: 300ms; }
+  .stagger > :nth-child(7) { animation-delay: 360ms; }
+}
+@keyframes stagger-in { from { opacity: 0; translate: 0 12px; } }
