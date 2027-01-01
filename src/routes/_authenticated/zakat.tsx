@@ -5,6 +5,7 @@ import { ArrowLeft, ChevronDown, Download } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery } from "@/lib/finance.functions";
+import { goldPriceQuery } from "@/lib/assets";
 import { debtsQuery, debtRemaining, debtTotals } from "@/lib/debts";
 import { fmtAmountInput, parseAmount, parseDate, rp, shortDate, toISODate } from "@/lib/format";
 import { appQueryPolicy } from "@/lib/performance";
@@ -86,6 +87,15 @@ function ZakatPage() {
   const { data: fin } = useQuery(financeQuery());
   const { data: debts = [] } = useQuery(debtsQuery());
   const [settings, setSettings] = useSettings();
+  const { data: gold } = useQuery(goldPriceQuery());
+
+  useEffect(() => {
+    const buyback = gold?.buybackPrice;
+    if (buyback && buyback > 0) {
+      setSettings({ hargaEmas: buyback });
+    }
+  }, [gold?.buybackPrice]);
+
   const familyId = fin?.me.family_id;
   const isParent = fin?.me.role === "parent";
 
@@ -305,7 +315,13 @@ function ZakatPage() {
           ] as const).map(([key, label]) => (
             <Amount key={key} label={label} value={settings[key] ? fmt(settings[key]) : ""} onChange={(v) => setSettings({ [key]: num(v) })} />
           ))}
-          <p className="text-[12px] text-muted">Angka bawaan mengikuti BAZNAS 2026. Perbarui jika ada ketetapan baru. Untuk kepastian hukum, tanyakan BAZNAS atau ustaz.</p>
+          <p className="text-[12px] text-muted">
+            {gold?.buybackPrice
+              ? `Harga emas otomatis mengikuti harga buyback Antam dari laman Aset (${rp(gold.buybackPrice)}/gr). `
+              : "Harga emas otomatis diisi dari harga buyback laman Aset saat tersedia. "}
+            Angka bawaan lain mengikuti BAZNAS 2026. Perbarui jika ada ketetapan baru. Untuk kepastian hukum, tanyakan BAZNAS atau ustaz.
+          </p>
+
         </Section>
 
         <div className="flex items-center justify-between pt-2">
