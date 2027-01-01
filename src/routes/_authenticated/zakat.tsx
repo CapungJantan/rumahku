@@ -5,10 +5,10 @@ import {
   ArrowLeft,
   Briefcase,
   Check,
-  ChevronDown,
   ChevronRight,
   Download,
   Gem,
+  Settings,
   Soup,
   Sprout,
   Store,
@@ -24,6 +24,7 @@ import { fmtAmountInput, parseAmount, parseDate, rp, shortDate, toISODate } from
 import { appQueryPolicy } from "@/lib/performance";
 import { cashTotal, walletHint } from "@/lib/wallet";
 import * as z from "@/lib/zakat";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Btn, Card, Field, ProgressBar, Screen, Select, TextInput } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/zakat")({
@@ -174,38 +175,6 @@ function Amount({
   );
 }
 
-function Section({
-  title,
-  sub,
-  open,
-  onToggle,
-  children,
-}: {
-  title: string;
-  sub: string;
-  open: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Card className="border border-line bg-surface p-0">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-        className="flex w-full items-center gap-2 p-4 text-left"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold">{title}</span>
-          <span className="block text-[12px] text-muted">{sub}</span>
-        </span>
-        <ChevronDown size={16} className={open ? "rotate-180" : ""} />
-      </button>
-      {open && <div className="space-y-2 border-t border-line p-4">{children}</div>}
-    </Card>
-  );
-}
-
 function Result({ amount, note, onPay }: { amount: number; note: string; onPay: () => void }) {
   return (
     <div className="space-y-2 rounded-2xl bg-sand p-4" aria-live="polite">
@@ -258,7 +227,6 @@ function ZakatPage() {
 
   const [open, setOpen] = useState<string | null>(null);
   const [showPay, setShowPay] = useState(false);
-  const [acuan, setAcuan] = useState(false);
   const toggle = (id: string) => {
     setShowPay(false);
     setOpen((cur) => (cur === id ? null : id));
@@ -422,7 +390,57 @@ function ZakatPage() {
           >
             <ArrowLeft size={18} />
           </Link>
-          <h1 className="text-[18px] font-semibold">Zakat & Sedekah</h1>
+          <h1 className="min-w-0 flex-1 text-[18px] font-semibold">Zakat & Sedekah</h1>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Pengaturan acuan"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface"
+              >
+                <Settings size={18} />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              collisionPadding={16}
+              aria-label="Pengaturan acuan"
+              // Fokus ke kartu, bukan ke kolom pertama, supaya keyboard HP tidak langsung muncul.
+              onOpenAutoFocus={(e) => {
+                e.preventDefault();
+                (e.currentTarget as HTMLElement).focus();
+              }}
+              className="z-[75] max-h-[var(--radix-popover-content-available-height)] w-[260px] space-y-2 overflow-y-auto rounded-2xl border-line bg-surface p-3 text-ink shadow-xl"
+            >
+              <div>
+                <h2 className="text-[14px] font-semibold">Pengaturan acuan</h2>
+                <p className="text-[12px] text-muted">Disimpan di perangkat ini</p>
+              </div>
+              {(
+                [
+                  ["hargaEmas", "Harga emas per gram"],
+                  ["nisabPenghasilan", "Nisab penghasilan"],
+                  ["fitrah", "Tarif fitrah"],
+                  ["fidyah", "Tarif fidyah"],
+                  ["targetSedekah", "Target sedekah bulanan"],
+                ] as const
+              ).map(([key, label]) => (
+                <Amount
+                  key={key}
+                  label={label}
+                  value={settings[key] ? fmt(settings[key]) : ""}
+                  onChange={(v) => setSettings({ [key]: num(v) })}
+                />
+              ))}
+              <p className="text-[12px] text-muted">
+                {gold?.buybackPrice
+                  ? `Harga emas otomatis mengikuti harga buyback Antam dari laman Aset (${rp(gold.buybackPrice)}/gr). `
+                  : "Harga emas otomatis diisi dari harga buyback laman Aset saat tersedia. "}
+                Angka bawaan lain mengikuti BAZNAS 2026. Perbarui jika ada ketetapan baru. Untuk
+                kepastian hukum, tanyakan BAZNAS atau ustaz.
+              </p>
+            </PopoverContent>
+          </Popover>
         </div>
 
         <Card className="space-y-2 border border-line bg-surface p-4">
@@ -660,37 +678,6 @@ function ZakatPage() {
             </div>
           )}
         </div>
-
-        <Section
-          title="Pengaturan acuan"
-          sub="Disimpan di perangkat ini"
-          open={acuan}
-          onToggle={() => setAcuan((v) => !v)}
-        >
-          {(
-            [
-              ["hargaEmas", "Harga emas per gram"],
-              ["nisabPenghasilan", "Nisab penghasilan"],
-              ["fitrah", "Tarif fitrah"],
-              ["fidyah", "Tarif fidyah"],
-              ["targetSedekah", "Target sedekah bulanan"],
-            ] as const
-          ).map(([key, label]) => (
-            <Amount
-              key={key}
-              label={label}
-              value={settings[key] ? fmt(settings[key]) : ""}
-              onChange={(v) => setSettings({ [key]: num(v) })}
-            />
-          ))}
-          <p className="text-[12px] text-muted">
-            {gold?.buybackPrice
-              ? `Harga emas otomatis mengikuti harga buyback Antam dari laman Aset (${rp(gold.buybackPrice)}/gr). `
-              : "Harga emas otomatis diisi dari harga buyback laman Aset saat tersedia. "}
-            Angka bawaan lain mengikuti BAZNAS 2026. Perbarui jika ada ketetapan baru. Untuk
-            kepastian hukum, tanyakan BAZNAS atau ustaz.
-          </p>
-        </Section>
 
         <div className="flex items-center justify-between pt-2">
           <h2 className="text-[13px] font-bold">Riwayat {year}</h2>
