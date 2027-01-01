@@ -10,10 +10,71 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "17.2"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          amount: number | null
+          created_at: string
+          entity: string
+          family_id: string
+          id: number
+          owner_member_id: string | null
+          record_id: string
+          shared: boolean
+          title: string
+          tx_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          amount?: number | null
+          created_at?: string
+          entity: string
+          family_id: string
+          id?: never
+          owner_member_id?: string | null
+          record_id: string
+          shared?: boolean
+          title?: string
+          tx_type?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          amount?: number | null
+          created_at?: string
+          entity?: string
+          family_id?: string
+          id?: never
+          owner_member_id?: string | null
+          record_id?: string
+          shared?: boolean
+          title?: string
+          tx_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "family_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       arisan: {
         Row: {
           amount: number
@@ -52,6 +113,125 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "arisan_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      asset_expenses: {
+        Row: {
+          asset_id: string
+          cost: number
+          created_at: string
+          done_at: string | null
+          due_date: string | null
+          family_id: string
+          id: string
+          item: string
+          kind: string
+          note: string
+          status: string
+          transaction_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          asset_id: string
+          cost?: number
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          family_id?: string
+          id?: string
+          item: string
+          kind: string
+          note?: string
+          status?: string
+          transaction_id?: string | null
+        }
+        Update: {
+          asset_id?: string
+          cost?: number
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          family_id?: string
+          id?: string
+          item?: string
+          kind?: string
+          note?: string
+          status?: string
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asset_expenses_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asset_expenses_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asset_expenses_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assets: {
+        Row: {
+          buy_date: string | null
+          buy_value: number
+          category: string
+          created_at: string
+          family_id: string
+          gold_grams: number
+          gold_karat: number
+          id: string
+          name: string
+          note: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          buy_date?: string | null
+          buy_value?: number
+          category: string
+          created_at?: string
+          family_id?: string
+          gold_grams?: number
+          gold_karat?: number
+          id?: string
+          name: string
+          note?: string
+          value?: number
+        }
+        Update: {
+          buy_date?: string | null
+          buy_value?: number
+          category?: string
+          created_at?: string
+          family_id?: string
+          gold_grams?: number
+          gold_karat?: number
+          id?: string
+          name?: string
+          note?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assets_family_id_fkey"
             columns: ["family_id"]
             isOneToOne: false
             referencedRelation: "families"
@@ -390,6 +570,61 @@ export type Database = {
           },
         ]
       }
+      installments: {
+        Row: {
+          amount: number
+          created_at: string
+          family_id: string
+          id: string
+          name: string
+          paid_count: number
+          start_count: number
+          start_date: string
+          tenor: number | null
+          wallet_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          family_id?: string
+          id?: string
+          name: string
+          paid_count?: number
+          start_count?: number
+          start_date: string
+          tenor?: number | null
+          wallet_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          family_id?: string
+          id?: string
+          name?: string
+          paid_count?: number
+          start_count?: number
+          start_date?: string
+          tenor?: number | null
+          wallet_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installments_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installments_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       journals: {
         Row: {
           body: string
@@ -676,6 +911,8 @@ export type Database = {
           card_type: string
           color: string
           created_at: string
+          credit_limit: number | null
+          due_day: number | null
           family_id: string
           id: string
           initial_balance: number
@@ -685,12 +922,15 @@ export type Database = {
           name: string
           owner_member_id: string | null
           sort: number
+          statement_day: number | null
         }
         ComputedFields: never
         Insert: {
           card_type?: string
           color?: string
           created_at?: string
+          credit_limit?: number | null
+          due_day?: number | null
           family_id: string
           id?: string
           initial_balance?: number
@@ -700,11 +940,14 @@ export type Database = {
           name: string
           owner_member_id?: string | null
           sort?: number
+          statement_day?: number | null
         }
         Update: {
           card_type?: string
           color?: string
           created_at?: string
+          credit_limit?: number | null
+          due_day?: number | null
           family_id?: string
           id?: string
           initial_balance?: number
@@ -714,6 +957,7 @@ export type Database = {
           name?: string
           owner_member_id?: string | null
           sort?: number
+          statement_day?: number | null
         }
         Relationships: [
           {
@@ -735,6 +979,7 @@ export type Database = {
       wishlist_items: {
         Row: {
           bought_at: string | null
+          category_id: string | null
           created_at: string
           family_id: string
           id: string
@@ -743,10 +988,12 @@ export type Database = {
           note: string
           price: number
           status: string
+          transaction_id: string | null
         }
         ComputedFields: never
         Insert: {
           bought_at?: string | null
+          category_id?: string | null
           created_at?: string
           family_id: string
           id?: string
@@ -755,9 +1002,11 @@ export type Database = {
           note?: string
           price?: number
           status?: string
+          transaction_id?: string | null
         }
         Update: {
           bought_at?: string | null
+          category_id?: string | null
           created_at?: string
           family_id?: string
           id?: string
@@ -766,8 +1015,16 @@ export type Database = {
           note?: string
           price?: number
           status?: string
+          transaction_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "wishlist_items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "wishlist_items_family_id_fkey"
             columns: ["family_id"]
@@ -782,6 +1039,13 @@ export type Database = {
             referencedRelation: "family_members"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "wishlist_items_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -789,6 +1053,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_and_set_role: {
+        Args: { _make_parent?: boolean; _member_id: string; _relation: string }
+        Returns: undefined
+      }
+      complete_asset_expense: {
+        Args: { _date: string; _id: string; _wallet: string }
+        Returns: undefined
+      }
       create_family: {
         Args: { _family: string; _name: string; _relation: string }
         Returns: string
@@ -800,6 +1072,7 @@ export type Database = {
       }
       my_family_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_member_id: { Args: Record<PropertyKey, never>; Returns: string }
+      process_installments: { Args: { _family?: string }; Returns: number }
       transfer_family_head: { Args: { _member: string }; Returns: undefined }
     }
     Enums: {
