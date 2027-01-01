@@ -13,13 +13,6 @@ type Props = {
   now: Date;
 };
 
-const CSS = `
-.agenda-kilau { position: relative; overflow: hidden }
-.agenda-kilau::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgb(246 205 140 / .45) 50%, transparent 65%); transform: translateX(-100%); animation: agenda-kilau 2.4s linear infinite }
-@keyframes agenda-kilau { to { transform: translateX(100%) } }
-@media (prefers-reduced-motion: reduce) { .agenda-kilau::after { display: none } }
-`;
-
 export function UpcomingAgenda({ events, tasks, members, now }: Props) {
   const today = toISODate(now);
   const [selected, setSelected] = useState(today);
@@ -44,7 +37,6 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
         Agenda terdekat
       </SectionTitle>
 
-      <style>{CSS}</style>
       {/* Kotak tanggal: hari, tanggal, bulan */}
       <div className="mt-3 grid grid-cols-5 gap-1.5">
         {strip.map(({ iso, date }) => (
@@ -55,7 +47,6 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
             onClick={() => setSelected(iso)}
             className={cn(
               "flex min-w-0 flex-col items-center rounded-2xl py-2",
-              iso === today && "agenda-kilau",
               iso === active ? "bg-terra text-surface brightness-75" : "bg-sand text-ink",
             )}
           >
@@ -81,7 +72,6 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
                 key={item.id}
                 className={cn(
                   "flex gap-2.5 rounded-2xl border border-line p-2.5",
-                  !dim && "agenda-kilau",
                   dim && "bg-line/30 text-muted",
                 )}
               >
@@ -119,7 +109,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
           })}
         </ul>
       ) : (
-        <div className="agenda-kilau mt-3 rounded-2xl border border-dashed border-clay p-4 text-center">
+        <div className="mt-3 rounded-2xl border border-dashed border-clay p-4 text-center">
           <p className="text-[14px]">
             Tidak ada acara {active === today ? "hari ini" : "di tanggal ini"}
           </p>
