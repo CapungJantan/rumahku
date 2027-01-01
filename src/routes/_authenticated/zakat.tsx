@@ -65,12 +65,6 @@ const MENU = [
       { id: "tani", nama: "Pertanian", ket: "Dibayar saat panen", Icon: Sprout },
     ],
   },
-  {
-    judul: "Catatan",
-    isi: [
-      { id: "bayar", nama: "Bayar dan catat", ket: "Zakat, infak, sedekah, wakaf", Icon: Check },
-    ],
-  },
 ];
 
 /** Daftar menu. Saat `ciut`, tinggal ikon; tinggi baris tetap supaya ikon tidak bergeser. */
@@ -602,16 +596,9 @@ function ZakatPage() {
                   onPay={() => pay("Fidyah", bayarFidyah)}
                 />
               </Panel>
-
-              <Panel
-                title="Bayar dan catat"
-                sub="Zakat, infak, sedekah, wakaf"
-                open={open === "bayar"}
-                onToggle={() => toggle("bayar")}
-              />
-              {(showPay || open === "bayar") && (
+              {showPay && (
                 <div id="bayar" className="space-y-2">
-                  {showPay && <h3 className="text-[14px] font-semibold">Bayar dan catat</h3>}
+                  <h3 className="text-[14px] font-semibold">Bayar dan catat</h3>
                   <form onSubmit={submit} className="space-y-2">
                     <Field label="Jenis">
                       <Select value={jenis} onChange={(e) => setJenis(e.target.value)}>
