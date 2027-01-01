@@ -664,18 +664,21 @@ function KeuanganPage() {
           </Card>
         </div>
 
-        {/* Kelola Hutang */}
-        <div className="space-y-2">
+        {/* Kelola Hutang & Piutang */}
+        {(["hutang", "piutang"] as const).map((direction) => {
+          const rows = debtList.filter((d) => (d.direction === "piutang") === (direction === "piutang"));
+          return (
+        <div key={direction} className="space-y-2">
           <div className="flex items-center justify-between">
-            <SectionTitle>Kelola hutang</SectionTitle>
+            <SectionTitle>Kelola {direction}</SectionTitle>
             <Link to="/utang" className="text-[12px] font-medium text-terra hover:underline">
               Buka Manajemen Utang →
             </Link>
           </div>
-          {debtList.some((d) => d.direction !== "piutang") ? (
+          {rows.length > 0 ? (
             <>
-              <DebtSummary list={debtList} />
-              {debtList.filter((d) => d.direction !== "piutang").map((d) => {
+              <DebtSummary list={debtList} direction={direction} />
+              {rows.map((d) => {
                 const pct = percent(Number(d.paid), Number(d.total));
                 const due = nextDue(d, toISODate(new Date()));
                 return (
@@ -684,7 +687,7 @@ function KeuanganPage() {
                       <span className="min-w-0 break-words">{d.party}</span>
                       <span className="shrink-0">{short(debtRemaining(d))}</span>
                     </span>
-                    <Bar pct={pct} />
+                    <Bar pct={pct} tone={direction === "piutang" ? "sage" : "terra"} />
                     <span className="flex justify-between gap-2 text-[12px]">
                       <span>{pct}% lunas dari {short(Number(d.total))}</span>
                       {due && <span className="shrink-0">tempo {shortDate(parseDate(due))}</span>}
@@ -694,9 +697,11 @@ function KeuanganPage() {
               })}
             </>
           ) : (
-            <Card className="border border-line bg-surface p-4 text-center text-[13px] text-muted">Belum ada catatan hutang.</Card>
+            <Card className="border border-line bg-surface p-4 text-center text-[13px] text-muted">Belum ada catatan {direction}.</Card>
           )}
         </div>
+          );
+        })}
 
         {/* Analisis Arus Kas Bulanan */}
         {monthlyChart.months.length > 0 && (
