@@ -49,22 +49,12 @@ const JENIS = [
 const num = (s: string) => parseAmount(s);
 
 const MENU = [
-  {
-    judul: "Jiwa dan ibadah",
-    isi: [
-      { id: "fitrah", nama: "Fitrah", ket: "Per jiwa, sebelum salat Idulfitri", Icon: User },
-      { id: "fidyah", nama: "Fidyah", ket: "Pengganti puasa", Icon: Soup },
-    ],
-  },
-  {
-    judul: "Harta dan usaha",
-    isi: [
-      { id: "gaji", nama: "Penghasilan", ket: "2,5% jika mencapai nisab", Icon: Briefcase },
-      { id: "maal", nama: "Maal", ket: "Tabungan, emas, investasi", Icon: Gem },
-      { id: "dagang", nama: "Dagang", ket: "Modal, kas, dan piutang", Icon: Store },
-      { id: "tani", nama: "Pertanian", ket: "Dibayar saat panen", Icon: Sprout },
-    ],
-  },
+  { id: "fitrah", nama: "Fitrah", ket: "Per jiwa, sebelum salat Idulfitri", Icon: User },
+  { id: "fidyah", nama: "Fidyah", ket: "Pengganti puasa", Icon: Soup },
+  { id: "gaji", nama: "Penghasilan", ket: "2,5% jika mencapai nisab", Icon: Briefcase },
+  { id: "maal", nama: "Maal", ket: "Tabungan, emas, investasi", Icon: Gem },
+  { id: "dagang", nama: "Dagang", ket: "Modal, kas, dan piutang", Icon: Store },
+  { id: "tani", nama: "Pertanian", ket: "Dibayar saat panen", Icon: Sprout },
 ];
 
 /** Daftar menu. Saat `ciut`, tinggal ikon; tinggi baris tetap supaya ikon tidak bergeser. */
@@ -75,37 +65,30 @@ function Menu({ aktif, onPick }: { aktif: string | null; onPick: (id: string) =>
       aria-label="Kalkulator zakat"
       className={`shrink-0 space-y-2 overflow-hidden transition-[width] duration-300 motion-reduce:transition-none ${ciut ? "w-16" : "w-full"}`}
     >
-      {MENU.map((g) => (
-        <div key={g.judul} className="space-y-2">
-          <h2 className="flex h-6 items-center whitespace-nowrap text-[13px] font-bold text-muted">
-            {ciut ? <span aria-hidden="true" className="mx-auto h-0.5 w-7 bg-line" /> : g.judul}
-          </h2>
-          {g.isi.map(({ id, nama, ket, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-label={nama}
-              aria-expanded={aktif === id}
-              onClick={() => onPick(id)}
-              className="flex h-[68px] w-full items-center gap-3 rounded-[20px] border border-line bg-surface px-[9px] text-left"
-            >
-              <span
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${aktif === id ? "bg-terra text-white" : "bg-sand"}`}
-              >
-                <Icon size={20} />
+      {MENU.map(({ id, nama, ket, Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={nama}
+          aria-expanded={aktif === id}
+          onClick={() => onPick(id)}
+          className="flex h-[68px] w-full items-center gap-3 rounded-[20px] border border-line bg-surface px-[9px] text-left"
+        >
+          <span
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${aktif === id ? "bg-terra text-white" : "bg-sand"}`}
+          >
+            <Icon size={20} />
+          </span>
+          {!ciut && (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold">{nama}</span>
+                <span className="block truncate text-[12px] text-muted">{ket}</span>
               </span>
-              {!ciut && (
-                <>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold">{nama}</span>
-                    <span className="block truncate text-[12px] text-muted">{ket}</span>
-                  </span>
-                  <ChevronRight size={16} className="text-muted" />
-                </>
-              )}
-            </button>
-          ))}
-        </div>
+              <ChevronRight size={16} className="text-muted" />
+            </>
+          )}
+        </button>
       ))}
     </nav>
   );
@@ -275,6 +258,7 @@ function ZakatPage() {
 
   const [open, setOpen] = useState<string | null>(null);
   const [showPay, setShowPay] = useState(false);
+  const [detail, setDetail] = useState(false);
   const [acuan, setAcuan] = useState(false);
   const toggle = (id: string) => {
     setShowPay(false);
@@ -353,9 +337,13 @@ function ZakatPage() {
   function pay(kind: string, amount: number) {
     setJenis(kind);
     setNominal(fmt(amount));
+    setPenerima("");
+    setDate(toISODate(new Date()));
+    setDetail(false);
     setShowPay(true);
+    // "nearest": tidak menggulir kalau form sudah terlihat.
     requestAnimationFrame(() =>
-      document.getElementById("bayar")?.scrollIntoView({ behavior: "smooth" }),
+      document.getElementById("bayar")?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
     );
   }
 
@@ -612,7 +600,7 @@ function ZakatPage() {
                 </Panel>
               </div>
               {showPay && (
-                <div id="bayar" className="space-y-2">
+                <div id="bayar" className="scroll-my-24 space-y-2">
                   <div className="flex items-center gap-2 rounded-[20px] bg-sand p-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-[12px] text-muted">{jenis}</p>
@@ -643,33 +631,56 @@ function ZakatPage() {
                         <Amount label="Nominal (Rp)" value={nominal} onChange={setNominal} />
                       </>
                     )}
-                    <Field label="Penerima">
-                      <TextInput
-                        placeholder="Kosong: Hamba Allah"
-                        value={penerima}
-                        onChange={(e) => setPenerima(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Dari dompet">
-                      <Select value={wallet} onChange={(e) => setWallet(e.target.value)}>
-                        <option value="">Pilih dompet</option>
+                    <div role="group" aria-label="Dari dompet" className="space-y-2">
+                      <p className="text-[12px] text-muted">Dari dompet</p>
+                      <div className="flex flex-wrap gap-2">
                         {fin?.walletBalances.map((w) => (
-                          <option key={w.id} value={w.id}>
-                            {w.name} ({walletHint(w)})
-                          </option>
+                          <button
+                            key={w.id}
+                            type="button"
+                            aria-pressed={wallet === w.id}
+                            onClick={() => setWallet(w.id)}
+                            className={`min-h-11 max-w-full rounded-2xl border px-3 py-2 text-left ${wallet === w.id ? "border-terra bg-terra text-white" : "border-line bg-surface"}`}
+                          >
+                            <span className="block break-words text-[13px] font-semibold">
+                              {w.name}
+                            </span>
+                            <span className="block text-[11px] opacity-75">{walletHint(w)}</span>
+                          </button>
                         ))}
-                      </Select>
-                    </Field>
-                    <Field label="Tanggal">
-                      <TextInput
-                        type="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                      />
-                    </Field>
-                    <Btn type="submit" disabled={busy} className="w-full">
+                      </div>
+                    </div>
+                    {detail && (
+                      <>
+                        <Field label="Penerima">
+                          <TextInput
+                            placeholder="Kosong: Hamba Allah"
+                            value={penerima}
+                            onChange={(e) => setPenerima(e.target.value)}
+                          />
+                        </Field>
+                        <Field label="Tanggal">
+                          <TextInput
+                            type="date"
+                            required
+                            value={date}
+                            onChange={(e) => setDate(e.target.value)}
+                          />
+                        </Field>
+                      </>
+                    )}
+                    <Btn type="submit" disabled={busy || !wallet} className="w-full">
                       {busy ? "Menyimpan…" : "Simpan"}
                     </Btn>
+                    {!detail && (
+                      <button
+                        type="button"
+                        onClick={() => setDetail(true)}
+                        className="min-h-10 w-full text-[12px] font-semibold text-terra"
+                      >
+                        Ubah penerima / tanggal
+                      </button>
+                    )}
                   </form>
                 </div>
               )}
