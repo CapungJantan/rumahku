@@ -119,13 +119,13 @@ function Welcome() {
     mode === "up" ? "Buat akun Ruma" : mode === "reset" ? "Atur ulang kata sandi" : "Selamat datang kembali";
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-5 py-6 gap-4">
-      <div data-ruma-card className="bg-terra text-surface rounded-[24px] p-5">
+    <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-4 py-6 gap-4">
+      <div data-ruma-card className="bg-terra text-surface rounded-[24px] p-4">
         <span data-ruma-target className="flex mb-4">
           <Wordmark className="h-[24px]" />
         </span>
         <h1 className="font-display font-semibold text-[24px] leading-[1.15]">{heading}</h1>
-        <p className="mt-1.5 opacity-90 text-[13px]">
+        <p className="mt-2 opacity-90 text-[13px]">
           {invited
             ? "Kamu diundang bergabung. Buat akun atau masuk dulu, ya."
             : "Satu rumah untuk keuangan & keluarga."}
@@ -133,7 +133,7 @@ function Welcome() {
       </div>
 
       {sent ? (
-        <div role="status" className="bg-surface rounded-[24px] p-5 space-y-3 text-center animate-in fade-in slide-in-from-bottom-2">
+        <div role="status" className="bg-surface rounded-[24px] p-4 space-y-2 text-center animate-in fade-in slide-in-from-bottom-2">
           <MailCheck size={40} aria-hidden="true" className="mx-auto text-terra" />
           <p className="font-semibold">Cek emailmu</p>
           <p className="text-[13px] text-muted">
@@ -177,7 +177,7 @@ function Welcome() {
             </>
           )}
 
-          <form onSubmit={submit} className="bg-surface rounded-[24px] p-5 space-y-3">
+          <form onSubmit={submit} className="bg-surface rounded-[24px] p-4 space-y-2">
             <Field label="Email">
               <TextInput
                 type="email"
@@ -234,7 +234,7 @@ function Welcome() {
 
           {mode !== "reset" && (
             <>
-              <div className="flex items-center gap-3 text-muted text-[12px]">
+              <div className="flex items-center gap-2 text-muted text-[12px]">
                 <span className="h-px bg-line flex-1" />
                 atau
                 <span className="h-px bg-line flex-1" />
@@ -242,7 +242,7 @@ function Welcome() {
               <button
                 type="button"
                 onClick={google}
-                className="w-full h-12 rounded-full border border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] font-medium text-[14px] flex items-center justify-center gap-2.5"
+                className="w-full h-12 rounded-full border border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] font-medium text-[14px] flex items-center justify-center gap-2"
               >
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>

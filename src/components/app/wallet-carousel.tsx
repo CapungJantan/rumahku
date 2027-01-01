@@ -38,7 +38,7 @@ export function WalletCarousel({ wallets, onSelect, onAdd, addLabel = "Tambah do
   addLabel?: string;
 }) {
   return (
-    <div role="region" aria-label={label} tabIndex={0} className="flex gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar py-1">
+    <div role="region" aria-label={label} tabIndex={0} className="flex gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar py-1">
       {wallets.map((wallet, index) => {
         const className = `w-[85%] shrink-0 snap-start rounded-[22px] p-4 min-w-0 text-left ${wallet.color === "clay" ? "text-ink" : "text-surface"} ${
           WALLET_BG[wallet.color] || (index % 2 === 0 ? "bg-terra" : "bg-ink")
@@ -58,7 +58,7 @@ export function WalletCarousel({ wallets, onSelect, onAdd, addLabel = "Tambah do
           <Plus size={32} strokeWidth={1.5} />
         </button>
       )}
-      {!wallets.length && !onAdd && <p className="text-muted text-[13px] py-3">Belum ada dompet.</p>}
+      {!wallets.length && !onAdd && <p className="text-muted text-[13px] py-2">Belum ada dompet.</p>}
     </div>
   );
 }
@@ -72,15 +72,15 @@ function CardFace({ wallet }: { wallet: WalletWithBalance }) {
         <WalletIcon size={20} strokeWidth={1.5} />
         <span className="text-[11px] uppercase opacity-80 truncate">{wallet.kind}</span>
       </div>
-      <p className="text-[16px] font-semibold mt-3 truncate" title={wallet.name}>{wallet.name}</p>
-      <p className="text-[10px] opacity-75 mt-3">{card ? "TAGIHAN" : "SALDO"}</p>
+      <p className="text-[16px] font-semibold mt-2 truncate" title={wallet.name}>{wallet.name}</p>
+      <p className="text-[10px] opacity-75 mt-2">{card ? "TAGIHAN" : "SALDO"}</p>
       <p className="font-display text-[length:clamp(17px,5.5vw,22px)] font-semibold"><Balance value={card ? card.debt : wallet.balance} /></p>
       {card && (
         <p className="text-[12px] font-medium truncate">
           {card.remaining === null ? "Limit belum diisi" : <>Sisa limit <Balance value={card.remaining} /></>}
         </p>
       )}
-      <p className="text-[11px] opacity-75 mt-3 truncate">
+      <p className="text-[11px] opacity-75 mt-2 truncate">
         {due
           ? `Jatuh tempo ${parseDate(due.date).getDate()} ${BULAN[parseDate(due.date).getMonth()]?.slice(0, 3)} · ${due.days === 0 ? "hari ini" : `${due.days} hari lagi`}`
           : wallet.last4 ? `•••• ${wallet.last4}` : wallet.label || "Dompet Aktif"}

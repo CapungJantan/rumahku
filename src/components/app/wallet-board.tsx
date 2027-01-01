@@ -49,7 +49,7 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
   const peek = useBalanceVisible();
 
   return (
-    <div ref={ref} className="mt-3">
+    <div ref={ref} className="mt-2">
       <p className="text-muted text-[12px]">Total saldo</p>
       <div className="flex items-center gap-1">
         <p className="font-display text-[length:clamp(22px,7.5vw,30px)]">
@@ -87,7 +87,7 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
             {g.items.map((w) => (
               <div
                 key={w.id}
-                className="shrink-0 snap-start rounded-[14px] border border-line bg-surface px-3 py-2"
+                className="shrink-0 snap-start rounded-[14px] border border-line bg-surface px-2 py-2"
               >
                 <div className="min-w-[var(--wallet-w)]">
                   <div data-wallet-content className="w-max">
@@ -109,7 +109,7 @@ export function WalletBoard({ total, wallets }: { total: number; wallets: Wallet
         </div>
       ))}
 
-      {!wallets.length && <p className="text-muted text-[13px] py-3">Belum ada dompet.</p>}
+      {!wallets.length && <p className="text-muted text-[13px] py-2">Belum ada dompet.</p>}
     </div>
   );
 }

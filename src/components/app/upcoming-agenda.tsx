@@ -32,13 +32,13 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
   const next = items.find((i) => i.date > active && !i.closed);
 
   return (
-    <section className="bg-surface rounded-[28px] p-5">
+    <section className="bg-surface rounded-[28px] p-4">
       <SectionTitle action="Lihat semua" to="/kalender">
         Agenda terdekat
       </SectionTitle>
 
       {/* Kotak tanggal: hari, tanggal, bulan */}
-      <div className="mt-3 grid grid-cols-5 gap-1.5">
+      <div className="mt-2 grid grid-cols-5 gap-2">
         {strip.map(({ iso, date }) => (
           <button
             key={iso}
@@ -62,7 +62,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
       </div>
 
       {dayItems.length ? (
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-2 space-y-2">
           {dayItems.map((item) => {
             const passed = !!item.end && item.end.getTime() < clock.getTime();
             const dim = passed || !!item.closed;
@@ -71,7 +71,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
               <li
                 key={item.id}
                 className={cn(
-                  "flex gap-2.5 rounded-2xl border border-line p-2.5",
+                  "flex gap-2 rounded-2xl border border-line p-2",
                   dim && "bg-line/30 text-muted",
                 )}
               >
@@ -80,7 +80,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
                 </span>
                 <div
                   className={cn(
-                    "min-w-0 flex-1 break-words border-l-[3px] pl-2.5",
+                    "min-w-0 flex-1 break-words border-l-[3px] pl-2",
                     dim ? "border-muted/50" : "border-terra",
                   )}
                 >
@@ -96,7 +96,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
                 </div>
                 {task === "Selesai" && (
                   <span className="shrink-0 -rotate-12 self-center rounded-md border-2 border-sage p-[2px] text-sage">
-                    <span className="block rounded-sm border border-sage px-1.5 text-[11px] font-bold uppercase leading-5 tracking-widest">
+                    <span className="block rounded-sm border border-sage px-2 text-[11px] font-bold uppercase leading-5 tracking-widest">
                       Selesai
                     </span>
                   </span>
@@ -109,7 +109,7 @@ export function UpcomingAgenda({ events, tasks, members, now }: Props) {
           })}
         </ul>
       ) : (
-        <div className="mt-3 rounded-2xl border border-dashed border-clay p-4 text-center">
+        <div className="mt-2 rounded-2xl border border-dashed border-clay p-4 text-center">
           <p className="text-[14px]">
             Tidak ada acara {active === today ? "hari ini" : "di tanggal ini"}
           </p>

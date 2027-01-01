@@ -62,7 +62,7 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
             e.preventDefault();
             toggle();
           }}
-          className="cursor-pointer space-y-2.5 p-0.5"
+          className="cursor-pointer space-y-2 p-0.5"
         >
           <div className="flex items-baseline justify-between gap-2">
             <Eyebrow>JATAH AMAN HARI INI</Eyebrow>
@@ -92,9 +92,9 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-x-3 gap-y-1">
+          <div className="flex flex-wrap gap-x-2 gap-y-1">
             {items.map((item, index) => (
-              <span key={item.id} className="flex items-center gap-1.5 text-[12px] text-ink">
+              <span key={item.id} className="flex items-center gap-2 text-[12px] text-ink">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ background: colorOf(index) }} />
                 {item.name}
               </span>
@@ -104,13 +104,13 @@ export function DailyAllowanceCard({ categories }: { categories: AllowanceInput[
       </Card>
 
       {open && (
-        <ul className="absolute inset-x-0 top-full z-30 mt-1 grid max-h-[60vh] grid-cols-2 gap-x-3 gap-y-3 overflow-y-auto rounded-[20px] border border-line bg-surface p-3.5 shadow-float">
+        <ul className="absolute inset-x-0 top-full z-30 mt-1 grid max-h-[60vh] grid-cols-2 gap-x-2 gap-y-2 overflow-y-auto rounded-[20px] border border-line bg-surface p-4 shadow-float">
           {items.map((item, index) => {
             // Penuh = batas anggaran; berkurang sesuai pemakaian bulan ini.
             const rest = Math.max(0, 1 - item.spent / item.budget);
             return (
               <li key={item.id} className="min-w-0 space-y-1">
-                <p className="flex items-center gap-1.5 text-[12px] font-semibold">
+                <p className="flex items-center gap-2 text-[12px] font-semibold">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ background: colorOf(index) }}

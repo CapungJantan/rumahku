@@ -86,7 +86,7 @@ function CicilanPage() {
 
   return (
     <Screen className="pt-4">
-      <header className="flex items-center gap-3">
+      <header className="flex items-center gap-2">
         <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink"><ArrowLeft size={18} /></Link>
         <div className="flex-1 min-w-0">
           <h1 className="text-[18px] font-semibold text-ink">Cicilan</h1>
@@ -103,8 +103,8 @@ function CicilanPage() {
         const late = !done && nextDue(i) <= today;
         return (
           <div key={i.id}>
-            <button type="button" aria-expanded={selected === i.id} onClick={() => setSelected(selected === i.id ? null : i.id)} className="w-full text-left bg-surface border border-line rounded-[20px] p-3.5">
-              <div className="flex justify-between gap-3">
+            <button type="button" aria-expanded={selected === i.id} onClick={() => setSelected(selected === i.id ? null : i.id)} className="w-full text-left bg-surface border border-line rounded-[20px] p-4">
+              <div className="flex justify-between gap-2">
                 <span className="font-semibold text-ink text-[14px] truncate">{i.name}</span>
                 <span className="font-semibold text-terra text-[14px]"><Money value={i.amount} /></span>
               </div>
@@ -115,7 +115,7 @@ function CicilanPage() {
               {late && <p className="text-[12px] text-terra mt-1">Belum terpotong: periksa saldo atau dompet</p>}
             </button>
             {selected === i.id && (
-              <div className="flex gap-2 mt-1.5">
+              <div className="flex gap-2 mt-2">
                 <Btn variant="secondary" className="flex-1" onClick={() => edit(i)}><Pencil size={16} /> Edit</Btn>
                 <Btn variant="soft" className="flex-1" onClick={() => void remove(i)}><Trash2 size={16} /> Hapus</Btn>
               </div>
@@ -128,7 +128,7 @@ function CicilanPage() {
 
       <Sheet open={!!form} onClose={() => setForm(null)} title={form?.id ? "Edit cicilan" : "Tambah cicilan"}>
         {form && (
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             <Field label="Nama"><TextInput value={form.name} placeholder="Cicilan motor" onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
             <Field label="Nominal per bulan"><TextInput inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: fmtAmountInput(e.target.value) })} /></Field>
             <Field label="Potong dari dompet">

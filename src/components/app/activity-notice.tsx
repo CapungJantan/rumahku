@@ -94,7 +94,7 @@ export function ActivityNotice({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="w-full text-left bg-[#8FC2EE]/20 border border-[#8FC2EE]/50 rounded-2xl p-3 flex items-center justify-between text-[12px] text-ink active:opacity-85 transition-opacity select-none"
+        className="w-full text-left bg-[#8FC2EE]/20 border border-[#8FC2EE]/50 rounded-2xl p-2 flex items-center justify-between text-[12px] text-ink active:opacity-85 transition-opacity select-none"
       >
         <span className="flex items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-full bg-[#1A4F7C] shrink-0 animate-pulse" />
@@ -102,7 +102,7 @@ export function ActivityNotice({
             Ada <b>{unread}</b> aktivitas baru di keluarga
           </span>
         </span>
-        <span className="px-2.5 py-1 rounded-full bg-[#1A4F7C] text-white font-semibold text-[11px] shrink-0 ml-2 flex items-center gap-1 shadow-sm">
+        <span className="px-2 py-1 rounded-full bg-[#1A4F7C] text-white font-semibold text-[11px] shrink-0 ml-2 flex items-center gap-1 shadow-sm">
           Lihat <span className="text-[9px]">{open ? "▲" : "▼"}</span>
         </span>
       </button>
@@ -110,7 +110,7 @@ export function ActivityNotice({
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute top-full left-0 right-0 mt-2 p-3 bg-surface border border-[#8FC2EE]/50 rounded-2xl shadow-xl z-40 space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+          <div className="absolute top-full left-0 right-0 mt-2 p-2 bg-surface border border-[#8FC2EE]/50 rounded-2xl shadow-xl z-40 space-y-2 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-1 border-b border-line/40">
               <span className="text-[12px] font-semibold text-ink">Aktivitas Keluarga</span>
               <button
@@ -125,7 +125,7 @@ export function ActivityNotice({
               {unreadList.map((a) => (
                 <li
                   key={a.id}
-                  className="p-2.5 bg-sand/30 rounded-xl border border-[#8FC2EE] flex items-start justify-between gap-2"
+                  className="p-2 bg-sand/30 rounded-xl border border-[#8FC2EE] flex items-start justify-between gap-2"
                 >
                   <div className="min-w-0">
                     <span className="text-[13px] text-ink block break-words">

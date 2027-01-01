@@ -17,9 +17,9 @@ function Reset() {
     if (error) toast.error(error.message); else { toast.success("Kata sandi diperbarui"); navigate({ to: "/beranda" }); }
   }
   return (
-    <div className="min-h-screen mx-auto max-w-[440px] px-5 py-10">
+    <div className="min-h-screen mx-auto max-w-[440px] px-4 py-10">
       <h1 className="font-display font-semibold text-[28px] mb-6">Kata sandi baru</h1>
-      <form onSubmit={save} className="bg-surface rounded-[28px] p-5 space-y-4">
+      <form onSubmit={save} className="bg-surface rounded-[28px] p-4 space-y-4">
         <Field label="Kata sandi baru"><TextInput type="password" minLength={6} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <Btn type="submit" className="w-full">Simpan</Btn>
       </form>

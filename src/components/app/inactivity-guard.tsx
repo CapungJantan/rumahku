@@ -538,7 +538,7 @@ useEffect(() => {
   const renderPinPad = (filledDot: string, onBack?: () => void) => (
               <div className="w-full space-y-4 animate-in fade-in zoom-in-95 duration-200">
                 {/* 6 Titik Indikator PIN */}
-                <div className="flex justify-center items-center gap-3 py-1">
+                <div className="flex justify-center items-center gap-2 py-1">
                   {[0, 1, 2, 3, 4, 5].map((idx) => (
                     <div
                       key={idx}
@@ -640,21 +640,21 @@ useEffect(() => {
               <Wordmark animated={!fromLogin} merged={viaPin} className="h-14 sm:h-20" />
             </div>
             {startup === "bio" && (
-              <div className="mt-8 space-y-2">
+              <div className="mt-6 space-y-2">
                 <p role="status" className="flex items-center justify-center gap-2 text-[14px] font-medium">
                   <Fingerprint size={18} /> Memindai Face ID…
                 </p>
                 {/* Jalan keluar bila perangkat tidak memunculkan pemindai */}
-                <button type="button" onClick={() => setStartup("pin")} className="text-[12px] text-surface/80 hover:text-surface py-2 px-3">
+                <button type="button" onClick={() => setStartup("pin")} className="text-[12px] text-surface/80 hover:text-surface py-2 px-2">
                   {isPinActive ? "Pakai PIN" : "Buka pilihan lain"}
                 </button>
               </div>
             )}
             {/* PIN muncul di bawah logo, pada layar yang sama */}
-            <div className={`grid w-full max-w-[260px] transition-all duration-500 ${isStartupPin ? "grid-rows-[1fr] opacity-100 mt-8" : "grid-rows-[0fr] opacity-0 pointer-events-none"}`}>
+            <div className={`grid w-full max-w-[260px] transition-all duration-500 ${isStartupPin ? "grid-rows-[1fr] opacity-100 mt-6" : "grid-rows-[0fr] opacity-0 pointer-events-none"}`}>
               <div className="overflow-hidden">
                 {(isStartupPin || viaPin) && (
-                  <div className="space-y-3">
+                  <div className="space-y-2">
                     <p className="text-[14px] font-medium">Masukkan PIN</p>
                     {isPinActive && renderPinPad("bg-surface border-surface")}
                     {isBioSupported && isBioActive && (
@@ -662,7 +662,7 @@ useEffect(() => {
                         <Fingerprint size={18} /> Face ID / Jari
                       </button>
                     )}
-                    <button type="button" onClick={handleForgotPin} className="text-[12px] text-surface/80 hover:text-surface py-2 px-3">
+                    <button type="button" onClick={handleForgotPin} className="text-[12px] text-surface/80 hover:text-surface py-2 px-2">
                       {confirmForgot ? "Ketuk lagi untuk keluar dan hapus PIN" : "Lupa PIN? Keluar akun"}
                     </button>
                   </div>
@@ -681,7 +681,7 @@ useEffect(() => {
           {/* Ilustrasi Capung Interaktif (100% Persis Tanpa Diubah) */}
           <div
             onClick={handleWakeDragonfly}
-            className={`relative mb-5 flex items-center justify-center w-40 h-32 select-none cursor-pointer transition-transform duration-200 ${
+            className={`relative mb-4 flex items-center justify-center w-40 h-32 select-none cursor-pointer transition-transform duration-200 ${
               !isAwake ? "hover:scale-105 active:scale-95" : ""
             }`}
             title={!isAwake ? "Ketuk capung untuk membangunkan" : undefined}
@@ -696,13 +696,13 @@ useEffect(() => {
                   z
                 </span>
                 <span
-                  className="text-sand/60 font-bold text-sm ml-2.5 animate-bounce"
+                  className="text-sand/60 font-bold text-sm ml-2 animate-bounce"
                   style={{ animationDelay: "400ms", animationDuration: "2.4s" }}
                 >
                   Z
                 </span>
                 <span
-                  className="text-terra font-bold text-lg ml-5 animate-bounce"
+                  className="text-terra font-bold text-lg ml-4 animate-bounce"
                   style={{ animationDelay: "800ms", animationDuration: "2.4s" }}
                 >
                   Z
@@ -899,7 +899,7 @@ useEffect(() => {
           <h2 className="text-xl font-semibold tracking-tight text-surface">
             Aplikasi Terkunci
           </h2>
-          <p className="text-[13px] font-medium text-surface/80 mt-1.5 max-w-[280px] truncate">
+          <p className="text-[13px] font-medium text-surface/80 mt-2 max-w-[280px] truncate">
             {userName || "Sesi diamankan demi privasi data keluarga"}
           </p>
 
@@ -912,8 +912,8 @@ useEffect(() => {
               </p>
             ) : !showPinPad ? (
               // MENU 2 TOMBOL: INPUT PIN & BIOMETRIK
-              <div className="w-full space-y-2.5 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                <div className="grid grid-cols-2 gap-2.5">
+              <div className="w-full space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                <div className="grid grid-cols-2 gap-2">
                   {/* Tombol Masukkan PIN */}
                   <button
                     type="button"
@@ -975,10 +975,10 @@ useEffect(() => {
       {/* POP-UP COUNTDOWN 10 DETIK                                     */}
       {/* ============================================================== */}
       {isWarningOpen && !isAppClosed && (
-        <div className="inactivity-screen inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 animate-in fade-in duration-200">
+        <div className="inactivity-screen inactivity-countdown fixed inset-0 min-h-[100dvh] z-[99998] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="w-full max-w-[320px] bg-sand rounded-[26px] p-6 text-center text-ink shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Animasi Lingkaran Menyusut */}
-            <div className="relative w-20 h-20 mx-auto mb-3 flex items-center justify-center">
+            <div className="relative w-20 h-20 mx-auto mb-2 flex items-center justify-center">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
                 <circle
                   cx="40"
@@ -1013,7 +1013,7 @@ useEffect(() => {
             <button
               type="button"
               onClick={handleContinueSession}
-              className="mt-5 w-full h-11 rounded-full bg-terra text-surface text-sm font-medium hover:opacity-90 active:scale-95 transition-all shadow-xs"
+              className="mt-4 w-full h-11 rounded-full bg-terra text-surface text-sm font-medium hover:opacity-90 active:scale-95 transition-all shadow-xs"
             >
               Saya Disini
             </button>

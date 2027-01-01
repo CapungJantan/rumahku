@@ -48,7 +48,7 @@ export function TransactionSpotlight({ children, className, label, onEdit, onDel
     };
   }, [anchor]);
 
-  const rowClass = `!h-auto !rounded-none !px-3.5 !font-normal w-full text-left ${className}`;
+  const rowClass = `!h-auto !rounded-none !px-4 !font-normal w-full text-left ${className}`;
   return <>
     <span ref={trigger} className="block"><Btn type="button" variant="secondary" className={`${rowClass} !border-0`} aria-label={label}
       aria-haspopup="dialog" aria-expanded={Boolean(anchor)} onClick={(event) => setAnchor(event.currentTarget.getBoundingClientRect())}>

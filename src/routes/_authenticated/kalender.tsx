@@ -336,7 +336,7 @@ function KalenderPage() {
 
       <Screen className="space-y-4 pt-2">
         {/* 1. Kartu Kalender Bulanan */}
-        <Card className="bg-surface border border-line shadow-float p-4 space-y-3">
+        <Card className="bg-surface border border-line shadow-float p-4 space-y-2">
           {/* Navigasi Bulan */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -439,9 +439,9 @@ function KalenderPage() {
 
         {/* 3. Tampilan Garis Waktu Harian (Hourly Timeline) */}
         <div className="bg-surface border border-line rounded-2xl p-4 shadow-subtle relative overflow-hidden">
-          <div className="flex items-center justify-between pb-3 border-b border-line/60 mb-2">
+          <div className="flex items-center justify-between pb-2 border-b border-line/60 mb-2">
             <span className="font-display font-semibold text-[15px] text-ink">Jadwal Jam</span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -452,7 +452,7 @@ function KalenderPage() {
                   setEventEndTime("10:00");
                   setSheetMode("event");
                 }}
-                className="text-[11px] font-semibold text-terra bg-terra/10 px-2.5 py-1 rounded-full hover:bg-terra/20"
+                className="text-[11px] font-semibold text-terra bg-terra/10 px-2 py-1 rounded-full hover:bg-terra/20"
               >
                 + Acara
               </button>
@@ -462,7 +462,7 @@ function KalenderPage() {
                   setTaskAssignee(members[0]?.id || "");
                   setSheetMode("task");
                 }}
-                className="text-[11px] font-semibold text-sage bg-sand px-2.5 py-1 rounded-full hover:bg-sand/80"
+                className="text-[11px] font-semibold text-sage bg-sand px-2 py-1 rounded-full hover:bg-sand/80"
               >
                 + Tugas
               </button>
@@ -499,7 +499,7 @@ function KalenderPage() {
                     {!events.length ? (
                       <span className={`${isNow ? "min-h-10" : "min-h-4"} flex-1 border-t border-dashed border-line`} />
                     ) : (
-                      <div className="min-w-0 flex-1 space-y-1.5 border-t border-dashed border-line py-1">
+                      <div className="min-w-0 flex-1 space-y-2 border-t border-dashed border-line py-1">
                         {events.map((ev) => {
                           const isOpen = openEventId === ev.id;
                           const creator = members.find((m) => m.id === ev.created_by);
@@ -509,7 +509,7 @@ function KalenderPage() {
                                 type="button"
                                 aria-expanded={isOpen}
                                 onClick={() => setOpenEventId(isOpen ? null : ev.id)}
-                                className="block w-full rounded-xl bg-terra/10 px-3 py-2 text-left"
+                                className="block w-full rounded-xl bg-terra/10 px-2 py-2 text-left"
                               >
                                 <span className="block break-words text-[13px] font-semibold text-ink">
                                   {ev.title}
@@ -530,7 +530,7 @@ function KalenderPage() {
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEditEvent(ev)}
-                                    className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[12px] font-semibold text-ink active:scale-95"
+                                    className="flex h-9 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[12px] font-semibold text-ink active:scale-95"
                                   >
                                     <Pencil size={14} aria-hidden="true" />
                                     Ubah
@@ -538,7 +538,7 @@ function KalenderPage() {
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteEvent(ev.id)}
-                                    className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[12px] font-semibold text-destructive active:scale-95"
+                                    className="flex h-9 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[12px] font-semibold text-destructive active:scale-95"
                                   >
                                     <Trash2 size={14} aria-hidden="true" />
                                     Hapus
@@ -559,7 +559,7 @@ function KalenderPage() {
 
         {/* 4. Agenda Lain Hari Ini Tanpa Jam Spesifik (Tugas & Tagihan) */}
         {(dayTasks.length > 0 || dayBills.length > 0) && (
-          <div className="space-y-2.5 pt-2">
+          <div className="space-y-2 pt-2">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-semibold text-ink">
                 Agenda Lainnya Tanpa Jam ({dayTasks.length + dayBills.length})
@@ -573,8 +573,8 @@ function KalenderPage() {
                 const isDone = t.status === "done";
 
                 return (
-                  <Card key={t.id} className="p-3 bg-surface border border-line flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
+                  <Card key={t.id} className="p-2 bg-surface border border-line flex items-center justify-between">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => toggleTaskStatus(t.id, t.status)}
@@ -613,9 +613,9 @@ function KalenderPage() {
 
               {/* Tagihan Hari Ini */}
               {dayBills.map((b) => (
-                <Card key={b.id} className="p-3 bg-surface border border-line flex items-center justify-between">
+                <Card key={b.id} className="p-2 bg-surface border border-line flex items-center justify-between">
                   <div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <Badge tone={b.paid ? "sage" : "terra"}>
                         {b.paid ? "Lunas" : "Tagihan"}
                       </Badge>

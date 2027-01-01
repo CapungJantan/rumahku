@@ -16,7 +16,7 @@ const CSS = `
 /** Goal sebagai roket: makin dekat ke bulan, makin dekat ke target. */
 export function GoalRockets({ goals }: { goals: Goal[] }) {
   return (
-    <div className="relative overflow-hidden rounded-[28px] bg-[#1F2547] px-2 pt-2 pb-3 text-white">
+    <div className="relative overflow-hidden rounded-[28px] bg-[#1F2547] px-2 pt-2 pb-2 text-white">
       <style>{CSS}</style>
       {STARS.map(([x, y]) => (
         <span key={x} aria-hidden="true" className="absolute size-1 rounded-full bg-white" style={{ left: `${x}%`, top: `${y}%` }} />

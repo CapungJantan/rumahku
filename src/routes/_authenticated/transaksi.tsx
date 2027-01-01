@@ -78,7 +78,7 @@ function TransaksiPage() {
   const [deletingTxBusy, setDeletingTxBusy] = useState(false);
 
   const header = (
-    <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
+    <div className="sticky top-16 z-20 -mx-4 px-4 py-2 bg-bg flex items-center gap-2">
       <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink"><ArrowLeft size={18} /></Link>
       <div className="flex-1 min-w-0">
         <h1 className="text-[18px] font-semibold text-ink leading-tight">Riwayat Transaksi</h1>
@@ -186,10 +186,10 @@ function TransaksiPage() {
 
     return (
     <div className="mx-auto">
-      <Screen className="space-y-3">
+      <Screen className="space-y-2">
         {/* Header Freeze: Judul dan Tombol Filter Rapat & Menetap Bersama */}
-        <div className="sticky top-16 z-20 -mx-5 px-5 pt-2 pb-2.5 bg-bg space-y-2 border-b border-line/40">
-          <div className="flex items-center gap-3">
+        <div className="sticky top-16 z-20 -mx-4 px-4 pt-2 pb-2 bg-bg space-y-2 border-b border-line/40">
+          <div className="flex items-center gap-2">
             <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink">
               <ArrowLeft size={18} />
             </Link>
@@ -227,10 +227,10 @@ function TransaksiPage() {
 
         {invalidRange && <p role="alert" className="text-xs text-terra">Pilih tanggal awal dan akhir yang valid.</p>}
 
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {groupTransactionsByDate(rows).map(([day, items]) => (
             <div key={day} className="rounded-[20px] border border-line bg-surface overflow-hidden">
-              <div className="px-3.5 py-2 text-[12px] font-semibold text-muted bg-sand/50 border-b border-line/60">{dayLabel(day)}</div>
+              <div className="px-4 py-2 text-[12px] font-semibold text-muted bg-sand/50 border-b border-line/60">{dayLabel(day)}</div>
               <div className="divide-y divide-line/60">
                 {items.map((t) => {
                   const w = wallets.find((item) => item.id === t.wallet_id);
@@ -243,15 +243,15 @@ function TransaksiPage() {
                       label={`Pilih transaksi ${t.note || cat?.name || t.type}`}
                       onEdit={isParent ? () => openEdit(t) : undefined}
                       onDelete={isParent ? () => { setEditingTx(null); setDeletingTx(t); } : undefined}
-                      className={`p-3 flex items-center justify-between gap-2 ${isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"}`}
+                      className={`p-2 flex items-center justify-between gap-2 ${isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"}`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center ${isIncome ? "bg-sage/15 text-sage" : isTransfer ? "bg-sand/70 text-ink" : "bg-terra/15 text-terra"}`}>
                           {isIncome ? <BanknoteArrowDown size={16} aria-hidden="true" /> : isTransfer ? <Repeat2 size={16} aria-hidden="true" /> : <BanknoteArrowUp size={16} aria-hidden="true" />}
                         </span>
                         <div className="min-w-0">
                           <div className="text-[13px] font-semibold text-ink truncate">{t.note || cat?.name || (isTransfer ? "Transfer Saldo" : "Transaksi")}</div>
-                          <div className="text-[11px] text-muted flex items-center gap-1.5 truncate">
+                          <div className="text-[11px] text-muted flex items-center gap-2 truncate">
                             <span className="truncate">{w?.name || "Dompet"}</span>
                             {cat && (<><span>•</span><span className="truncate">{cat.name}</span></>)}
                           </div>
@@ -290,7 +290,7 @@ function TransaksiPage() {
         <Sheet open onClose={() => { if (!savingTx) setEditingTx(null); }} title="Edit Transaksi" className="!pb-4 [&_h2]:!text-[20px]">
           <form
             onSubmit={handleSave}
-            className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 [&>label]:min-w-0 [&_label]:space-y-1 [&_label>span]:text-[12px] [&_input]:h-10 [&_input]:rounded-lg [&_input]:px-3 [&_input]:text-base [&_select]:h-10 [&_select]:rounded-lg [&_select]:pl-3 [&_select]:pr-8 [&_select]:text-base [&_select]:truncate"
+            className="grid min-w-0 grid-cols-2 gap-x-2 gap-y-2 [&>label]:min-w-0 [&_label]:space-y-1 [&_label>span]:text-[12px] [&_input]:h-10 [&_input]:rounded-lg [&_input]:px-2 [&_input]:text-base [&_select]:h-10 [&_select]:rounded-lg [&_select]:pl-2 [&_select]:pr-8 [&_select]:text-base [&_select]:truncate"
           >
             {editTxType === "transfer" ? (
               <>
@@ -350,8 +350,8 @@ function TransaksiPage() {
             </div>
 
             <div className="col-span-2 flex gap-2 pt-1">
-              <Btn type="button" variant="ghost" className="h-10 flex-1 rounded-lg px-3 text-[14px]" onClick={() => setEditingTx(null)}>Batal</Btn>
-              <Btn type="submit" className="h-10 flex-1 rounded-lg px-3 text-[14px]" disabled={savingTx}>{savingTx ? "Menyimpan..." : "Simpan"}</Btn>
+              <Btn type="button" variant="ghost" className="h-10 flex-1 rounded-lg px-2 text-[14px]" onClick={() => setEditingTx(null)}>Batal</Btn>
+              <Btn type="submit" className="h-10 flex-1 rounded-lg px-2 text-[14px]" disabled={savingTx}>{savingTx ? "Menyimpan..." : "Simpan"}</Btn>
             </div>
           </form>
         </Sheet>
@@ -359,7 +359,7 @@ function TransaksiPage() {
 
       {deletingTx && (
         <Sheet open onClose={() => { if (!deletingTxBusy) setDeletingTx(null); }} title="Hapus Transaksi">
-          <div className="p-3 rounded-xl border border-destructive/30 bg-destructive/5 space-y-2">
+          <div className="p-2 rounded-xl border border-destructive/30 bg-destructive/5 space-y-2">
             <p className="text-[13px] font-semibold text-ink">Hapus transaksi ini?</p>
             <p className="text-[12px] text-muted leading-relaxed">Tindakan ini tidak bisa dibatalkan. Catatan dan saldo dompet terkait akan disesuaikan otomatis.</p>
             <div className="flex gap-2 pt-2">

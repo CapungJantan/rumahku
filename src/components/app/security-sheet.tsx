@@ -204,7 +204,7 @@ export function SecuritySheet({
                 ? "Kunci aplikasi bila tidak dipakai selama:"
                 : "Aktif setelah PIN atau biometrik dipasang."}
             </p>
-            <div className="flex gap-1.5 mt-2">
+            <div className="flex gap-2 mt-2">
               {AUTO_LOCK_OPTIONS.map((o) => (
                 <Chip
                   key={o.ms}
@@ -259,7 +259,7 @@ export function SecuritySheet({
       )}
 
       {view === "password" && (
-        <form onSubmit={submitPassword} className="space-y-3">
+        <form onSubmit={submitPassword} className="space-y-2">
           <TextInput
             type="password"
             autoComplete="current-password"

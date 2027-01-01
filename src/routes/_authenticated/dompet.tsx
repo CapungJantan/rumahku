@@ -71,7 +71,7 @@ function DompetPage() {
   }
 
   const header = (canAdd: boolean) => (
-    <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
+    <div className="sticky top-16 z-20 -mx-4 px-4 py-2 bg-bg flex items-center gap-2">
       <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink"><ArrowLeft size={18} /></Link>
       <div className="flex-1 min-w-0">
         <h1 className="text-[18px] font-semibold text-ink leading-tight">Dompet & Rekening</h1>
@@ -152,15 +152,15 @@ function DompetPage() {
       <Screen className="space-y-4">
         {header(true)}
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <Card className="p-3.5 bg-surface border border-line">
+        <div className="grid grid-cols-2 gap-2">
+          <Card className="p-4 bg-surface border border-line">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[10px] text-muted font-semibold uppercase">Total Saldo</span>
-              <span className="-my-2.5 -mr-2"><BalanceToggle /></span>
+              <span className="-my-2 -mr-2"><BalanceToggle /></span>
             </div>
             <span className="text-[14px] font-semibold text-ink mt-1 block"><Balance value={total} /></span>
           </Card>
-          <Card className="p-3.5 bg-surface border border-line">
+          <Card className="p-4 bg-surface border border-line">
             <span className="text-[10px] text-muted font-semibold uppercase block">Tagihan Kartu</span>
             <span className="text-[14px] font-semibold text-terra mt-1 block"><Balance value={cardDebt} /></span>
           </Card>
@@ -202,7 +202,7 @@ function DompetPage() {
 
       {showAdd && (
         <Sheet open onClose={() => setShowAdd(false)} title="Tambah Dompet">
-          <form onSubmit={handleAdd} className="space-y-3">
+          <form onSubmit={handleAdd} className="space-y-2">
             <Field label="Nama Dompet / Bank">
               <TextInput placeholder="Contoh: BCA Utama, Gopay, Kas Tunai" value={wName} onChange={(e) => setWName(e.target.value)} required />
             </Field>
@@ -258,7 +258,7 @@ function DompetPage() {
 
       {walletToDelete && (
         <Sheet open onClose={() => { if (!deleting) setWalletToDelete(null); }} title="Hapus Dompet">
-          <div className="p-4 rounded-2xl border border-destructive/30 bg-destructive/5 space-y-3">
+          <div className="p-4 rounded-2xl border border-destructive/30 bg-destructive/5 space-y-2">
             <p className="text-[13px] font-semibold text-ink">Hapus dompet &ldquo;{walletToDelete.name}&rdquo;?</p>
             <p className="text-[12px] text-muted leading-relaxed">
               Tindakan ini tidak bisa dibatalkan. Riwayat transaksi lama tetap tersimpan, namun dompet tidak akan muncul lagi di pencatatan baru.
@@ -337,7 +337,7 @@ function WalletSheet({ wallet, sources, familyId, memberId, canDelete, onDelete,
         </p>
 
         {card && card.debt > 0 && (
-          <form onSubmit={pay} className="space-y-2.5">
+          <form onSubmit={pay} className="space-y-2">
             <Field label="Bayar dari">
               <Select value={from} onChange={(e) => setFrom(e.target.value)}>
                 {sources.map((w) => <option key={w.id} value={w.id}>{w.name} ({rp(w.balance)})</option>)}
@@ -350,7 +350,7 @@ function WalletSheet({ wallet, sources, familyId, memberId, canDelete, onDelete,
         )}
 
         {card && (
-          <div className="space-y-2.5 border-t border-line pt-3">
+          <div className="space-y-2 border-t border-line pt-2">
             <Field label="Limit kartu (Rp)"><TextInput inputMode="numeric" value={limit} onChange={(e) => setLimit(fmtAmountInput(e.target.value))} /></Field>
             <div className="grid grid-cols-2 gap-2">
               <Field label="Tgl cetak"><DaySelect value={statement} onChange={setStatement} /></Field>
@@ -363,9 +363,9 @@ function WalletSheet({ wallet, sources, familyId, memberId, canDelete, onDelete,
           </div>
         )}
 
-        <div className="space-y-1.5 border-t border-line pt-3">
+        <div className="space-y-2 border-t border-line pt-2">
           <span className="text-[11px] text-muted block">Warna</span>
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-7 gap-2">
             {WALLET_PALETTE.map((pal) => (
               <button key={pal.id} type="button" disabled={busy} title={pal.label} aria-label={pal.label}
                 onClick={() => void update({ color: pal.id }, "Warna dompet berhasil diubah!")}

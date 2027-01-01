@@ -27,9 +27,9 @@ export function TransactionExport({ filters, wallets, categories, period, disabl
     finally { setBusy(false); }
   }
   return <div className="flex flex-wrap items-center gap-2 py-1">
-    <Btn variant="secondary" className="h-9 px-3 text-xs" disabled={busy || disabled} onClick={() => void prepare("pdf")}><FileText size={15} />PDF</Btn>
-    <Btn variant="secondary" className="h-9 px-3 text-xs" disabled={busy || disabled} onClick={() => void prepare("xlsx")}><FileSpreadsheet size={15} />Excel</Btn>
+    <Btn variant="secondary" className="h-9 px-2 text-xs" disabled={busy || disabled} onClick={() => void prepare("pdf")}><FileText size={15} />PDF</Btn>
+    <Btn variant="secondary" className="h-9 px-2 text-xs" disabled={busy || disabled} onClick={() => void prepare("xlsx")}><FileSpreadsheet size={15} />Excel</Btn>
     {busy && <span className="text-xs text-muted" role="status">Menyiapkan berkas…</span>}
-    {ready && ready.key === key && !disabled && <Btn className="h-9 px-3 text-xs" onClick={() => { void deliverTransactionFile(ready.blob, ready.name); }}><Download size={15} />Unduh {ready.name.endsWith("pdf") ? "PDF" : "Excel"}</Btn>}
+    {ready && ready.key === key && !disabled && <Btn className="h-9 px-2 text-xs" onClick={() => { void deliverTransactionFile(ready.blob, ready.name); }}><Download size={15} />Unduh {ready.name.endsWith("pdf") ? "PDF" : "Excel"}</Btn>}
   </div>;
 }

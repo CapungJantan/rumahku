@@ -119,7 +119,7 @@ export function PhotoCropper({
     <Sheet open={!!file} onClose={busy ? () => {} : onCancel} title={title}>
       <div className="flex flex-col items-center gap-4">
         <div
-          className={`relative shrink-0 cursor-grab touch-none select-none overflow-hidden bg-sand active:cursor-grabbing ${shape === "circle" ? "rounded-2xl" : "-mx-5"}`}
+          className={`relative shrink-0 cursor-grab touch-none select-none overflow-hidden bg-sand active:cursor-grabbing ${shape === "circle" ? "rounded-2xl" : "-mx-4"}`}
           style={FRAME}
           onPointerDown={handleDown}
           onPointerMove={handleMove}
@@ -164,7 +164,7 @@ export function PhotoCropper({
             <span className="pointer-events-none absolute inset-0 border-2 border-white bg-gradient-to-b from-transparent from-40% to-bg" />
           )}
         </div>
-        <label className="flex w-full items-center gap-3 text-[12px] text-muted">
+        <label className="flex w-full items-center gap-2 text-[12px] text-muted">
           Zoom
           <input
             type="range"

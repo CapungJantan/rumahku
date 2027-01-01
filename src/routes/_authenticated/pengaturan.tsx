@@ -65,7 +65,7 @@ function PengaturanPage() {
 
   return (
     <div className="min-h-screen mx-auto">
-      <Screen className="space-y-5 pt-3">
+      <Screen className="space-y-4 pt-2">
         {/* Ringkasan Akun */}
         <Card className="bg-surface border border-line p-4 space-y-0.5">
           <p className="font-semibold text-[15px] break-words">{meName}</p>
@@ -103,7 +103,7 @@ function PengaturanPage() {
         <div className="space-y-2">
           <SectionTitle>Akun</SectionTitle>
           {confirmOut ? (
-            <Card className="bg-destructive/10 border border-destructive/20 p-4 text-center space-y-2.5">
+            <Card className="bg-destructive/10 border border-destructive/20 p-4 text-center space-y-2">
               <p className="text-[13px] text-destructive font-medium">
                 Yakin keluar dari Ruma? Data keluarga tetap tersimpan dan kamu bisa masuk lagi
                 kapan saja.

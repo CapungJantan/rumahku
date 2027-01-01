@@ -106,7 +106,7 @@ function AsetPage() {
   return (
     <div className="mx-auto">
       <Screen className="space-y-4">
-        <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
+        <div className="sticky top-16 z-20 -mx-4 px-4 py-2 bg-bg flex items-center gap-2">
           <Link
             to="/keuangan"
             aria-label="Kembali"
@@ -141,7 +141,7 @@ function AsetPage() {
           </div>
 
           {gold.data ? (
-            <div className="grid grid-cols-2 gap-3 pt-0.5">
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
               <div>
                 <span className="block text-[10px] font-semibold uppercase text-muted">
                   Harga Jual
@@ -150,7 +150,7 @@ function AsetPage() {
                   <Money value={gold.data.sellPrice} />
                 </div>
               </div>
-              <div className="border-l border-line pl-3">
+              <div className="border-l border-line pl-2">
                 <span className="block text-[10px] font-semibold uppercase text-muted">
                   Buyback
                 </span>
@@ -192,7 +192,7 @@ function AsetPage() {
             Data aset hanya bisa dilihat orang tua.
           </Card>
         ) : q.isError ? (
-          <Card className="p-6 text-center text-[13px] text-muted border border-line space-y-3">
+          <Card className="p-6 text-center text-[13px] text-muted border border-line space-y-2">
             <p>
               {isMissingTable(q.error)
                 ? "Menu Aset belum aktif: database-nya belum dibuat (lihat docs/lovable-aset.md)."
@@ -206,8 +206,8 @@ function AsetPage() {
           <p className="text-[13px] text-muted text-center py-6">Memuat…</p>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Card className="p-3.5 border border-line">
+            <div className="grid grid-cols-2 gap-2">
+              <Card className="p-4 border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase">
                   Total nilai aset
                 </span>
@@ -215,7 +215,7 @@ function AsetPage() {
                   <Money value={total} />
                 </span>
               </Card>
-              <Card className="p-3.5 border border-line">
+              <Card className="p-4 border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase">Usulan biaya</span>
                 <span className="text-[15px] font-semibold text-terra block mt-1">
                   <Money value={proposedTotal(expenses)} />
@@ -248,7 +248,7 @@ function AsetPage() {
                   );
                 })}
               </nav>
-              <div className="min-w-0 space-y-2.5">
+              <div className="min-w-0 space-y-2">
                 {shown.length === 0 && (
                   <Card className="p-6 text-center text-[13px] text-muted border border-line">
                     Belum ada aset di sini. Tekan Tambah untuk mencatat.
@@ -261,7 +261,7 @@ function AsetPage() {
                   const gain = Number(a.buy_value) > 0 ? value - Number(a.buy_value) : null;
                   const { Icon: CategoryIcon, color } = CATEGORY_ICONS[a.category];
                   return (
-                    <Card key={a.id} className="p-3 border border-line space-y-2">
+                    <Card key={a.id} className="p-2 border border-line space-y-2">
                       <div className="flex items-center gap-2">
                         <span className="w-9 h-9 shrink-0 rounded-full bg-sand/70 grid place-items-center">
                           <CategoryIcon size={17} className={color} aria-hidden="true" />
@@ -362,7 +362,7 @@ function AsetPage() {
                         <button
                           type="button"
                           onClick={() => setAdding({ asset: a, kind: "maintenance" })}
-                          className="min-w-0 rounded-[16px] bg-sage/15 text-sage py-2.5 flex flex-col items-center gap-1 text-[11px] font-semibold active:scale-95 transition-transform"
+                          className="min-w-0 rounded-[16px] bg-sage/15 text-sage py-2 flex flex-col items-center gap-1 text-[11px] font-semibold active:scale-95 transition-transform"
                         >
                           <Wrench size={18} aria-hidden="true" />
                           Perawatan
@@ -370,7 +370,7 @@ function AsetPage() {
                         <button
                           type="button"
                           onClick={() => setAdding({ asset: a, kind: "pajak" })}
-                          className="min-w-0 rounded-[16px] bg-terra/15 text-terra py-2.5 flex flex-col items-center gap-1 text-[11px] font-semibold active:scale-95 transition-transform"
+                          className="min-w-0 rounded-[16px] bg-terra/15 text-terra py-2 flex flex-col items-center gap-1 text-[11px] font-semibold active:scale-95 transition-transform"
                         >
                           <ReceiptText size={18} aria-hidden="true" />
                           Pajak
@@ -476,7 +476,7 @@ function AssetSheet({
 
   return (
     <Sheet open onClose={onClose} title={asset ? "Ubah aset" : "Tambah aset"}>
-      <form onSubmit={submit} className="space-y-1.5">
+      <form onSubmit={submit} className="space-y-2">
         <Field label="Jenis">
           <Select value={category} onChange={(e) => setCategory(e.target.value as AssetCategory)}>
             {ASSET_CATEGORIES.map((c) => (
@@ -634,7 +634,7 @@ function ExpenseSheet({
   return (
     <Sheet open onClose={onClose} title={title}>
       <form onSubmit={submit} className="space-y-2">
-        <div className={`rounded-[22px] p-4 flex items-center gap-3 ${tone}`}>
+        <div className={`rounded-[22px] p-4 flex items-center gap-2 ${tone}`}>
           <span className="w-11 h-11 shrink-0 rounded-full bg-surface grid place-items-center">
             <KindIcon size={20} aria-hidden="true" />
           </span>
@@ -658,7 +658,7 @@ function ExpenseSheet({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggle(`${kind}|${item}`)}
-                className={`min-w-0 rounded-[16px] border p-3 flex items-center gap-2 text-left text-[12px] font-medium text-ink ${active ? activeTone : "border-line bg-surface"}`}
+                className={`min-w-0 rounded-[16px] border p-2 flex items-center gap-2 text-left text-[12px] font-medium text-ink ${active ? activeTone : "border-line bg-surface"}`}
               >
                 <span
                   className={`w-5 h-5 shrink-0 rounded-full grid place-items-center ${active ? tone : "bg-sand/60"}`}

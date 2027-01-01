@@ -59,7 +59,7 @@ function AnggaranPage() {
   return (
     <div className="mx-auto">
       <Screen className="space-y-4">
-        <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
+        <div className="sticky top-16 z-20 -mx-4 px-4 py-2 bg-bg flex items-center gap-2">
           <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink"><ArrowLeft size={18} /></Link>
           <div className="flex-1 min-w-0">
             <h1 className="text-[18px] font-semibold text-ink leading-tight">Anggaran Bulanan</h1>
@@ -71,12 +71,12 @@ function AnggaranPage() {
           <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">Buat atau gabung keluarga dulu di Beranda.</Card>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Card className="p-3.5 bg-surface border border-line">
+            <div className="grid grid-cols-2 gap-2">
+              <Card className="p-4 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Dialokasikan</span>
                 <span className="text-[14px] font-semibold text-ink mt-1 block"><Money value={totalBudgeted} /></span>
               </Card>
-              <Card className="p-3.5 bg-surface border border-line">
+              <Card className="p-4 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Terpakai</span>
                 <span className="text-[14px] font-semibold text-terra mt-1 block"><Money value={totalSpent} /></span>
               </Card>
@@ -86,7 +86,7 @@ function AnggaranPage() {
               Sentuh kategori untuk mengatur atau mengubah batas anggarannya.
             </p>
 
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
               {categoryBudgets.map((cat) => {
                 const isEditing = editCatId === cat.id;
 
@@ -102,10 +102,10 @@ function AnggaranPage() {
                         setEditBudgetAmount(cat.budget ? fmtAmountInput(String(cat.budget)) : "");
                       }
                     }}
-                    className="p-3.5 bg-surface border border-line space-y-3 cursor-pointer transition-colors"
+                    className="p-4 bg-surface border border-line space-y-2 cursor-pointer transition-colors"
                   >
                     {/* Ringkasan Informasi Kategori */}
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[14px] font-semibold text-ink truncate">{cat.name}</span>
                       <div className="text-right shrink-0">
                         <span className={`text-[13px] font-semibold ${cat.status.over ? "text-terra" : "text-ink"}`}>
@@ -134,7 +134,7 @@ function AnggaranPage() {
                       <form
                         onSubmit={handleSaveBudget}
                         onClick={(e) => e.stopPropagation()}
-                        className="pt-2.5 border-t border-line/60 space-y-2.5 animate-in fade-in duration-150"
+                        className="pt-2 border-t border-line/60 space-y-2 animate-in fade-in duration-150"
                       >
                         <div className="flex items-center justify-between text-[11px] text-muted">
                           <span className="font-semibold text-ink">Ubah Batas Anggaran</span>
@@ -181,7 +181,7 @@ function AnggaranPage() {
                               e.stopPropagation();
                               setEditCatId(null);
                             }}
-                            className="h-8 px-3 text-[12px] font-medium text-muted hover:text-ink rounded-full border border-line bg-surface transition-colors"
+                            className="h-8 px-2 text-[12px] font-medium text-muted hover:text-ink rounded-full border border-line bg-surface transition-colors"
                           >
                             Batal
                           </button>

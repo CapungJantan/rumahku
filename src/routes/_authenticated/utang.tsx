@@ -68,7 +68,7 @@ function UtangPage() {
       <Card className="p-4 bg-surface border border-line space-y-2">
         <div className="flex items-start justify-between gap-2">
           <span className="text-[14px] font-semibold text-ink">{d.party}</span>
-          <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isP ? "bg-sage/15 text-sage" : "bg-terra/10 text-terra"}`}>{isP ? "Piutang" : "Hutang"}</span>
+          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${isP ? "bg-sage/15 text-sage" : "bg-terra/10 text-terra"}`}>{isP ? "Piutang" : "Hutang"}</span>
         </div>
         <div className="flex items-baseline justify-between">
           <span className="text-[16px] font-semibold text-ink">Sisa <Money value={debtRemaining(d)} /></span>
@@ -86,7 +86,7 @@ function UtangPage() {
           <div className="flex items-center gap-2 pt-1">
             {debtRemaining(d) > 0 && (
               <Btn variant="secondary" className="!h-9 !px-4 text-[13px]" onClick={() => setPayFor(d)}>
-                <WalletIcon size={15} className="mr-1.5 inline" /> {isP ? "Terima" : "Bayar"}
+                <WalletIcon size={15} className="mr-2 inline" /> {isP ? "Terima" : "Bayar"}
               </Btn>
             )}
             <button onClick={() => remove(d)} aria-label={`Hapus ${d.party}`} className="ml-auto w-8 h-8 rounded-full bg-sand/60 text-muted flex items-center justify-center"><Trash2 size={15} /></button>
@@ -99,7 +99,7 @@ function UtangPage() {
   return (
     <div className="mx-auto">
       <Screen className="space-y-4">
-        <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
+        <div className="sticky top-16 z-20 -mx-4 px-4 py-2 bg-bg flex items-center gap-2">
           <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink"><ArrowLeft size={18} /></Link>
           <div className="flex-1 min-w-0">
             <h1 className="text-[18px] font-semibold text-ink leading-tight">Utang & Piutang</h1>
@@ -108,14 +108,14 @@ function UtangPage() {
           {isParent && <Btn className="!h-10 !px-4 text-[13px] shrink-0" onClick={() => setOpen(true)}><Plus size={15} className="mr-1 inline" />Tambah</Btn>}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setFilter((cur) => (cur === "hutang" ? "all" : "hutang"))}
             className="text-left w-full focus:outline-none"
           >
             <Card
-              className={`p-3.5 border ring-2 transition-colors ${
+              className={`p-4 border ring-2 transition-colors ${
                 filter === "hutang"
                   ? "border-terra ring-terra/30 bg-terra/5"
                   : "border-line ring-transparent bg-surface"
@@ -126,7 +126,7 @@ function UtangPage() {
                   Sisa Hutang Kita
                 </span>
                 <span
-                  className={`text-[9px] font-semibold text-terra bg-terra/15 px-1.5 py-0.5 rounded-full leading-none shrink-0 transition-opacity ${
+                  className={`text-[9px] font-semibold text-terra bg-terra/15 px-2 py-0.5 rounded-full leading-none shrink-0 transition-opacity ${
                     filter === "hutang" ? "opacity-100" : "opacity-0 pointer-events-none"
                   }`}
                 >
@@ -145,7 +145,7 @@ function UtangPage() {
             className="text-left w-full focus:outline-none"
           >
             <Card
-              className={`p-3.5 border ring-2 transition-colors ${
+              className={`p-4 border ring-2 transition-colors ${
                 filter === "piutang"
                   ? "border-sage ring-sage/30 bg-sage/5"
                   : "border-line ring-transparent bg-surface"
@@ -156,7 +156,7 @@ function UtangPage() {
                   Sisa Piutang
                 </span>
                 <span
-                  className={`text-[9px] font-semibold text-sage bg-sage/15 px-1.5 py-0.5 rounded-full leading-none shrink-0 transition-opacity ${
+                  className={`text-[9px] font-semibold text-sage bg-sage/15 px-2 py-0.5 rounded-full leading-none shrink-0 transition-opacity ${
                     filter === "piutang" ? "opacity-100" : "opacity-0 pointer-events-none"
                   }`}
                 >
@@ -175,13 +175,13 @@ function UtangPage() {
 
         {list.length > 0 && (
           <Card className="bg-surface border border-line p-0 overflow-hidden">
-            <button onClick={() => setShowParty((v) => !v)} className="w-full flex items-center gap-2 p-3.5 text-[12px] font-semibold text-muted uppercase">
+            <button onClick={() => setShowParty((v) => !v)} className="w-full flex items-center gap-2 p-4 text-[12px] font-semibold text-muted uppercase">
               <Users size={15} /> Ringkasan per pihak <ChevronDown size={16} className={`ml-auto transition-transform ${showParty ? "rotate-180" : ""}`} />
             </button>
             {showParty && (
               <div className="divide-y divide-line border-t border-line">
                 {byParty.map(([name, v]) => (
-                  <div key={name} className="flex justify-between px-3.5 py-2.5 text-[13px]">
+                  <div key={name} className="flex justify-between px-4 py-2 text-[13px]">
                     <span className="text-ink">{name}</span>
                     <span className="text-right">
                       {v.hutang > 0 && <span className="text-terra block"><Money sign="−" value={v.hutang} /></span>}
@@ -214,7 +214,7 @@ function UtangPage() {
                   ))}
                 </div>
               ) : filter === "hutang" ? (
-                <Card className="p-5 text-center text-[13px] text-muted bg-surface border border-line">
+                <Card className="p-4 text-center text-[13px] text-muted bg-surface border border-line">
                   Tidak ada catatan hutang.
                 </Card>
               ) : null
@@ -231,7 +231,7 @@ function UtangPage() {
                   ))}
                 </div>
               ) : filter === "piutang" ? (
-                <Card className="p-5 text-center text-[13px] text-muted bg-surface border border-line">
+                <Card className="p-4 text-center text-[13px] text-muted bg-surface border border-line">
                   Tidak ada catatan piutang.
                 </Card>
               ) : null
@@ -290,7 +290,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
 
   return (
     <Sheet open onClose={onClose} title="Utang Piutang">
-      <form onSubmit={submit} className="space-y-1.5 pt-1">
+      <form onSubmit={submit} className="space-y-2 pt-1">
         {/* Pilihan Chip Utang / Piutang */}
         <div className="flex rounded-full bg-sand/60 p-1 border border-line/60">
           <button
@@ -322,7 +322,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
         </Field>
 
         <Field label="Total">
-          <span className="flex items-center justify-end gap-1.5">
+          <span className="flex items-center justify-end gap-2">
             <span aria-hidden className="text-[13px] text-muted">Rp</span>
             <TextInput inputMode="numeric" placeholder="0" className="!text-[17px] placeholder:!text-[17px] font-semibold" value={total} onChange={(e) => setTotal(fmtAmountInput(e.target.value))} />
           </span>
@@ -347,7 +347,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
         <Field as="div" label="Jatuh tempo">
           <span className="flex items-center justify-end gap-2">
             <TextInput aria-label={isP ? "Jatuh tempo tagih" : "Jatuh tempo bayar"} type="date" className={dateClass} value={due} onChange={(e) => setDue(e.target.value)} />
-            <span className="flex shrink-0 items-center rounded-full bg-surface px-2.5 text-[12px] font-medium text-terra">
+            <span className="flex shrink-0 items-center rounded-full bg-surface px-2 text-[12px] font-medium text-terra">
               H-
               <input aria-label="Ingatkan berapa hari sebelumnya" inputMode="numeric" value={remind} onChange={(e) => setRemind(e.target.value)} className="h-7 w-6 bg-transparent !text-[12px] outline-none" />
             </span>
@@ -375,7 +375,7 @@ function AddDebtSheet({ onClose, fin, onDone }: { onClose: () => void; fin: Fin;
         </Field>
     
         {/* Tombol Batal & Simpan Berdampingan */}
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
+        <div className="grid grid-cols-2 gap-2 pt-1">
           <button
             type="button"
             onClick={onClose}
@@ -422,7 +422,7 @@ function PaySheet({ debt, fin, onClose, onDone }: { debt: Debt; fin: Fin; onClos
 
   return (
     <Sheet open onClose={onClose} title={`${isP ? "Terima dari" : "Bayar ke"} ${debt.party}`}>
-      <form onSubmit={submit} className="space-y-3.5">
+      <form onSubmit={submit} className="space-y-4">
         <p className="text-[12px] text-muted">Sisa <Money value={debtRemaining(debt)} /></p>
         <Field label="Nominal (Rp)"><TextInput inputMode="numeric" value={amount} onChange={(e) => setAmount(fmtAmountInput(e.target.value))} /></Field>
         <Field label={isP ? "Masuk ke dompet" : "Bayar dari dompet"}>

@@ -69,9 +69,9 @@ function LaporanPage() {
 
   return (
     <div className="mx-auto">
-      <Screen className="space-y-3">
-        <div className="sticky top-16 z-20 -mx-5 px-5 pt-2 pb-2.5 bg-bg space-y-2 border-b border-line/40">
-          <div className="flex items-center gap-3">
+      <Screen className="space-y-2">
+        <div className="sticky top-16 z-20 -mx-4 px-4 pt-2 pb-2 bg-bg space-y-2 border-b border-line/40">
+          <div className="flex items-center gap-2">
             <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink">
               <ArrowLeft size={18} />
             </Link>
@@ -92,7 +92,7 @@ function LaporanPage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           <Btn variant="secondary" className="whitespace-nowrap !px-2 !text-[13px]" disabled={!report || working !== null} onClick={() => prepare("xlsx")}>
             <Download size={16} /> {working === "xlsx" ? "Menyiapkan…" : "Ekspor Excel"}
           </Btn>
@@ -107,7 +107,7 @@ function LaporanPage() {
         )}
 
         {isError ? (
-          <Card className="p-6 text-center space-y-3 text-[13px] text-muted">
+          <Card className="p-6 text-center space-y-2 text-[13px] text-muted">
             <p>Laporan belum bisa dimuat.</p>
             <Btn variant="soft" onClick={() => void refetch()}>Coba lagi</Btn>
           </Card>
@@ -117,7 +117,7 @@ function LaporanPage() {
           </Card>
         ) : (
           <>
-            <Card className="p-3.5 bg-surface border border-line">
+            <Card className="p-4 bg-surface border border-line">
               <div className="flex items-center justify-between">
                 <h2 className="text-[15px] font-semibold">Tren 6 bulan</h2>
                 <p className="text-[12px]">
@@ -136,7 +136,7 @@ function LaporanPage() {
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-              <div className="flex flex-wrap justify-between gap-x-3 text-[13px] mt-1">
+              <div className="flex flex-wrap justify-between gap-x-2 text-[13px] mt-1">
                 <span>Masuk <b style={{ color: INCOME }}><Money value={report.totalIncome} /></b></span>
                 <span>Keluar <b style={{ color: EXPENSE }}><Money value={report.totalExpense} /></b></span>
               </div>
@@ -146,7 +146,7 @@ function LaporanPage() {
 
             <CalendarCard report={report} selected={selectedDay} onSelect={setSelectedDay} categories={data!.categories} wallets={data!.wallets} />
 
-            <Card className="p-3.5 bg-surface border border-line space-y-2.5">
+            <Card className="p-4 bg-surface border border-line space-y-2">
               <h2 className="text-[15px] font-semibold">Rekap per kategori</h2>
               <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
                 <Chip active={kind === "expense"} onClick={() => setKind("expense")}>Pengeluaran</Chip>
@@ -170,12 +170,12 @@ function LaporanPage() {
               )}
             </Card>
 
-            <Card className="p-3.5 bg-surface border border-line space-y-2.5">
+            <Card className="p-4 bg-surface border border-line space-y-2">
               <h2 className="text-[15px] font-semibold">Rekap per dompet</h2>
               {report.wallets.map((w) => (
-                <div key={w.id} className="rounded-2xl bg-bg p-3">
-                  <p className="text-[14px] font-semibold mb-1.5 truncate">{w.name}</p>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[12px]">
+                <div key={w.id} className="rounded-2xl bg-bg p-2">
+                  <p className="text-[14px] font-semibold mb-2 truncate">{w.name}</p>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
                     {([
                       ["Masuk", w.income, INCOME],
                       ["Keluar", w.expense, EXPENSE],
@@ -232,7 +232,7 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
   });
 
   return (
-    <Card className="p-3.5 bg-surface border border-line">
+    <Card className="p-4 bg-surface border border-line">
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-semibold">Tren harian</h2>
         <p className="text-[12px]">
@@ -244,7 +244,7 @@ function DailyTrendCard({ report }: { report: ReturnType<typeof buildReport> }) 
         </p>
       </div>
       <div
-        className="h-[190px] mt-3"
+        className="h-[190px] mt-2"
         role="img"
         aria-label={`Grafik pemasukan dan pengeluaran harian ${monthName(report.month)}`}
       >
@@ -361,9 +361,9 @@ function CalendarCard({
       };
 
   return (
-    <Card className="px-1.5 py-3 bg-surface border border-line">
+    <Card className="px-2 py-2 bg-surface border border-line">
       <h2 className="text-[15px] font-semibold px-2 pb-2">Kalender</h2>
-      <div className="mx-2 mb-2.5 grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
+      <div className="mx-2 mb-2 grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
         <Chip active={kind === "expense"} onClick={() => setKind("expense")}>Pengeluaran</Chip>
         <Chip active={kind === "income"} onClick={() => setKind("income")}>Pemasukan</Chip>
       </div>
@@ -397,18 +397,18 @@ function CalendarCard({
         {[1, 2, 3, 4, 5].map((level) => <span key={level} className="w-3.5 h-3.5 rounded-[2px]" style={{ background: heatColor(kind, level) }} />)}
         <span className="ml-0.5">Banyak</span>
       </div>
-      <div className="mx-2 mt-2.5 pt-2.5 border-t border-line text-[13px] space-y-1.5">
+      <div className="mx-2 mt-2 pt-2 border-t border-line text-[13px] space-y-2">
         <p className="font-semibold">{dayLong(parseDate(day))}</p>
         {group.items.length === 0 ? (
           <p className="text-muted text-[12px]">Tidak ada {group.title.toLowerCase()}.</p>
         ) : (
-          <section className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between gap-3 text-[16px] font-bold" style={{ color: group.color }}>
+          <section className="space-y-2 pt-1">
+            <div className="flex items-center justify-between gap-2 text-[16px] font-bold" style={{ color: group.color }}>
               <h3 className="uppercase">{group.title}</h3>
               <span><Money value={group.items.reduce((sum, item) => sum + item.amount, 0)} /></span>
             </div>
             {group.items.map((item) => (
-              <div key={item.id} className="flex justify-between gap-3 text-[12px] font-light text-ink/80">
+              <div key={item.id} className="flex justify-between gap-2 text-[12px] font-light text-ink/80">
                 <span className="min-w-0 truncate">{item.title}</span>
                 <span className="shrink-0"><Money sign={group.sign} value={item.amount} widest={Math.max(...group.items.map((i) => i.amount))} /></span>
               </div>

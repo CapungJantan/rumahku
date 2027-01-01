@@ -15,5 +15,5 @@ function Gabung() {
     if (kode) saveInvite(kode);
     navigate({ to: "/beranda", replace: true });
   }, [kode, navigate]);
-  return <p className="p-8 text-center text-muted">Membuka undangan…</p>;
+  return <p className="p-6 text-center text-muted">Membuka undangan…</p>;
 }

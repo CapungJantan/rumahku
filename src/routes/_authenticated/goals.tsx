@@ -73,7 +73,7 @@ function GoalsPage() {
     return (
       <div className="min-h-screen mx-auto overflow-x-hidden">
         <Header title="Goals & Arisan" />
-        <Screen className="pt-8 text-center text-sm text-muted">Memuat data...</Screen>
+        <Screen className="pt-6 text-center text-sm text-muted">Memuat data...</Screen>
       </div>
     );
   }
@@ -232,7 +232,7 @@ function GoalsPage() {
   return (
     <div className="min-h-screen mx-auto">
       <Screen className="space-y-4">
-        <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
+        <div className="sticky top-16 z-20 -mx-4 px-4 py-2 bg-bg flex items-center gap-2">
           <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink"><ArrowLeft size={18} /></Link>
           <div className="flex-1 min-w-0">
             <h1 className="text-[18px] font-semibold text-ink leading-tight">Goals & Arisan</h1>
@@ -241,7 +241,7 @@ function GoalsPage() {
         </div>
 
         {/* Ringkasan Akumulasi Impian */}
-        <Card className="bg-sand/40 border border-line p-4 space-y-3 shadow-float">
+        <Card className="bg-sand/40 border border-line p-4 space-y-2 shadow-float">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
@@ -263,7 +263,7 @@ function GoalsPage() {
         </Card>
 
         {/* Tab Pilihan */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           <Chip active={activeTab === "goals"} onClick={() => setActiveTab("goals")}>
             Target Tabungan ({goals.length})
           </Chip>
@@ -274,7 +274,7 @@ function GoalsPage() {
 
         {/* TAB 1: TARGET TABUNGAN (GOALS) */}
         {activeTab === "goals" && (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <SectionTitle>Daftar Impian Keluarga</SectionTitle>
               <button
@@ -282,13 +282,13 @@ function GoalsPage() {
                   setGoalOwnerId(me.id);
                   setSheetMode("new_goal");
                 }}
-                className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
+                className="text-[12px] font-semibold text-terra bg-sand/60 px-2 py-1 rounded-full active:opacity-75"
               >
                 + Buat Target
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2">
               {goals.map((g) => {
                 const targetVal = Number(g.target || 1);
                 const savedVal = Number(g.saved || 0);
@@ -296,10 +296,10 @@ function GoalsPage() {
                 const owner = members.find((m) => m.id === g.owner_member_id);
 
                 return (
-                  <Card key={g.id} className="p-4 bg-surface border border-line space-y-3">
+                  <Card key={g.id} className="p-4 bg-surface border border-line space-y-2">
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <span className="font-bold text-[15px] text-ink">{g.name}</span>
                           <Badge tone="terra">{g.category}</Badge>
                         </div>
@@ -319,7 +319,7 @@ function GoalsPage() {
                     </div>
 
                     {g.monthly > 0 && (
-                      <div className="text-[11px] text-muted bg-sand/30 px-2.5 py-1.5 rounded-xl flex items-center justify-between">
+                      <div className="text-[11px] text-muted bg-sand/30 px-2 py-2 rounded-xl flex items-center justify-between">
                         <span>Rekomendasi Setoran:</span>
                         <span className="font-semibold text-ink"><Money value={g.monthly} /> / bln</span>
                       </div>
@@ -339,7 +339,7 @@ function GoalsPage() {
                           setDepositAmount("");
                           setSheetMode("deposit");
                         }}
-                        className="text-[12px] font-semibold text-white bg-terra px-3 py-1 rounded-full shadow-sm active:scale-95 transition-transform"
+                        className="text-[12px] font-semibold text-white bg-terra px-2 py-1 rounded-full shadow-sm active:scale-95 transition-transform"
                       >
                         + Setor Tabungan
                       </button>
@@ -349,7 +349,7 @@ function GoalsPage() {
               })}
 
               {goals.length === 0 && (
-                <Card className="p-8 text-center text-muted text-[13px] bg-surface/60 border border-line">
+                <Card className="p-6 text-center text-muted text-[13px] bg-surface/60 border border-line">
                   Belum ada target tabungan impian. Mulai buat rencana tabungan untuk liburan, rumah, atau pendidikan!
                 </Card>
               )}
@@ -359,28 +359,28 @@ function GoalsPage() {
 
         {/* TAB 2: ARISAN KELUARGA */}
         {activeTab === "arisan" && (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <SectionTitle>Grup Arisan</SectionTitle>
               <button
                 onClick={() => setSheetMode("new_arisan")}
-                className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
+                className="text-[12px] font-semibold text-terra bg-sand/60 px-2 py-1 rounded-full active:opacity-75"
               >
                 + Buat Arisan
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2">
               {arisanList.map((a) => {
                 const totalParticipants = a.participants?.length || 1;
                 const receivedCount = a.received || 0;
                 const isFinished = receivedCount >= totalParticipants;
 
                 return (
-                  <Card key={a.id} className="p-4 bg-surface border border-line space-y-3">
+                  <Card key={a.id} className="p-4 bg-surface border border-line space-y-2">
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <span className="font-bold text-[15px] text-ink">{a.name}</span>
                           <Badge tone={isFinished ? "sage" : "ink"}>
                             {isFinished ? "Selesai" : a.period}
@@ -412,13 +412,13 @@ function GoalsPage() {
                     {/* Daftar Peserta */}
                     <div className="space-y-1">
                       <span className="text-[11px] font-semibold text-muted block">Peserta Arisan:</span>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-2">
                         {a.participants?.map((p: string, idx: number) => {
                           const hasReceived = idx < receivedCount;
                           return (
                             <span
                               key={`${p}-${idx}`}
-                              className={`text-[11px] px-2.5 py-0.5 rounded-full border ${
+                              className={`text-[11px] px-2 py-0.5 rounded-full border ${
                                 hasReceived
                                   ? "bg-sage/10 text-sage border-sage/30 font-medium"
                                   : "bg-surface text-ink border-line"
@@ -435,7 +435,7 @@ function GoalsPage() {
                       <div className="pt-2 border-t border-line/60 flex justify-end">
                         <button
                           onClick={() => handleNextArisanRound(a.id, receivedCount, totalParticipants)}
-                          className="text-[12px] font-semibold text-ink bg-sand/60 px-3 py-1 rounded-full hover:bg-sand active:scale-95 transition-transform"
+                          className="text-[12px] font-semibold text-ink bg-sand/60 px-2 py-1 rounded-full hover:bg-sand active:scale-95 transition-transform"
                         >
                           🎉 Catat Putaran Selesai (+1)
                         </button>
@@ -446,7 +446,7 @@ function GoalsPage() {
               })}
 
               {arisanList.length === 0 && (
-                <Card className="p-8 text-center text-muted text-[13px] bg-surface/60 border border-line">
+                <Card className="p-6 text-center text-muted text-[13px] bg-surface/60 border border-line">
                   Belum ada grup arisan keluarga. Buat arisan untuk mengelola giliran dan jadwal kocok keluarga secara transparan.
                 </Card>
               )}

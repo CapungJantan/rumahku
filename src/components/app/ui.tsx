@@ -22,7 +22,7 @@ export function Mark({ className }: { className?: string }) {
 }
 export function Brand({ tone = "ink" }: { tone?: "ink" | "surface" }) {
   return (
-    <Link to="/beranda" className={cn("flex items-center gap-1.5 h-7 shrink-0", tone === "ink" ? "text-ink" : "text-surface")} aria-label="Ruma, ke Beranda">
+    <Link to="/beranda" className={cn("flex items-center gap-2 h-7 shrink-0", tone === "ink" ? "text-ink" : "text-surface")} aria-label="Ruma, ke Beranda">
       <Mark className={cn("w-[18px] h-[18px]", tone === "ink" ? "text-terra" : "text-surface")} />
       <Wordmark className="h-[17px]" />
     </Link>
@@ -65,7 +65,7 @@ export function Header({
     return (
     <>
       {/* Header Freeze (Sticky) Berlatar Terakota */}
-      <div className="sticky top-0 z-30 h-16 px-5 flex items-center justify-between bg-terra text-surface shadow-xs">
+      <div className="sticky top-0 z-30 h-16 px-4 flex items-center justify-between bg-terra text-surface shadow-xs">
         {/* Sisi Kiri: Nama Ruma */}
         <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center h-10 min-w-0">
           <Wordmark className="h-[20px]" />
@@ -100,8 +100,8 @@ export function Header({
 
       {/* Lembar Profil */}
       <Sheet open={panel === "profile"} onClose={() => { setPanel("none"); setConfirmOut(false); }} title="Profil">
-        <div className="space-y-3 pb-2">
-          <div className="flex items-center gap-3 bg-sand rounded-[22px] p-4">
+        <div className="space-y-2 pb-2">
+          <div className="flex items-center gap-2 bg-sand rounded-[22px] p-4">
             <Avatar name={meName} size={52} />
             <div className="min-w-0">
               <p className="font-semibold text-[15px] break-words">{meName}</p>
@@ -116,7 +116,7 @@ export function Header({
           {confirmOut ? (
             <div className="bg-terra/10 rounded-[22px] p-4">
               <p className="text-[13px]">Keluar dari Ruma? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p>
-              <div className="flex gap-2 mt-3">
+              <div className="flex gap-2 mt-2">
                 <Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn>
                 <Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn>
               </div>
@@ -149,7 +149,7 @@ export function TabBar() {
     <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
       <div className="mx-auto max-w-[440px] sm:max-w-[640px] px-4 app-tab-offset pointer-events-auto">
         <nav aria-label="Menu utama" className={cn(
-          "h-[var(--app-tab-height)] border border-line shadow-float flex p-1.5 text-[11px] sm:text-[13px] font-medium text-muted rounded-full backdrop-blur-sm transition-colors duration-300",
+          "h-[var(--app-tab-height)] border border-line shadow-float flex p-2 text-[11px] sm:text-[13px] font-medium text-muted rounded-full backdrop-blur-sm transition-colors duration-300",
           scrolling ? "bg-surface/70" : "bg-surface",
         )}>
 
@@ -180,15 +180,15 @@ export function TabBar() {
 
 
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cn("stagger px-5 app-content-clearance space-y-2.5", className)}>{children}</main>;
+  return <main className={cn("stagger px-4 app-content-clearance space-y-2", className)}>{children}</main>;
 }
 
 export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: (() => void) | undefined }) {
-  return <section onClick={onClick} className={cn("bg-surface rounded-[20px] p-3.5", className)}>{children}</section>;
+  return <section onClick={onClick} className={cn("bg-surface rounded-[20px] p-4", className)}>{children}</section>;
 }
 
 export function SectionTitle({ children, action, to, onClick }: { children: ReactNode; action?: string; to?: string; onClick?: () => void }) {
-  const pill = "inline-flex shrink-0 items-center gap-1 rounded-full bg-sand py-1.5 pl-3 pr-2 text-[12px] font-semibold text-terra";
+  const pill = "inline-flex shrink-0 items-center gap-1 rounded-full bg-sand py-2 pl-2 pr-2 text-[12px] font-semibold text-terra";
   const label = <>{action}<ChevronRight size={14} aria-hidden="true" /></>;
   return (
     <div className="flex items-center justify-between gap-2">
@@ -206,7 +206,7 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
 export function Btn({ variant = "primary", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "soft" | "ghost" }) {
   return (
     <button {...p} className={cn(
-      "h-12 rounded-full font-semibold text-[15px] inline-flex items-center justify-center gap-2 px-5 transition-opacity disabled:opacity-50",
+      "h-12 rounded-full font-semibold text-[15px] inline-flex items-center justify-center gap-2 px-4 transition-opacity disabled:opacity-50",
       variant === "primary" && "bg-terra text-surface",
       variant === "secondary" && "bg-surface border border-line text-ink",
       variant === "soft" && "bg-sand text-terra",
@@ -217,7 +217,7 @@ export function Btn({ variant = "primary", className, ...p }: ButtonHTMLAttribut
 
 export function BackRow({ to, title, sub, children }: { to: string; title?: string; sub?: string; children?: ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2">
       <Link to={to} aria-label="Kembali" className="w-11 h-11 rounded-full bg-surface border border-line grid place-items-center shrink-0"><ArrowLeft size={18} /></Link>
       <div className="flex-1 min-w-0">
         {title && <p className="font-display font-semibold text-[20px] leading-tight truncate">{title}</p>}
@@ -255,9 +255,9 @@ export function Field({ label, children, className, icon, action, as: Tag = "lab
     <Tag
       data-field=""
       className={cn(
-        "relative flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-[22px] bg-sand px-4 py-1.5 focus-within:ring-2 focus-within:ring-terra/40 has-[[aria-expanded=true]]:ring-2 has-[[aria-expanded=true]]:ring-terra/40",
+        "relative flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-[22px] bg-sand px-4 py-2 focus-within:ring-2 focus-within:ring-terra/40 has-[[aria-expanded=true]]:ring-2 has-[[aria-expanded=true]]:ring-terra/40",
         // Isian tinggi (cerita, pilihan warna) disusun ke bawah
-        "has-[textarea]:flex-col has-[textarea]:items-stretch has-[textarea]:py-3 has-[>div>.grid]:flex-col has-[>div>.grid]:items-stretch has-[>div>.grid]:py-3",
+        "has-[textarea]:flex-col has-[textarea]:items-stretch has-[textarea]:py-2 has-[>div>.grid]:flex-col has-[>div>.grid]:items-stretch has-[>div>.grid]:py-2",
         "[&_textarea]:!border-0 [&_textarea]:!bg-transparent [&_textarea]:!p-0 [&_textarea]:!ring-0 [&_textarea]:!outline-none",
         className
       )}
@@ -507,7 +507,7 @@ export function CustomSelect({
             ref={listRef}
             role="listbox"
             style={menu}
-            className="fixed z-[101] touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-1.5 shadow-2xl space-y-1"
+            className="fixed z-[101] touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-2 shadow-2xl space-y-1"
           >
             {options.map((opt) => {
               const isSelected = opt.value === value;
@@ -530,7 +530,7 @@ export function CustomSelect({
                         : "hover:bg-sand/60 active:bg-sand text-ink"
                     }`}
                   >
-                    <span className="flex items-center gap-2.5 truncate">
+                    <span className="flex items-center gap-2 truncate">
                       {opt.color && (
                         <span
                           className="w-3 h-3 rounded-full shrink-0"
@@ -576,15 +576,15 @@ export function Avatar({ name, idx = 0, size = 44, ring, src }: { name?: string 
 
 export function Badge({ children, tone = "terra" }: { children: ReactNode; tone?: "terra" | "sage" | "ink" }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap",
+    <span className={cn("inline-flex items-center gap-2 rounded-full px-2 py-1 text-[12px] font-semibold whitespace-nowrap",
       tone === "terra" && "bg-terra/10 text-terra", tone === "sage" && "bg-sage/15 text-sage", tone === "ink" && "bg-ink/80 text-surface")}>{children}</span>
   );
 }
 
 export function Empty({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
   return (
-    <div className="text-center py-8 px-4">
-      <Mark className="w-8 h-8 text-clay mx-auto mb-3" />
+    <div className="text-center py-6 px-4">
+      <Mark className="w-8 h-8 text-clay mx-auto mb-2" />
       <p className="font-semibold">{title}</p>
       {text && <p className="text-muted text-[13px] mt-1">{text}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
@@ -593,7 +593,7 @@ export function Empty({ title, text, action }: { title: string; text?: string; a
 }
 
 export function Loading() {
-  return <div className="space-y-3 pt-2" aria-busy="true" aria-label="Memuat">{[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-[28px] bg-surface/70 animate-pulse" />)}</div>;
+  return <div className="space-y-2 pt-2" aria-busy="true" aria-label="Memuat">{[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-[28px] bg-surface/70 animate-pulse" />)}</div>;
 }
 
 export function Sheet({
@@ -674,7 +674,7 @@ export function Sheet({
         )}
       >
         {(title || !hideClose) && (
-          <div className="sticky top-0 bg-surface pt-4 pb-3 px-5 z-10 flex items-center justify-between border-b border-line/40">
+          <div className="sticky top-0 bg-surface pt-4 pb-2 px-4 z-10 flex items-center justify-between border-b border-line/40">
             {title ? (
               <h2 className="font-display font-semibold text-[20px] text-ink">{title}</h2>
             ) : (
@@ -692,7 +692,7 @@ export function Sheet({
             )}
           </div>
         )}
-        <div className="p-5 flex-1">{children}</div>
+        <div className="p-4 flex-1">{children}</div>
       </div>
     </div>
   );

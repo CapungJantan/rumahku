@@ -23,7 +23,7 @@ export function MenuRow({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`w-full bg-surface border border-line rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all active:scale-[0.98] ${
+      className={`w-full bg-surface border border-line rounded-2xl p-4 flex items-center gap-2 text-left transition-all active:scale-[0.98] ${
         disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-sand/40"
       }`}
     >

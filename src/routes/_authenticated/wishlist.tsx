@@ -199,7 +199,7 @@ function WishlistPage() {
     <div className="mx-auto">
       <Screen className="space-y-4">
         {/* Header Bersih */}
-        <div className="sticky top-16 z-20 -mx-5 px-5 py-2 bg-bg flex items-center gap-3">
+        <div className="sticky top-16 z-20 -mx-4 px-4 py-2 bg-bg flex items-center gap-2">
           <Link to="/keuangan" aria-label="Kembali" className="w-10 h-10 shrink-0 rounded-full border border-line bg-surface flex items-center justify-center text-ink">
             <ArrowLeft size={18} />
           </Link>
@@ -221,12 +221,12 @@ function WishlistPage() {
         {isParent && (
           <>
             {/* Ringkasan Minimalis */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <Card className="p-3.5 bg-surface border border-line">
+            <div className="grid grid-cols-2 gap-2">
+              <Card className="p-4 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Ingin dibeli</span>
                 <span className="text-[17px] font-semibold text-terra mt-1 block">{totals.wantedCount} Barang</span>
               </Card>
-              <Card className="p-3.5 bg-surface border border-line">
+              <Card className="p-4 bg-surface border border-line">
                 <span className="text-[10px] text-muted font-semibold uppercase block">Sudah dibeli ({totals.boughtCount})</span>
                 <span className="text-[14px] font-semibold text-sage mt-1 block"><Money value={totals.boughtTotal} /></span>
               </Card>
@@ -239,7 +239,7 @@ function WishlistPage() {
                   role="button"
                   tabIndex={0}
                   onClick={() => setShowRequestsPopup((prev) => !prev)}
-                  className="w-full text-left bg-[#8FC2EE]/20 border border-[#8FC2EE]/50 rounded-2xl p-3 flex items-center justify-between text-[12px] text-ink active:opacity-85 transition-opacity cursor-pointer select-none"
+                  className="w-full text-left bg-[#8FC2EE]/20 border border-[#8FC2EE]/50 rounded-2xl p-2 flex items-center justify-between text-[12px] text-ink active:opacity-85 transition-opacity cursor-pointer select-none"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="w-2 h-2 rounded-full bg-[#1A4F7C] shrink-0 animate-pulse" />
@@ -253,7 +253,7 @@ function WishlistPage() {
                       e.stopPropagation();
                       setShowRequestsPopup((prev) => !prev);
                     }}
-                    className="px-2.5 py-1 rounded-full bg-[#1A4F7C] text-white font-semibold text-[11px] shrink-0 ml-2 hover:bg-[#153D5E] transition-colors flex items-center gap-1 shadow-sm"
+                    className="px-2 py-1 rounded-full bg-[#1A4F7C] text-white font-semibold text-[11px] shrink-0 ml-2 hover:bg-[#153D5E] transition-colors flex items-center gap-1 shadow-sm"
                   >
                     <span>Lihat</span>
                     <span className="text-[9px]">{showRequestsPopup ? "▲" : "▼"}</span>
@@ -270,7 +270,7 @@ function WishlistPage() {
                     />
                 
                     {/* Posisi absolute tepat di bawah spanduk */}
-                    <div className="absolute top-full left-0 right-0 mt-2 p-3 bg-surface border border-[#8FC2EE]/50 rounded-2xl shadow-xl z-40 space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="absolute top-full left-0 right-0 mt-2 p-2 bg-surface border border-[#8FC2EE]/50 rounded-2xl shadow-xl z-40 space-y-2 animate-in fade-in zoom-in-95 duration-150">
                       <div className="flex items-center justify-between pb-1 border-b border-line/40">
                         <span className="text-[12px] font-semibold text-ink">Daftar Usulan Menunggu</span>
                         <span className="text-[11px] text-muted">{requests.length} usulan</span>
@@ -281,7 +281,7 @@ function WishlistPage() {
                           const requester = members.find((m) => m.id === r.member_id);
                           const isBusy = busyId === r.id;
                           return (
-                            <div key={r.id} className="p-2.5 bg-sand/30 rounded-xl border border-line/50 space-y-2">
+                            <div key={r.id} className="p-2 bg-sand/30 rounded-xl border border-line/50 space-y-2">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                   <span className="text-[13px] font-semibold text-ink block truncate">{r.title}</span>
@@ -293,7 +293,7 @@ function WishlistPage() {
                               </div>
                 
                               {r.reason && (
-                                <p className="text-[11px] text-ink/80 bg-surface/80 p-1.5 rounded-lg italic">
+                                <p className="text-[11px] text-ink/80 bg-surface/80 p-2 rounded-lg italic">
                                   "{r.reason}"
                                 </p>
                               )}
@@ -303,7 +303,7 @@ function WishlistPage() {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => rejectRequest(r.id)}
-                                  className="px-2.5 py-1 text-[11px] font-medium text-muted hover:text-ink transition-colors"
+                                  className="px-2 py-1 text-[11px] font-medium text-muted hover:text-ink transition-colors"
                                 >
                                   Tolak
                                 </button>
@@ -311,7 +311,7 @@ function WishlistPage() {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => approveRequest(r)}
-                                  className="px-3 py-1 text-[11px] font-semibold bg-terra text-white rounded-lg hover:bg-terra/90 transition-colors shadow-sm"
+                                  className="px-2 py-1 text-[11px] font-semibold bg-terra text-white rounded-lg hover:bg-terra/90 transition-colors shadow-sm"
                                 >
                                   {isBusy ? "Memproses…" : "Setujui & Masuk Wishlist"}
                                 </button>
@@ -352,16 +352,16 @@ function WishlistPage() {
         )}
 
         {/* ================= DAFTAR BARANG (AKUN ORANG TUA & ANAK) ================= */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {isLoading ? (
-            <Card className="p-8 text-center text-[13px] text-muted bg-surface border border-line">Memuat daftar wishlist…</Card>
+            <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">Memuat daftar wishlist…</Card>
           ) : isError ? (
             <Card className="p-6 text-center text-[13px] text-terra bg-surface border border-line space-y-2">
               <p>Wishlist belum bisa dimuat.</p>
-              <Btn onClick={() => refetch()} className="mx-auto !h-8 !px-3 text-xs">Coba lagi</Btn>
+              <Btn onClick={() => refetch()} className="mx-auto !h-8 !px-2 text-xs">Coba lagi</Btn>
             </Card>
           ) : shown.length === 0 ? (
-            <Card className="p-8 text-center text-[13px] text-muted bg-surface border border-line">
+            <Card className="p-6 text-center text-[13px] text-muted bg-surface border border-line">
               {!isParent ? (
                 "Belum ada barang impian Anda. Usulkan barang baru lewat menu Keluarga › Permintaan."
               ) : tab === "wanted" ? (
@@ -381,17 +381,17 @@ function WishlistPage() {
               const isEditingThis = editingItem?.id === item.id;
             
               return (
-                <Card key={item.id} className="p-3.5 bg-surface border border-line space-y-3">
+                <Card key={item.id} className="p-4 bg-surface border border-line space-y-2">
                   {/* Baris Informasi Barang & Tombol Aksi */}
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <p className={`text-[14px] font-semibold leading-snug break-words ${bought ? "text-muted line-through" : "text-ink"}`}>
                         {item.name}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-muted">
+                      <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-muted">
                         {category && (
-                          <span className="bg-sand/60 px-1.5 py-0.5 rounded text-ink/80 font-medium">
+                          <span className="bg-sand/60 px-2 py-0.5 rounded text-ink/80 font-medium">
                             {category}
                           </span>
                         )}
@@ -421,7 +421,7 @@ function WishlistPage() {
                               disabled={isBusy}
                               onClick={() => undo(item)}
                               title="Batal beli & pulihkan saldo"
-                              className="p-1.5 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
+                              className="p-2 rounded-full text-muted hover:text-ink hover:bg-sand/40 transition-colors"
                             >
                               <Undo2 size={16} />
                             </button>
@@ -430,7 +430,7 @@ function WishlistPage() {
                               disabled={isBusy}
                               onClick={() => remove(item)}
                               title="Hapus"
-                              className="p-1.5 rounded-full text-muted hover:text-terra hover:bg-terra/10 transition-colors"
+                              className="p-2 rounded-full text-muted hover:text-terra hover:bg-terra/10 transition-colors"
                             >
                               <Trash2 size={16} />
                             </button>
@@ -445,7 +445,7 @@ function WishlistPage() {
                                 setEditingItem(isEditingThis ? null : item);
                               }}
                               title="Ubah & Hapus"
-                              className={`p-1.5 rounded-full transition-colors ${
+                              className={`p-2 rounded-full transition-colors ${
                                 isEditingThis
                                   ? "text-ink bg-sand"
                                   : "text-muted hover:text-ink hover:bg-sand/40"
@@ -459,7 +459,7 @@ function WishlistPage() {
                                 setEditingItem(null);
                                 setBuyingItem(isBuyingThis ? null : item);
                               }}
-                              className="!h-8 !px-3 text-[12px] !bg-sage hover:!bg-sage/90"
+                              className="!h-8 !px-2 text-[12px] !bg-sage hover:!bg-sage/90"
                             >
                               <Check size={14} className="mr-1 inline" /> Beli
                             </Btn>
@@ -666,7 +666,7 @@ function BuyWishlistInline({
   }
 
   return (
-    <form onSubmit={submit} className="pt-2.5 border-t border-line/60 space-y-2.5 animate-in fade-in duration-150">
+    <form onSubmit={submit} className="pt-2 border-t border-line/60 space-y-2 animate-in fade-in duration-150">
       <div className="flex items-center justify-between text-[11px] text-muted">
         <span className="font-semibold text-ink">Catat Pembelian Barang Ini</span>
         <button
@@ -711,7 +711,7 @@ function BuyWishlistInline({
         <button
           type="submit"
           disabled={busy}
-          className="px-3 py-1.5 text-[11px] font-semibold bg-sage text-white rounded-lg hover:bg-sage/90 transition-colors shadow-sm"
+          className="px-2 py-2 text-[11px] font-semibold bg-sage text-white rounded-lg hover:bg-sage/90 transition-colors shadow-sm"
         >
           {busy ? "Memproses…" : "Setuju & Potong Saldo"}
         </button>
@@ -769,7 +769,7 @@ function EditWishlistInline({
   return (
     <form
       onSubmit={submit}
-      className="pt-2.5 border-t border-line/60 space-y-2.5 animate-in fade-in duration-150"
+      className="pt-2 border-t border-line/60 space-y-2 animate-in fade-in duration-150"
     >
       <div className="flex items-center justify-between text-[11px] text-muted">
         <span className="font-semibold text-ink">Ubah Barang</span>
@@ -814,18 +814,18 @@ function EditWishlistInline({
         <button
           type="button"
           onClick={() => onDelete(item)}
-          className="h-8 px-2.5 text-[12px] font-medium text-terra hover:bg-terra/10 rounded-full transition-colors flex items-center gap-1"
+          className="h-8 px-2 text-[12px] font-medium text-terra hover:bg-terra/10 rounded-full transition-colors flex items-center gap-1"
         >
           <Trash2 size={13} />
           <span>Hapus</span>
         </button>
 
         {/* Tombol Batal & Simpan di sebelah kanan */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="h-8 px-3 text-[12px] font-medium text-muted hover:text-ink rounded-full border border-line bg-surface transition-colors"
+            className="h-8 px-2 text-[12px] font-medium text-muted hover:text-ink rounded-full border border-line bg-surface transition-colors"
           >
             Batal
           </button>

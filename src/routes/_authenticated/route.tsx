@@ -142,7 +142,7 @@ function AuthenticatedLayout() {
       {chrome && (
       <>
       {/* Header Freeze Menetap di Seluruh Halaman */}
-      <div data-app-topbar className={`fixed top-0 inset-x-0 z-[60] transition-colors duration-300 ${scrolled ? "bg-terra/90" : "bg-terra"} text-surface h-16 px-5 flex items-center justify-between gap-3 mx-auto`}>
+      <div data-app-topbar className={`fixed top-0 inset-x-0 z-[60] transition-colors duration-300 ${scrolled ? "bg-terra/90" : "bg-terra"} text-surface h-16 px-4 flex items-center justify-between gap-2 mx-auto`}>
         <Link to="/beranda" aria-label="Ruma, ke Beranda" className="flex items-center h-10 min-w-0">
           <Wordmark className="h-[20px]" />
         </Link>
@@ -183,7 +183,7 @@ function AuthenticatedLayout() {
                   <div className="space-y-0.5">
                     <button
                       type="button"
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
+                      className="w-full flex items-center justify-between px-2 py-2 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
                       onClick={() => {
                         setProfileOpen(false);
                         router.navigate({ to: "/pengaturan" });
@@ -197,7 +197,7 @@ function AuthenticatedLayout() {
 
                     <button
                       type="button"
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
+                      className="w-full flex items-center justify-between px-2 py-2 rounded-xl text-[12.5px] hover:bg-sand/60 active:bg-sand transition-colors text-ink"
                       disabled={busy}
                       onClick={handleRefresh}
                     >
@@ -214,7 +214,7 @@ function AuthenticatedLayout() {
                   {confirmOut ? (
                     <div className="bg-destructive/10 rounded-xl p-2 text-center">
                       <p className="text-[11px] text-destructive font-medium">Yakin keluar?</p>
-                      <div className="flex gap-1 mt-1.5">
+                      <div className="flex gap-1 mt-2">
                         <button
                           type="button"
                           className="flex-1 h-7 rounded-lg bg-surface border border-line text-[10.5px] font-medium"
@@ -235,7 +235,7 @@ function AuthenticatedLayout() {
                   ) : (
                     <button
                       type="button"
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[12.5px] text-destructive hover:bg-destructive/10 active:bg-destructive/15 transition-colors font-medium"
+                      className="w-full flex items-center gap-2 px-2 py-2 rounded-xl text-[12.5px] text-destructive hover:bg-destructive/10 active:bg-destructive/15 transition-colors font-medium"
                       onClick={() => setConfirmOut(true)}
                     >
                       <LogOut size={15} />

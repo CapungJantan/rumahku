@@ -15,12 +15,12 @@ type Me = { id: string; family_id: string };
 type WalletBalance = { id: string; balance: number };
 
 // Gaya ringkas & seragam untuk formulir di menu catat cepat
-const inputClass = "h-10 bg-surface px-3.5 text-[13px]";
+const inputClass = "h-10 bg-surface px-4 text-[13px]";
 const dateClass = `${inputClass} block appearance-none text-left leading-[2.5rem] min-w-0 [&::-webkit-date-and-time-value]:text-left`;
 
 function AmountInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <span className="flex items-center justify-end gap-1.5">
+    <span className="flex items-center justify-end gap-2">
       <span aria-hidden className="pointer-events-none text-[13px] font-medium text-ink/50">Rp</span>
       <TextInput
         placeholder="0"
@@ -209,7 +209,7 @@ export function CatatForm({ onDone, type: txType, me, wallets, categories, walle
           label="Kategori"
           className={isAddingCat || isEditingCat ? "py-2 [&>div]:basis-full" : ""}
           action={isAddingCat || isEditingCat ? null : (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               {txCatId && (
                 <button
                   type="button"

@@ -81,7 +81,7 @@ export function Weather() {
   // 04.00 sampai 20.00 hari ini, lalu 00.00 besok (indeks 24).
   const slots = [4, 8, 12, 16, 20, 24].map((i) => ({ hour: `${String(i % 24).padStart(2, "0")}.00`, time: hourly?.time[i], temp: hourly?.temperature_2m[i], code: hourly?.weather_code[i] }));
   return <>
-    <div className="flex items-stretch gap-2.5">
+    <div className="flex items-stretch gap-2">
     <Btn variant="ghost" onClick={() => setOpen(true)} aria-label="Lihat cuaca dan pilih daerah" className="!h-auto !p-0 !pr-2 !rounded-none !bg-transparent !text-surface border-r border-surface/20 flex-col !items-start !justify-start !gap-1 text-left w-[112px] shrink-0 min-w-0">
       <span className="text-[11px] font-normal">Pukul {parts} {zones[timeZone ?? ""] ?? ""}</span>
       <span className="text-[34px] leading-none font-semibold flex items-center gap-2">{current ? `${Math.round(current.temperature_2m)}°` : "—"}{current && <span role="img" aria-label={description(current.weather_code)}><WeatherIcon code={current.weather_code} size={28} /></span>}</span>
@@ -90,7 +90,7 @@ export function Weather() {
     </Btn>
     <ul
       aria-label="Cuaca setiap 4 jam"
-      className="flex-1 min-w-0 grid grid-cols-3 gap-y-2.5 content-between text-center text-[10px]"
+      className="flex-1 min-w-0 grid grid-cols-3 gap-y-2 content-between text-center text-[10px]"
     >
       {slots.map((h, i) => (
         <li
@@ -127,18 +127,18 @@ export function Weather() {
     </div>
     <Sheet open={open} onClose={() => setOpen(false)} title="Cuaca">
       <div className="space-y-4">
-        <div className="bg-terra text-surface rounded-[28px] p-5">
+        <div className="bg-terra text-surface rounded-[28px] p-4">
           <p className="text-[12px] flex items-center gap-1"><MapPin size={14} />{place?.name ?? "Belum ada daerah"}</p>
-          {current ? <><div className="flex justify-between items-center mt-2"><span className="font-display text-[52px]">{Math.round(current.temperature_2m)}°</span><WeatherIcon code={current.weather_code} size={48} /></div><p className="font-semibold">{description(current.weather_code)}</p><p className="text-[11px] opacity-80 mt-1">Terasa {Math.round(current.apparent_temperature)}° · Lembap {current.relative_humidity_2m}% · Angin {Math.round(current.wind_speed_10m)} km/j</p><p className="text-[10px] opacity-75 mt-2">Diperbarui {current.time.slice(11, 16)}</p></> : <p className="mt-3">{weather.isError ? "Cuaca belum tersedia. Coba lagi." : place ? "Memuat cuaca…" : "Pilih daerah untuk melihat cuaca."}</p>}
+          {current ? <><div className="flex justify-between items-center mt-2"><span className="font-display text-[52px]">{Math.round(current.temperature_2m)}°</span><WeatherIcon code={current.weather_code} size={48} /></div><p className="font-semibold">{description(current.weather_code)}</p><p className="text-[11px] opacity-80 mt-1">Terasa {Math.round(current.apparent_temperature)}° · Lembap {current.relative_humidity_2m}% · Angin {Math.round(current.wind_speed_10m)} km/j</p><p className="text-[10px] opacity-75 mt-2">Diperbarui {current.time.slice(11, 16)}</p></> : <p className="mt-2">{weather.isError ? "Cuaca belum tersedia. Coba lagi." : place ? "Memuat cuaca…" : "Pilih daerah untuk melihat cuaca."}</p>}
         </div>
         {weather.isError && <Btn variant="secondary" onClick={() => weather.refetch()}>Coba lagi</Btn>}
-        {nextHours.length > 0 && <div className="grid grid-cols-5 gap-1.5">{nextHours.map((h) => <div key={h.time} className="bg-sand rounded-2xl py-3 flex flex-col items-center gap-1 text-[12px]"><span className="text-muted text-[10px]">{h.time.slice(11, 16)}</span><WeatherIcon code={h.code ?? 0} size={16} /><strong>{Math.round(h.temp ?? 0)}°</strong></div>)}</div>}
+        {nextHours.length > 0 && <div className="grid grid-cols-5 gap-2">{nextHours.map((h) => <div key={h.time} className="bg-sand rounded-2xl py-2 flex flex-col items-center gap-1 text-[12px]"><span className="text-muted text-[10px]">{h.time.slice(11, 16)}</span><WeatherIcon code={h.code ?? 0} size={16} /><strong>{Math.round(h.temp ?? 0)}°</strong></div>)}</div>}
         <Btn variant="secondary" className="w-full" onClick={locate}><LocateFixed size={16} />Gunakan lokasi saya</Btn>
         <div className="relative"><Search className="absolute left-4 top-4 text-terra" size={16} /><TextInput aria-label="Cari kota atau daerah" placeholder="Cari kota atau daerah…" className="pl-11" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         {places.isFetching && <p className="text-muted text-sm">Mencari daerah…</p>}
         {places.isError && <p role="alert" className="text-terra text-sm">Pencarian gagal. Coba lagi.</p>}
         {term.length >= 2 && places.isSuccess && places.data.length === 0 && <p className="text-muted text-sm">Daerah tidak ditemukan.</p>}
-        {places.data?.map((p) => <Btn key={`${p.latitude}-${p.longitude}`} variant="ghost" className="w-full !h-auto py-3 !justify-start !rounded-none border-b border-line text-left" onClick={() => { setPlace(p); setSearch(""); }}><MapPin size={16} /><span><span className="block text-ink">{p.name}</span><span className="block text-[11px] font-normal text-muted">{[p.admin1, p.country].filter(Boolean).join(" · ")}</span></span></Btn>)}
+        {places.data?.map((p) => <Btn key={`${p.latitude}-${p.longitude}`} variant="ghost" className="w-full !h-auto py-2 !justify-start !rounded-none border-b border-line text-left" onClick={() => { setPlace(p); setSearch(""); }}><MapPin size={16} /><span><span className="block text-ink">{p.name}</span><span className="block text-[11px] font-normal text-muted">{[p.admin1, p.country].filter(Boolean).join(" · ")}</span></span></Btn>)}
         <p className="text-muted text-[10px] text-center">Open-Meteo · Waktu setempat</p>
       </div>
     </Sheet>

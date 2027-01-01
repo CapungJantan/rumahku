@@ -77,7 +77,7 @@ export function MemberApproval({ members }: { members: Member[] }) {
   if (pendingMembers.length === 0) return null;
 
   return (
-    <section className="bg-surface rounded-[28px] p-5 border-2 border-terra/30 space-y-4">
+    <section className="bg-surface rounded-[28px] p-4 border-2 border-terra/30 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-terra font-semibold text-[15px]">
           <UserCheck size={18} />
@@ -85,7 +85,7 @@ export function MemberApproval({ members }: { members: Member[] }) {
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2">
         {pendingMembers.map((member) => {
           const chosenRole = selectedRoles[member.id] || "Anak";
           const isBusy =
@@ -94,7 +94,7 @@ export function MemberApproval({ members }: { members: Member[] }) {
           return (
             <div
               key={member.id}
-              className="rounded-2xl bg-sand p-3.5 space-y-3"
+              className="rounded-2xl bg-sand p-4 space-y-2"
             >
               <div>
                 <p className="font-semibold text-[14px]">{member.name}</p>
@@ -116,7 +116,7 @@ export function MemberApproval({ members }: { members: Member[] }) {
                 <Btn
                   type="button"
                   disabled={isBusy}
-                  className="!h-10 !px-3.5"
+                  className="!h-10 !px-4"
                   onClick={() =>
                     approveMutation.mutate({
                       memberId: member.id,
@@ -132,7 +132,7 @@ export function MemberApproval({ members }: { members: Member[] }) {
                   type="button"
                   variant="ghost"
                   disabled={isBusy}
-                  className="!h-10 !px-2.5 text-terra"
+                  className="!h-10 !px-2 text-terra"
                   aria-label="Tolak permintaan"
                   onClick={() => rejectMutation.mutate(member.id)}
                 >

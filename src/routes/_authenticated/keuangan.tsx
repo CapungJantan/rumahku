@@ -391,7 +391,7 @@ function KeuanganPage() {
     <div>
       <Screen className="space-y-6 pt-2">
         {/* Kartu Utama: Kekayaan Keluarga */}
-        <Card className="bg-surface border border-line shadow-float p-5 space-y-4">
+        <Card className="bg-surface border border-line shadow-float p-4 space-y-4">
           <div>
             <div className="flex items-center justify-between gap-2">
               <Eyebrow>KEKAYAAN KELUARGA</Eyebrow>
@@ -400,13 +400,13 @@ function KeuanganPage() {
             <div className="text-[length:clamp(22px,8.5vw,32px)] sm:text-[40px] font-display font-semibold text-ink tracking-tight mt-0.5">
               <Balance value={totalKas} />
             </div>
-            <div className="flex items-center gap-1.5 text-[12px] text-sage font-medium mt-1">
+            <div className="flex items-center gap-2 text-[12px] text-sage font-medium mt-1">
               <span>▲ <Balance value={incomeMonth - expenseMonth} /></span>
               <span className="text-muted">bulan ini</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-3 border-t border-line/70">
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line/70">
             <div>
               <div className="text-[10px] text-muted font-medium tracking-wide">UANG BEBAS</div>
               <div className="text-[13px] font-semibold text-ink mt-0.5"><Balance short value={totalKas} /></div>
@@ -423,12 +423,12 @@ function KeuanganPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-line/70">
-            <div className="bg-sand/30 rounded-2xl p-2.5">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-line/70">
+            <div className="bg-sand/30 rounded-2xl p-2">
               <span className="text-[11px] text-muted block">Pemasukan bulan ini</span>
               <span className="text-[14px] font-semibold text-sage"><Money short sign="+" value={incomeMonth} /></span>
             </div>
-            <div className="bg-sand/30 rounded-2xl p-2.5">
+            <div className="bg-sand/30 rounded-2xl p-2">
               <span className="text-[11px] text-muted block">Pengeluaran bulan ini</span>
               <span className="text-[14px] font-semibold text-ink"><Money short sign="−" value={expenseMonth} /></span>
             </div>
@@ -440,7 +440,7 @@ function KeuanganPage() {
           <div className="grid grid-cols-5 gap-2">
             <Link
               to="/transaksi"
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
 
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
@@ -454,7 +454,7 @@ function KeuanganPage() {
 
             <Link
               to="/dompet"
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
 
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
@@ -469,7 +469,7 @@ function KeuanganPage() {
 
             <Link
               to="/anggaran"
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
                 <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -481,7 +481,7 @@ function KeuanganPage() {
 
             <Link
               to="/utang"
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
                 <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -493,7 +493,7 @@ function KeuanganPage() {
 
             <Link
               to="/wishlist"
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
                 <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -505,7 +505,7 @@ function KeuanganPage() {
 
             <Link
               to="/goals"
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
                 <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -519,7 +519,7 @@ function KeuanganPage() {
 
             <Link
               to="/cicilan"
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
                 <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -531,7 +531,7 @@ function KeuanganPage() {
 
             <Link
               to="/aset"
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
                 <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -543,7 +543,7 @@ function KeuanganPage() {
 
             <Link
               to="/laporan"
-              className="bg-surface border border-line rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >
               <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
                 <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -577,10 +577,10 @@ function KeuanganPage() {
               {overBudgetCategories.map((cat) => (
                 <div
                   key={cat.id}
-                  className="p-3 bg-terra/10 border border-terra/20 rounded-2xl flex items-center justify-between"
+                  className="p-2 bg-terra/10 border border-terra/20 rounded-2xl flex items-center justify-between"
                 >
                   <div className="space-y-0.5">
-                    <span className="text-[13px] font-semibold text-ink flex items-center gap-1.5">
+                    <span className="text-[13px] font-semibold text-ink flex items-center gap-2">
                       <span>⚠️</span> {cat.name}
                     </span>
                     <span className="text-[11px] text-terra block">
@@ -594,7 +594,7 @@ function KeuanganPage() {
                       setEditBudgetAmount(fmtAmountInput(String(cat.budget)));
                       setSheetMode("budget");
                     }}
-                    className="px-2.5 py-1 bg-surface border border-terra/30 text-terra text-[11px] font-medium rounded-xl active:scale-95 transition-transform"
+                    className="px-2 py-1 bg-surface border border-terra/30 text-terra text-[11px] font-medium rounded-xl active:scale-95 transition-transform"
                   >
                     Sesuaikan
                   </button>
@@ -614,7 +614,7 @@ function KeuanganPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <Card className="p-3 bg-surface border border-line">
+            <Card className="p-2 bg-surface border border-line">
               <span className="text-[11px] text-muted block">Total Utang & Cicilan</span>
               <span className="text-[14px] font-semibold text-terra mt-0.5 block"><Money value={sisaUtang} /></span>
               <span className="text-[10px] text-muted mt-1 block">
@@ -622,7 +622,7 @@ function KeuanganPage() {
               </span>
             </Card>
 
-            <Card className="p-3 bg-surface border border-line">
+            <Card className="p-2 bg-surface border border-line">
               <span className="text-[11px] text-muted block">Jatuh Tempo Terdekat</span>
               <span className="text-[14px] font-semibold text-ink mt-0.5 block">
                 {upcomingBills[0] ? <Money value={Number(upcomingBills[0].amount)} /> : "Tidak ada"}
@@ -652,11 +652,11 @@ function KeuanganPage() {
               return (
                 <div
                   key={t.id}
-                  className={`px-3.5 py-2.5 flex items-center justify-between ${
+                  className={`px-4 py-2 flex items-center justify-between ${
                     isIncome ? "bg-sage/10" : isTransfer ? "bg-sand/40" : "bg-terra/[0.07]"
                   } ${idx !== 0 ? "border-t border-line/60" : ""}`}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <span
                       className={`w-8 h-8 rounded-full flex items-center justify-center ${
                         isIncome
@@ -672,7 +672,7 @@ function KeuanganPage() {
                       <div className="text-[13px] font-semibold text-ink line-clamp-1">
                         {t.note || cat?.name || (isTransfer ? "Transfer Saldo" : "Transaksi")}
                       </div>
-                      <div className="text-[11px] text-muted flex items-center gap-1.5">
+                      <div className="text-[11px] text-muted flex items-center gap-2">
                         <span>{shortDate(parseDate(t.date))}</span>
                         <span>•</span>
                         <span>{w?.name || "Dompet"}</span>
@@ -690,7 +690,7 @@ function KeuanganPage() {
               );
             })}
             {transactions.length === 0 && (
-              <div className="p-5 text-center text-muted text-[13px]">
+              <div className="p-4 text-center text-muted text-[13px]">
                 Belum ada transaksi yang dicatat.
               </div>
             )}
@@ -702,7 +702,7 @@ function KeuanganPage() {
           <div className="space-y-2">
             <SectionTitle>Arus Kas Bulanan</SectionTitle>
             <Card className="p-4 bg-surface border border-line space-y-4">
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {monthlyChart.months.slice(-4).map((m) => {
                   const maxVal = Math.max(
                     monthlyChart.maxVal,
@@ -722,7 +722,7 @@ function KeuanganPage() {
                           </strong>
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-1.5 h-2">
+                      <div className="grid grid-cols-2 gap-2 h-2">
                         <div className="bg-sand/40 rounded-full overflow-hidden flex justify-end">
                           <div className="bg-sage h-full rounded-full" style={{ width: `${incPct}%` }} />
                         </div>
@@ -736,10 +736,10 @@ function KeuanganPage() {
               </div>
 
               <div className="flex items-center justify-center gap-6 pt-2 border-t border-line/60 text-[11px] text-muted">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-sage inline-block" /> Pemasukan
                 </span>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-terra inline-block" /> Pengeluaran
                 </span>
               </div>

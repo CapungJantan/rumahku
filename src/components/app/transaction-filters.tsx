@@ -82,7 +82,7 @@ export function TransactionFilters({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`h-9 px-3 rounded-full border text-[12px] font-medium flex items-center gap-1.5 transition-colors shrink-0 ${
+        className={`h-9 px-2 rounded-full border text-[12px] font-medium flex items-center gap-2 transition-colors shrink-0 ${
           activeCount > 0
             ? "bg-terra/10 border-terra/30 text-terra"
             : "bg-sand/70 border-line text-ink hover:bg-sand"
@@ -117,19 +117,19 @@ export function TransactionFilters({
           />
 
           {/* Kotak Melayang (diperlebar ke 320px agar muat berdampingan) */}
-          <div className="absolute left-0 top-full mt-1.5 z-50 w-[320px] bg-surface rounded-2xl border border-line shadow-float p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
+          <div className="absolute left-0 top-full mt-2 z-50 w-[320px] bg-surface rounded-2xl border border-line shadow-float p-4 space-y-2 animate-in fade-in zoom-in-95 duration-150">
             {/* Header: Judul di kiri, Reset & Tutup (✕) di kanan */}
             <div className="flex items-center justify-between border-b border-line/60 pb-2">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <span className="font-semibold text-[13px] text-ink">Filter</span>
                 {activeCount > 0 && (
-                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-terra/10 text-terra font-semibold">
+                  <span className="text-[10px] px-2 py-0.2 rounded-full bg-terra/10 text-terra font-semibold">
                     {activeCount} aktif
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 {activeCount > 0 && (
                   <button
                     type="button"
@@ -150,9 +150,9 @@ export function TransactionFilters({
             </div>
 
             {/* Isi Pilihan Filter (Label Kiri, Input Kanan) */}
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {/* 1. Dompet */}
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-medium text-muted shrink-0">
                   Dompet
                 </span>
@@ -168,14 +168,14 @@ export function TransactionFilters({
               </div>
 
               {/* 2. Rentang Tanggal */}
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col shrink-0">
                   <span className="text-[11px] font-medium text-muted">
                     Tanggal
                   </span>
                 </div>
 
-                <div className="w-[185px] h-8 rounded-full bg-sand px-2.5 flex items-center justify-between gap-1 text-[10px] text-ink focus-within:ring-2 focus-within:ring-terra/40 transition-all">
+                <div className="w-[185px] h-8 rounded-full bg-sand px-2 flex items-center justify-between gap-1 text-[10px] text-ink focus-within:ring-2 focus-within:ring-terra/40 transition-all">
                   <input
                     type="date"
                     value={start}
@@ -199,7 +199,7 @@ export function TransactionFilters({
               </div>
 
               {/* 3. Tipe */}
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-medium text-muted shrink-0">
                   Tipe
                 </span>
@@ -218,7 +218,7 @@ export function TransactionFilters({
               </div>
 
               {/* 4. Kategori */}
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-medium text-muted shrink-0">
                   Kategori
                 </span>

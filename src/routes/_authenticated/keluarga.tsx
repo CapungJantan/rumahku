@@ -375,7 +375,7 @@ function KeluargaPage() {
             </button>
           ))}
         </div>
-        <div className="rounded-b-[20px] bg-surface px-3 py-4">
+        <div className="rounded-b-[20px] bg-surface px-2 py-4">
 
         {/* TAB 1: ANGGOTA & SILSILAH */}
         {activeTab === "anggota" && (
@@ -383,7 +383,7 @@ function KeluargaPage() {
             <div className="flex items-center justify-between">
               <SectionTitle>Struktur Anggota</SectionTitle>
               {isParent && (
-                <button onClick={() => setSheetMode("member")} className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
+                <button onClick={() => setSheetMode("member")} className="text-[12px] font-semibold text-terra bg-sand/60 px-2 py-1 rounded-full active:opacity-75"
               >
                 + Tambah Anggota
                 </button>
@@ -401,12 +401,12 @@ function KeluargaPage() {
                   <Card
                     key={m.id}
                     onClick={me.is_head && !m.is_head ? () => openParentEditor(m) : undefined}
-                    className={`p-3.5 bg-surface border border-line flex items-center justify-between ${isParent && m.role === "parent" ? "cursor-pointer active:opacity-80" : ""}`}
+                    className={`p-4 bg-surface border border-line flex items-center justify-between ${isParent && m.role === "parent" ? "cursor-pointer active:opacity-80" : ""}`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                       <Avatar name={m.name} size={44} />
                       <div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <span className="font-semibold text-[14px] text-ink">{m.name}</span>
                           {m.is_head && <Badge tone="terra">Kepala Keluarga</Badge>}
                         </div>
@@ -448,11 +448,11 @@ function KeluargaPage() {
                           ? () => openParentEditor(m)
                           : undefined
                       }
-                      className={`p-3.5 bg-surface border border-line flex items-center justify-between ${
+                      className={`p-4 bg-surface border border-line flex items-center justify-between ${
                         me.is_head ? "cursor-pointer active:opacity-80" : ""
                       }`}
                     >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                       <Avatar name={m.name} size={44} />
                       <div>
                         <span className="font-semibold text-[14px] text-ink">{m.name}</span>
@@ -481,8 +481,8 @@ function KeluargaPage() {
                 </span>
                 <div className="grid grid-cols-1 gap-2">
                   {others.map((m) => (
-                    <Card key={m.id} className="p-3 bg-surface border border-line flex items-center justify-between">
-                      <div className="flex items-center gap-3">
+                    <Card key={m.id} className="p-2 bg-surface border border-line flex items-center justify-between">
+                      <div className="flex items-center gap-2">
                         <span className="text-2xl">🐾</span>
                         <div>
                           <span className="font-semibold text-[14px] text-ink">{m.name}</span>
@@ -516,12 +516,12 @@ function KeluargaPage() {
         
         {/* TAB 2: PERMINTAAN & WISHLIST */}
         {activeTab === "requests" && (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <SectionTitle>Permintaan Kebutuhan</SectionTitle>
               <button
                 onClick={() => setSheetMode("request")}
-                className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
+                className="text-[12px] font-semibold text-terra bg-sand/60 px-2 py-1 rounded-full active:opacity-75"
               >
                 + Buat Permintaan
               </button>
@@ -531,22 +531,22 @@ function KeluargaPage() {
               {requests.map((r) => {
                 const requester = members.find((m) => m.id === r.member_id);
                 return (
-                  <Card key={r.id} className="p-3.5 bg-surface border border-line space-y-2">
+                  <Card key={r.id} className="p-4 bg-surface border border-line space-y-2">
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[14px] font-semibold text-ink">{r.title}</span>
                           {/* Lencana status biru muda untuk Menunggu Persetujuan */}
                           {r.status === "pending" ? (
-                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-[#8FC2EE]/25 text-[#1A4F7C] border border-[#8FC2EE]/40">
+                            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-[#8FC2EE]/25 text-[#1A4F7C] border border-[#8FC2EE]/40">
                               Menunggu Persetujuan
                             </span>
                           ) : r.status === "approved" ? (
-                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-sage/15 text-sage">
+                            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-sage/15 text-sage">
                               Telah Disetujui
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-terra/10 text-terra">
+                            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-terra/10 text-terra">
                               Ditolak
                             </span>
                           )}
@@ -566,7 +566,7 @@ function KeluargaPage() {
               
                     {/* Informasi alur untuk orang tua */}
                     {isParent && r.status === "pending" && (
-                      <div className="pt-1.5 border-t border-line/40 text-[11px] text-muted flex items-center justify-between">
+                      <div className="pt-2 border-t border-line/40 text-[11px] text-muted flex items-center justify-between">
                         <span>Persetujuan usulan diproses di Wishlist</span>
                         <Link to="/wishlist" className="font-semibold text-terra hover:underline">
                           Buka Wishlist &rarr;
@@ -578,7 +578,7 @@ function KeluargaPage() {
               })}
 
               {requests.length === 0 && (
-                <Card className="p-8 text-center text-muted text-[13px] bg-surface/60 border border-line">
+                <Card className="p-6 text-center text-muted text-[13px] bg-surface/60 border border-line">
                   Belum ada permintaan wishlist dari anggota keluarga.
                 </Card>
               )}
@@ -588,18 +588,18 @@ function KeluargaPage() {
 
         {/* TAB 3: JURNAL CERITA KELUARGA */}
         {activeTab === "jurnal" && (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <SectionTitle>Catatan & Momen Keluarga</SectionTitle>
               <button
                 onClick={() => setSheetMode("journal")}
-                className="text-[12px] font-semibold text-terra bg-sand/60 px-3 py-1 rounded-full active:opacity-75"
+                className="text-[12px] font-semibold text-terra bg-sand/60 px-2 py-1 rounded-full active:opacity-75"
               >
                 + Tulis Cerita
               </button>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {journals.map((j) => {
                 const author = members.find((m) => m.id === j.member_id);
                 return (
@@ -629,7 +629,7 @@ function KeluargaPage() {
               })}
 
               {journals.length === 0 && (
-                <Card className="p-8 text-center text-muted text-[13px] bg-surface/60 border border-line">
+                <Card className="p-6 text-center text-muted text-[13px] bg-surface/60 border border-line">
                   Belum ada jurnal keluarga. Bagikan momen atau pesan indah untuk keluarga hari ini!
                 </Card>
               )}
@@ -817,7 +817,7 @@ function KeluargaPage() {
               placeholder="Tuliskan cerita bahagia, catatan berharga, atau ucapan hangat untuk keluarga..."
               value={journalBody}
               onChange={(e) => setJournalBody(e.target.value)}
-              className="w-full rounded-2xl border border-line bg-surface p-3 text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-terra"
+              className="w-full rounded-2xl border border-line bg-surface p-2 text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-terra"
             />
           </Field>
 

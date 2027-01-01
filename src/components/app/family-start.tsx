@@ -85,17 +85,17 @@ export function FamilyStart() {
   }
 
   return (
-    <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-5 py-6 gap-4">
-      <div className="flex items-center gap-1.5">
+    <div className="min-h-screen mx-auto max-w-[440px] flex flex-col px-4 py-6 gap-4">
+      <div className="flex items-center gap-2">
         <Mark className="w-5 h-5 text-terra" />
         <Wordmark className="h-[18px]" />
       </div>
 
-      <div className="bg-terra text-surface rounded-[24px] p-5">
+      <div className="bg-terra text-surface rounded-[24px] p-4">
         <h1 className="font-display font-semibold text-[24px] leading-[1.15]">Rumah untuk keluargamu</h1>
-        <p className="mt-1.5 opacity-90 text-[13px]">Pilih cara kamu memulai.</p>
+        <p className="mt-2 opacity-90 text-[13px]">Pilih cara kamu memulai.</p>
       </div>
-      <div role="radiogroup" aria-label="Cara memulai" className="grid grid-cols-2 gap-3 pt-1.5">
+      <div role="radiogroup" aria-label="Cara memulai" className="grid grid-cols-2 gap-2 pt-2">
         {CHOICES.map(({ key, title, sub, Art }) => {
           const active = choice === key;
           return (
@@ -103,7 +103,7 @@ export function FamilyStart() {
               key={key}
               data-active={active}
               className={cn(
-                "group relative flex cursor-pointer flex-col items-center text-center rounded-[24px] border-2 bg-surface p-3 pb-4",
+                "group relative flex cursor-pointer flex-col items-center text-center rounded-[24px] border-2 bg-surface p-2 pb-4",
                 "motion-safe:transition-all motion-safe:duration-300 active:scale-95 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-terra",
                 active
                   ? "border-terra shadow-float motion-safe:-translate-y-1.5"
@@ -134,7 +134,7 @@ export function FamilyStart() {
       </div>
       {choice && (
       <form
-        className="bg-surface rounded-[24px] p-5 space-y-3 animate-in fade-in slide-in-from-bottom-3 duration-300"
+        className="bg-surface rounded-[24px] p-4 space-y-2 animate-in fade-in slide-in-from-bottom-3 duration-300"
         onSubmit={(e) => {
           e.preventDefault();
           if (pinReady) mutation.mutate();

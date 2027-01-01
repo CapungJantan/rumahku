@@ -25,7 +25,7 @@ function PencilMenu({
   // Input ada di luar kartu agar tetap terpasang setelah kartu ditutup.
   const input = useRef<HTMLInputElement>(null);
   const item =
-    "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-ink hover:bg-sand/60 active:bg-sand";
+    "flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-[12.5px] text-ink hover:bg-sand/60 active:bg-sand";
   return (
     <div className="relative">
       <button
@@ -184,7 +184,7 @@ export function FamilyProfile({
   return (
     <header className="flex flex-col items-center gap-2 text-center">
       {/* Latar gaya TikTok: selebar layar, memudar di bawah */}
-      <div className="relative -mx-5 -mt-2 aspect-[16/9] self-stretch overflow-hidden bg-sand">
+      <div className="relative -mx-4 -mt-2 aspect-[16/9] self-stretch overflow-hidden bg-sand">
         {background && <img src={background} alt="" className="h-full w-full object-cover" />}
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-40% to-bg" />
         {canEdit && (
@@ -218,7 +218,7 @@ export function FamilyProfile({
         type="button"
         onClick={onCopyCode}
         aria-label="Salin Kode Undangan"
-        className="flex items-center gap-1.5 text-[12px] text-muted active:opacity-75"
+        className="flex items-center gap-2 text-[12px] text-muted active:opacity-75"
       >
         Kode Undangan
         <span className="font-mono font-bold tracking-widest text-terra">{family.invite_code}</span>

@@ -110,27 +110,27 @@ export function QuickCatat() {
                   style={{ borderColor: meta.color, "--catat": meta.color } as CSSProperties}
                   className={cn("relative min-h-[272px] shadow-float overflow-y-auto overscroll-contain rounded-b-[20px] border-[3px] border-t-[6px] bg-bg [&_.bg-sand]:!bg-surface [&_input.font-num]:!text-[var(--catat)] [&_button[type=submit]]:!bg-[var(--catat)] [&_button[type=submit]]:!text-surface", CARD_MAX_H)}
                 >
-                  <div className="sticky top-0 z-10 bg-inherit flex items-center justify-between gap-2 pl-3.5 pr-1 pt-1">
+                  <div className="sticky top-0 z-10 bg-inherit flex items-center justify-between gap-2 pl-4 pr-1 pt-1">
                     <h2 className="text-[13px] font-medium text-ink/70 min-w-0 truncate">{meta.title}</h2>
                     <button type="button" onClick={close} aria-label="Tutup" className="w-10 h-10 shrink-0 grid place-items-center text-ink/60">
                       <X size={16} />
                     </button>
                   </div>
 
-                  <div className="px-3.5 pt-0.5 pb-3.5">
+                  <div className="px-4 pt-0.5 pb-4">
                     {finance.isPending ? (
                       <p className="py-16 text-center text-[13px] text-ink/60">Memuat dompet…</p>
                     ) : finance.isError ? (
-                      <div className="py-10 text-center space-y-3">
+                      <div className="py-10 text-center space-y-2">
                         <p className="text-[13px] text-ink/70">Data dompet belum bisa dimuat.</p>
                         <Btn type="button" variant="secondary" onClick={() => void finance.refetch()}>Coba lagi</Btn>
                       </div>
                     ) : !data ? (
                       <p className="py-16 text-center text-[13px] text-ink/70">Buat atau gabung keluarga dulu di Beranda.</p>
                     ) : data.wallets.length === 0 ? (
-                      <div className="py-10 text-center space-y-3">
+                      <div className="py-10 text-center space-y-2">
                         <p className="text-[13px] text-ink/70">Belum ada dompet. Tambahkan dompet dulu di Keuangan.</p>
-                        <Link to="/keuangan" onClick={close} className="inline-flex h-11 items-center px-5 rounded-full bg-terra text-surface text-[14px] font-semibold">Buka Keuangan</Link>
+                        <Link to="/keuangan" onClick={close} className="inline-flex h-11 items-center px-4 rounded-full bg-terra text-surface text-[14px] font-semibold">Buka Keuangan</Link>
                       </div>
                     ) : mode === "transfer" ? (
                       <TransferForm onDone={close} me={data.me} wallets={data.wallets} walletBalances={data.walletBalances} />

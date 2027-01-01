@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/beranda")({
 function HomeError() {
   const router = useRouter();
   const { reset } = useQueryErrorResetBoundary();
-  return <div className="mx-auto p-5"><Header title="Beranda" /><Empty title="Beranda belum bisa dimuat" text="Periksa koneksi dan coba lagi." action={<Btn onClick={() => { reset(); void router.invalidate(); }}><RefreshCw size={16} />Coba lagi</Btn>} /></div>;
+  return <div className="mx-auto p-4"><Header title="Beranda" /><Empty title="Beranda belum bisa dimuat" text="Periksa koneksi dan coba lagi." action={<Btn onClick={() => { reset(); void router.invalidate(); }}><RefreshCw size={16} />Coba lagi</Btn>} /></div>;
 }
 
 function Page() {
@@ -97,13 +97,13 @@ function Page() {
     <div className="min-h-screen mx-auto">
 
       {/* Sambutan & Cuaca mengalir di bawah header */}
-      <section className="bg-terra text-surface rounded-b-[32px] px-5 pt-1 pb-6">
+      <section className="bg-terra text-surface rounded-b-[32px] px-4 pt-1 pb-6">
         <div className="min-w-0">
           <p className="text-[12px] opacity-80">{greeting(now.getHours())}</p>
           <h1 className="font-display font-semibold text-[30px] leading-tight break-words">{data.me.name}</h1>
           <p className="text-[11px] opacity-75 mt-1">{dayLong(now)}</p>
         </div>
-        <div className="mt-5 rounded-[22px] bg-surface/15 border border-surface/20 p-3">
+        <div className="mt-4 rounded-[22px] bg-surface/15 border border-surface/20 p-2">
           <Weather />
         </div>
       </section>
@@ -115,7 +115,7 @@ function Page() {
         {/* PENGINGAT */}
         <section className="px-1 py-2">
           <SectionTitle {...(reminders.length > 3 ? { action: `Lihat semua (${reminders.length})`, onClick: () => setPanel("alerts") } : {})}>Pengingat</SectionTitle>
-          <div className="mt-3">
+          <div className="mt-2">
             {reminders.length ? <ReminderList items={reminders.slice(0, 3)} /> : <p className="text-muted text-[13px] flex items-center gap-2"><CircleCheck size={18} className="text-sage" />Semua aman hari ini.</p>}
           </div>
         </section>
@@ -129,23 +129,23 @@ function Page() {
         {/* GOALS */}
         <section className="px-1 py-2">
           <SectionTitle action="Lihat semua" to="/goals">Goals</SectionTitle>
-          <div className="mt-3 pr-1">
+          <div className="mt-2 pr-1">
             {summary.activeGoals.length ? <GoalRockets goals={summary.activeGoals.slice(0, 4)} /> : <Empty title={data.goals.length ? "Semua goal tercapai" : "Belum ada goal"} />}
           </div>
         </section>
         {/* JATAH AMAN */}
         <DailyAllowanceCard categories={financeOverview([], data.categories ?? [], data.transactions, today.slice(0, 7)).categoryBudgets} />
         {/* TRANSAKSI TERBARU */}
-        <section className="bg-surface rounded-[28px] p-5"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? BanknoteArrowDown : t.type === "transfer" ? Repeat2 : BanknoteArrowUp; return <div key={t.id} className="flex items-center gap-2.5 py-3 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}><Money short sign={t.type === "income" ? "+" : t.type === "expense" ? "−" : ""} value={t.amount} /></span></div>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
+        <section className="bg-surface rounded-[28px] p-4"><SectionTitle action="Lihat semua" to="/keuangan">Transaksi Terbaru</SectionTitle>{summary.recent.map((t) => { const Icon = t.type === "income" ? BanknoteArrowDown : t.type === "transfer" ? Repeat2 : BanknoteArrowUp; return <div key={t.id} className="flex items-center gap-2 py-2 border-b border-line last:border-0"><span className="w-9 h-9 shrink-0 rounded-full bg-sand text-terra grid place-items-center"><Icon size={16} /></span><div className="flex-1 min-w-0"><p className="text-[12px] font-semibold break-words">{t.note || (t.type === "income" ? "Pemasukan" : t.type === "transfer" ? "Transfer" : "Pengeluaran")}</p><p className="text-muted text-[10px] mt-1 break-words">{shortDate(parseDate(t.date))} · {data.wallets.find((w) => w.id === t.wallet_id)?.name ?? "Dompet"}</p></div><span className={`text-[12px] font-semibold shrink-0 ${t.type === "income" ? "text-sage" : "text-ink"}`}><Money short sign={t.type === "income" ? "+" : t.type === "expense" ? "−" : ""} value={t.amount} /></span></div>; })}{!summary.recent.length && <Empty title="Belum ada transaksi" />}</section>
       </Screen>
       
       <Sheet open={panel === "alerts"} onClose={() => setPanel("none")} title="Pengingat">{reminders.length ? <ReminderList items={reminders} /> : <Empty title="Tidak ada pengingat" />}</Sheet>
       <Sheet open={panel === "profile"} onClose={() => { setPanel("none"); setConfirmOut(false); }} title="Profil">
-        <div className="space-y-3 pb-2">
-          <div className="flex items-center gap-3 bg-sand rounded-[22px] p-4"><Avatar name={data.me.name} size={52} /><div className="min-w-0"><p className="font-semibold text-[15px] break-words">{data.me.name}</p><p className="text-muted text-[12px] mt-0.5 break-words">{data.me.relation || "Anggota keluarga"}</p></div></div>
+        <div className="space-y-2 pb-2">
+          <div className="flex items-center gap-2 bg-sand rounded-[22px] p-4"><Avatar name={data.me.name} size={52} /><div className="min-w-0"><p className="font-semibold text-[15px] break-words">{data.me.name}</p><p className="text-muted text-[12px] mt-0.5 break-words">{data.me.relation || "Anggota keluarga"}</p></div></div>
           <Btn variant="secondary" className="w-full !justify-start !px-4" onClick={() => { setConfirmOut(false); setPanel("alerts"); }}><Bell size={18} /><span className="flex-1 text-left">Notifikasi</span><span className="text-[12px] text-muted">{reminders.length}</span><ChevronRight size={16} /></Btn>
           <div className="bg-surface border border-line rounded-[22px]"><div className="p-4"><p className="text-muted text-[11px] uppercase">Keluarga</p><p className="text-[14px] font-semibold mt-1 break-words">{data.family.name}</p></div><div className="p-4 border-t border-line"><p className="text-muted text-[11px] uppercase">Anggota</p><p className="text-[14px] font-semibold mt-1">{data.members.length} orang</p></div></div>
-          {confirmOut ? <div className="bg-terra/10 rounded-[22px] p-4"><p className="text-[13px]">Keluar dari Ruma? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p><div className="flex gap-2 mt-3"><Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn><Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn></div></div> : <Btn variant="secondary" className="w-full" onClick={() => setConfirmOut(true)}><LogOut size={18} />Keluar</Btn>}
+          {confirmOut ? <div className="bg-terra/10 rounded-[22px] p-4"><p className="text-[13px]">Keluar dari Ruma? Data keluarga tetap tersimpan dan kamu bisa masuk lagi kapan saja.</p><div className="flex gap-2 mt-2"><Btn variant="secondary" className="flex-1 !h-11" onClick={() => setConfirmOut(false)}>Batal</Btn><Btn className="flex-1 !h-11" disabled={busy} onClick={signOut}>{busy ? "Keluar…" : "Ya, Keluar"}</Btn></div></div> : <Btn variant="secondary" className="w-full" onClick={() => setConfirmOut(true)}><LogOut size={18} />Keluar</Btn>}
         </div>
       </Sheet>
     </div>
