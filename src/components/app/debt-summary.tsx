@@ -1,89 +1,103 @@
 import { useState } from "react";
-import { Sheet } from "@/components/app/ui";
-import { debtRemaining, debtTotals, nextDue, type Debt } from "@/lib/debts";
+import { Link } from "@tanstack/react-router";
+import { SectionTitle } from "@/components/app/ui";
+import { debtRemaining, debtTotals, type Debt } from "@/lib/debts";
 import { parseDate, rp, rpShort, shortDate, toISODate } from "@/lib/format";
 
-const BULAN_PANJANG = (iso: string) => parseDate(iso).toLocaleDateString("id-ID", { month: "long" });
+type Direction = "hutang" | "piutang";
 
 /** Angka penuh tanpa spasi, mis. Rp15.500.000. */
-export const full = (n: number) => rp(n).replace("\u00a0", "");
+const full = (n: number) => rp(n).replace("\u00a0", "");
 
 /** Angka ringkas, mis. Rp9,5 jt atau Rp500 rb. */
-export const short = (n: number) => rpShort(n).replace("\u00a0", "").replace(/(jt|rb|M)$/, " $1");
+const short = (n: number) => rpShort(n).replace("\u00a0", "").replace(/(jt|rb|M)$/, " $1");
 
-export function Bar({ pct, big, tone = "terra" }: { pct: number; big?: boolean; tone?: "terra" | "sage" }) {
-  return (
-    <div className={`overflow-hidden rounded-full bg-line ${big ? "h-2.5" : "h-1.5"}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <div className={`h-full ${tone === "sage" ? "bg-sage" : "bg-terra"}`} style={{ width: `${Math.min(100, pct)}%` }} />
-    </div>
-  );
-}
+const card = "rounded-2xl border border-line bg-surface p-3";
 
-export const percent = (paid: number, total: number) => (total > 0 ? Math.round((paid / total) * 100) : 0);
-export const card = "rounded-2xl border border-line bg-surface p-3";
-
-/** Total sisa hutang atau piutang (ketuk untuk rincian) dan jadwal bulan ini. */
-export function DebtSummary({ list, direction = "hutang" }: { list: Debt[]; direction?: "hutang" | "piutang" }) {
-  const isP = direction === "piutang";
-  const tone = isP ? "sage" : "terra";
-  const [detail, setDetail] = useState(false);
+/** Total hutang dan piutang, pengingat bayar (lewat tempo dan 7 hari), dan rincian saat total disentuh. */
+export function DebtPanel({ list }: { list: Debt[] }) {
+  const [open, setOpen] = useState<Direction | null>(null);
   const today = toISODate(new Date());
-  const rows = list.filter((d) => (d.direction === "piutang") === isP);
-  const sisa = debtTotals(list)[direction];
-  const pokok = rows.reduce((t, d) => t + Number(d.total), 0);
-  const terbayar = pokok - sisa;
+  const limitDate = parseDate(today);
+  limitDate.setDate(limitDate.getDate() + 7);
+  const limit = toISODate(limitDate);
+  const totals = debtTotals(list);
 
-  const jadwal = rows
-    .filter((d) => debtRemaining(d) > 0)
+  const reminders = list
+    .filter((d) => d.direction !== "piutang" && debtRemaining(d) > 0)
     .flatMap((d) => {
-      const due = nextDue(d, today);
-      if (!due || due.slice(0, 7) > today.slice(0, 7)) return [];
+      const due = d.due_date;
+      if (!due || due > limit) return [];
       return [{ d, due, amount: Math.min(Number(d.installment) || debtRemaining(d), debtRemaining(d)) }];
     })
     .sort((a, b) => a.due.localeCompare(b.due));
 
+  const rows = list.filter((d) => open && (d.direction === "piutang") === (open === "piutang"));
+
   return (
-    <>
-            {rows.length > 0 && (
-              <button type="button" aria-haspopup="dialog" onClick={() => setDetail(true)} className={`${card} block w-full space-y-2 text-left`}>
-                <span className="block text-[12px] text-muted">Total sisa {direction}</span>
-                <span className="block font-num text-[32px] font-extrabold leading-tight">{full(sisa)}</span>
-                <span className="block"><Bar big tone={tone} pct={percent(terbayar, pokok)} /></span>
-                <span className="flex justify-between gap-2 text-[12px]">
-                  <span>{isP ? "Diterima" : "Terbayar"} {short(terbayar)} ({percent(terbayar, pokok)}%)</span>
-                  <span className="shrink-0">Pokok {short(pokok)}</span>
+    <div className="space-y-2">
+      <SectionTitle action="Kelola" to="/utang">Hutang & piutang</SectionTitle>
+
+      <div className="grid grid-cols-2 divide-x divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+        {(["hutang", "piutang"] as const).map((side) => (
+          <button
+            key={side}
+            type="button"
+            aria-expanded={open === side}
+            onClick={() => setOpen(open === side ? null : side)}
+            className={`min-w-0 p-3 text-left ${open === side ? "bg-sand" : ""}`}
+          >
+            <span className="block text-[12px] text-muted">Total {side}</span>
+            <span className={`block font-num text-[16px] font-bold ${side === "piutang" ? "text-sage" : "text-terra"}`}>
+              {full(totals[side])}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {open && rows.length === 0 && (
+        <p className={`${card} text-center text-[13px] text-muted`}>Belum ada catatan {open}.</p>
+      )}
+      {rows.map((d) => {
+        const total = Number(d.total);
+        const pct = total > 0 ? Math.round((Number(d.paid) / total) * 100) : 0;
+        const due = d.due_date;
+        return (
+          <Link key={d.id} to="/utang" className={`${card} block space-y-2`}>
+            <span className="flex justify-between gap-2 text-[13px] font-bold">
+              <span className="min-w-0 break-words">{d.party}</span>
+              <span className="shrink-0">{short(debtRemaining(d))}</span>
+            </span>
+            <span className="block h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <span className={`block h-full ${open === "piutang" ? "bg-sage" : "bg-terra"}`} style={{ width: `${Math.min(100, pct)}%` }} />
+            </span>
+            <span className="flex justify-between gap-2 text-[12px]">
+              <span>{pct}% lunas dari {short(total)}</span>
+              {due && <span className="shrink-0">tempo {shortDate(parseDate(due))}</span>}
+            </span>
+          </Link>
+        );
+      })}
+
+      <section className={`${card} space-y-2`}>
+        <h3 className="text-[13px] font-bold">Bayar hutang 7 hari mendatang</h3>
+        {reminders.length === 0 ? (
+          <p className="text-[12px] text-muted">Tidak ada pembayaran yang jatuh tempo.</p>
+        ) : (
+          <ul className="space-y-2">
+            {reminders.map(({ d, due, amount }) => (
+              <li key={d.id} className="flex items-center gap-2 text-[13px]">
+                <span className="w-12 shrink-0 rounded-lg border border-terra py-1 text-center text-[11px]">{shortDate(parseDate(due))}</span>
+                <span className="min-w-0 flex-1 break-words">
+                  {d.party}
+                  {due < today && <span className="block text-[11px] font-bold text-destructive">Lewat jatuh tempo</span>}
                 </span>
-              </button>
-            )}
-
-            {jadwal.length > 0 && (
-              <section className={`${card} space-y-2`}>
-                <h2 className="text-[13px] font-bold">Jadwal {isP ? "tagih" : "bayar"} {BULAN_PANJANG(today)}</h2>
-                <ul className="space-y-2">
-                  {jadwal.map(({ d, due, amount }) => (
-                    <li key={d.id} className="flex items-center gap-2 text-[13px]">
-                      <span className={`w-11 shrink-0 rounded-lg border py-1 text-center text-[11px] ${isP ? "border-sage" : "border-terra"}`}>{shortDate(parseDate(due))}</span>
-                      <span className="min-w-0 flex-1 break-words">{d.party}</span>
-                      <span className="shrink-0">{short(amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-      <Sheet open={detail} onClose={() => setDetail(false)} title={`Rincian ${direction}`}>
-        <ul className="divide-y divide-line text-[13px]">
-          {rows.map((d) => (
-            <li key={d.id} className="space-y-1 py-2">
-              <div className="flex justify-between gap-2 font-bold"><span className="min-w-0 break-words">{d.party}</span><span className="shrink-0">{full(debtRemaining(d))}</span></div>
-              <div className="flex justify-between gap-2 text-muted"><span>Pokok</span><span>{full(Number(d.total))}</span></div>
-              <div className="flex justify-between gap-2 text-muted"><span>{isP ? "Diterima" : "Terbayar"}</span><span>{full(Number(d.paid))}</span></div>
-              {Number(d.installment) > 0 && <div className="flex justify-between gap-2 text-muted"><span>Cicilan per bulan</span><span>{full(Number(d.installment))}</span></div>}
-            </li>
-          ))}
-        </ul>
-        <div className="flex justify-between border-t border-ink pt-2 text-[16px] font-bold"><span>Total sisa</span><span>{full(sisa)}</span></div>
-      </Sheet>
-    </>
+                <span className="shrink-0">{short(amount)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }

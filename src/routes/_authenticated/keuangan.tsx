@@ -1,7 +1,7 @@
 import { CashflowChart } from "@/components/app/cashflow-chart";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { debtsQuery, debtTotals, debtRemaining, nextDue } from "@/lib/debts";
-import { Bar, DebtSummary, card, percent, short } from "@/components/app/debt-summary";
+import { debtsQuery, debtTotals } from "@/lib/debts";
+import { DebtPanel } from "@/components/app/debt-summary";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
 import { Trash2, BanknoteArrowDown, BanknoteArrowUp, Repeat2 } from "lucide-react";
@@ -665,43 +665,7 @@ function KeuanganPage() {
         </div>
 
         {/* Kelola Hutang & Piutang */}
-        {(["hutang", "piutang"] as const).map((direction) => {
-          const rows = debtList.filter((d) => (d.direction === "piutang") === (direction === "piutang"));
-          return (
-        <div key={direction} className="space-y-2">
-          <div className="flex items-center justify-between">
-            <SectionTitle>Kelola {direction}</SectionTitle>
-            <Link to="/utang" className="text-[12px] font-medium text-terra hover:underline">
-              Buka Manajemen Utang →
-            </Link>
-          </div>
-          {rows.length > 0 ? (
-            <>
-              <DebtSummary list={debtList} direction={direction} />
-              {rows.map((d) => {
-                const pct = percent(Number(d.paid), Number(d.total));
-                const due = nextDue(d, toISODate(new Date()));
-                return (
-                  <Link key={d.id} to="/utang" className={`${card} block space-y-2`}>
-                    <span className="flex justify-between gap-2 text-[13px] font-bold">
-                      <span className="min-w-0 break-words">{d.party}</span>
-                      <span className="shrink-0">{short(debtRemaining(d))}</span>
-                    </span>
-                    <Bar pct={pct} tone={direction === "piutang" ? "sage" : "terra"} />
-                    <span className="flex justify-between gap-2 text-[12px]">
-                      <span>{pct}% lunas dari {short(Number(d.total))}</span>
-                      {due && <span className="shrink-0">tempo {shortDate(parseDate(due))}</span>}
-                    </span>
-                  </Link>
-                );
-              })}
-            </>
-          ) : (
-            <Card className="border border-line bg-surface p-4 text-center text-[13px] text-muted">Belum ada catatan {direction}.</Card>
-          )}
-        </div>
-          );
-        })}
+        <DebtPanel list={debtList} />
 
         {/* Analisis Arus Kas Bulanan */}
         {monthlyChart.months.length > 0 && (

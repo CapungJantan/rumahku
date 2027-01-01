@@ -5,7 +5,7 @@ import { ArrowLeft, Plus, Wallet as WalletIcon, Trash2, Users, ChevronDown, Cale
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { financeQuery, type getFinance } from "@/lib/finance.functions";
-import { debtsQuery, debtRemaining, debtTotals, type Debt } from "@/lib/debts";
+import { debtsQuery, debtRemaining, debtTotals, addMonths, type Debt } from "@/lib/debts";
 import { fmtAmountInput, parseAmount, rp, shortDate, toISODate } from "@/lib/format";
 import { walletHint } from "@/lib/wallet";
 import { Btn, Card, Field, ProgressBar, Screen, Select, Sheet, TextInput } from "@/components/app/ui";
@@ -412,6 +412,10 @@ function PaySheet({ debt, fin, onClose, onDone }: { debt: Debt; fin: Fin; onClos
     if (tx.error) { setBusy(false); toast.error("Gagal mencatat ke dompet."); return; }
     const { error } = await supabase.from("debts").update({
       paid: Number(debt.paid) + a,
+      // Cicilan yang terbayar penuh memajukan jatuh tempo ke bulan berikutnya.
+      due_date: debt.due_date && Number(debt.installment) > 0
+        ? addMonths(debt.due_date, Math.floor(a / Number(debt.installment)))
+        : debt.due_date,
       installment_paid: debt.installment_count > 0 ? Math.min(debt.installment_count, debt.installment_paid + 1) : debt.installment_paid,
     }).eq("id", debt.id);
     setBusy(false);
