@@ -258,7 +258,6 @@ function ZakatPage() {
 
   const [open, setOpen] = useState<string | null>(null);
   const [showPay, setShowPay] = useState(false);
-  const [detail, setDetail] = useState(false);
   const [acuan, setAcuan] = useState(false);
   const toggle = (id: string) => {
     setShowPay(false);
@@ -337,9 +336,6 @@ function ZakatPage() {
   function pay(kind: string, amount: number) {
     setJenis(kind);
     setNominal(fmt(amount));
-    setPenerima("");
-    setDate(toISODate(new Date()));
-    setDetail(false);
     setShowPay(true);
     // "nearest": tidak menggulir kalau form sudah terlihat.
     requestAnimationFrame(() =>
@@ -631,56 +627,33 @@ function ZakatPage() {
                         <Amount label="Nominal (Rp)" value={nominal} onChange={setNominal} />
                       </>
                     )}
-                    <div role="group" aria-label="Dari dompet" className="space-y-2">
-                      <p className="text-[12px] text-muted">Dari dompet</p>
-                      <div className="flex flex-wrap gap-2">
+                    <Field label="Penerima">
+                      <TextInput
+                        placeholder="Kosong: Hamba Allah"
+                        value={penerima}
+                        onChange={(e) => setPenerima(e.target.value)}
+                      />
+                    </Field>
+                    <Field label="Dari dompet">
+                      <Select value={wallet} onChange={(e) => setWallet(e.target.value)}>
+                        <option value="">Pilih dompet</option>
                         {fin?.walletBalances.map((w) => (
-                          <button
-                            key={w.id}
-                            type="button"
-                            aria-pressed={wallet === w.id}
-                            onClick={() => setWallet(w.id)}
-                            className={`min-h-11 max-w-full rounded-2xl border px-3 py-2 text-left ${wallet === w.id ? "border-terra bg-terra text-white" : "border-line bg-surface"}`}
-                          >
-                            <span className="block break-words text-[13px] font-semibold">
-                              {w.name}
-                            </span>
-                            <span className="block text-[11px] opacity-75">{walletHint(w)}</span>
-                          </button>
+                          <option key={w.id} value={w.id}>
+                            {w.name} ({walletHint(w)})
+                          </option>
                         ))}
-                      </div>
-                    </div>
-                    {detail && (
-                      <>
-                        <Field label="Penerima">
-                          <TextInput
-                            placeholder="Kosong: Hamba Allah"
-                            value={penerima}
-                            onChange={(e) => setPenerima(e.target.value)}
-                          />
-                        </Field>
-                        <Field label="Tanggal">
-                          <TextInput
-                            type="date"
-                            required
-                            value={date}
-                            onChange={(e) => setDate(e.target.value)}
-                          />
-                        </Field>
-                      </>
-                    )}
-                    <Btn type="submit" disabled={busy || !wallet} className="w-full">
+                      </Select>
+                    </Field>
+                    <Field label="Tanggal">
+                      <TextInput
+                        type="date"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                      />
+                    </Field>
+                    <Btn type="submit" disabled={busy} className="w-full">
                       {busy ? "Menyimpan…" : "Simpan"}
                     </Btn>
-                    {!detail && (
-                      <button
-                        type="button"
-                        onClick={() => setDetail(true)}
-                        className="min-h-10 w-full text-[12px] font-semibold text-terra"
-                      >
-                        Ubah penerima / tanggal
-                      </button>
-                    )}
                   </form>
                 </div>
               )}
