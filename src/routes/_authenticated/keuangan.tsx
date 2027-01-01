@@ -1,3 +1,4 @@
+import { CashflowChart } from "@/components/app/cashflow-chart";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { debtsQuery, debtTotals } from "@/lib/debts";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -701,48 +702,8 @@ function KeuanganPage() {
         {monthlyChart.months.length > 0 && (
           <div className="space-y-2">
             <SectionTitle>Arus Kas Bulanan</SectionTitle>
-            <Card className="p-4 bg-surface border border-line space-y-4">
-              <div className="space-y-2">
-                {monthlyChart.months.slice(-4).map((m) => {
-                  const maxVal = Math.max(
-                    monthlyChart.maxVal,
-                    1
-                  );
-                  const incPct = Math.min(100, Math.round((m.inc / maxVal) * 100));
-                  const expPct = Math.min(100, Math.round((m.exp / maxVal) * 100));
-
-                  return (
-                    <div key={m.key} className="space-y-1">
-                      <div className="flex justify-between text-[11px]">
-                        <span className="font-semibold text-ink">{m.label}</span>
-                        <span className="text-muted">
-                          Bersih:{" "}
-                          <strong className={(m.inc - m.exp) >= 0 ? "text-sage" : "text-terra"}>
-                            <Money short sign={m.inc - m.exp >= 0 ? "+" : "−"} value={Math.abs(m.inc - m.exp)} />
-                          </strong>
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 h-2">
-                        <div className="bg-sand/40 rounded-full overflow-hidden flex justify-end">
-                          <div className="bg-sage h-full rounded-full" style={{ width: `${incPct}%` }} />
-                        </div>
-                        <div className="bg-sand/40 rounded-full overflow-hidden">
-                          <div className="bg-terra h-full rounded-full" style={{ width: `${expPct}%` }} />
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center justify-center gap-6 pt-2 border-t border-line/60 text-[11px] text-muted">
-                <span className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-sage inline-block" /> Pemasukan
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-terra inline-block" /> Pengeluaran
-                </span>
-              </div>
+            <Card className="p-4 bg-surface border border-line">
+              <CashflowChart months={monthlyChart.months} />
             </Card>
           </div>
         )}
