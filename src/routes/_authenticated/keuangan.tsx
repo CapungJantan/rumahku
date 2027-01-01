@@ -539,6 +539,18 @@ function KeuanganPage() {
             </Link>
 
             <Link
+              to="/zakat"
+              className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
+            >
+              <span className="w-8 h-8 rounded-full bg-sand/70 text-ink flex items-center justify-center">
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 9C10 6 6 7 6 10c0 3 6 6 6 6s6-3 6-6c0-3-4-4-6-1z" /><path d="M4 20h16" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-medium text-ink text-center leading-tight">Zakat</span>
+            </Link>
+
+            <Link
               to="/laporan"
               className="bg-surface border border-line rounded-2xl p-2 flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm"
             >

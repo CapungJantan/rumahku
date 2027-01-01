@@ -28,6 +28,7 @@ import { Route as AuthenticatedPengaturanRouteImport } from './routes/_authentic
 import { Route as AuthenticatedTransaksiRouteImport } from './routes/_authenticated/transaksi'
 import { Route as AuthenticatedUtangRouteImport } from './routes/_authenticated/utang'
 import { Route as AuthenticatedWishlistRouteImport } from './routes/_authenticated/wishlist'
+import { Route as AuthenticatedZakatRouteImport } from './routes/_authenticated/zakat'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -123,6 +124,11 @@ const AuthenticatedWishlistRoute = AuthenticatedWishlistRouteImport.update({
   path: '/wishlist',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedZakatRoute = AuthenticatedZakatRouteImport.update({
+  id: '/zakat',
+  path: '/zakat',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/transaksi': typeof AuthenticatedTransaksiRoute
   '/utang': typeof AuthenticatedUtangRoute
   '/wishlist': typeof AuthenticatedWishlistRoute
+  '/zakat': typeof AuthenticatedZakatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/transaksi': typeof AuthenticatedTransaksiRoute
   '/utang': typeof AuthenticatedUtangRoute
   '/wishlist': typeof AuthenticatedWishlistRoute
+  '/zakat': typeof AuthenticatedZakatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/_authenticated/transaksi': typeof AuthenticatedTransaksiRoute
   '/_authenticated/utang': typeof AuthenticatedUtangRoute
   '/_authenticated/wishlist': typeof AuthenticatedWishlistRoute
+  '/_authenticated/zakat': typeof AuthenticatedZakatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/transaksi'
     | '/utang'
     | '/wishlist'
+    | '/zakat'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/transaksi'
     | '/utang'
     | '/wishlist'
+    | '/zakat'
   id:
     | '__root__'
     | '/'
@@ -248,6 +259,7 @@ export interface FileRouteTypes {
     | '/_authenticated/transaksi'
     | '/_authenticated/utang'
     | '/_authenticated/wishlist'
+    | '/_authenticated/zakat'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -393,6 +405,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWishlistRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/zakat': {
+      id: '/_authenticated/zakat'
+      path: '/zakat'
+      fullPath: '/zakat'
+      preLoaderRoute: typeof AuthenticatedZakatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -411,6 +430,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTransaksiRoute: typeof AuthenticatedTransaksiRoute
   AuthenticatedUtangRoute: typeof AuthenticatedUtangRoute
   AuthenticatedWishlistRoute: typeof AuthenticatedWishlistRoute
+  AuthenticatedZakatRoute: typeof AuthenticatedZakatRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -428,6 +448,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTransaksiRoute: AuthenticatedTransaksiRoute,
   AuthenticatedUtangRoute: AuthenticatedUtangRoute,
   AuthenticatedWishlistRoute: AuthenticatedWishlistRoute,
+  AuthenticatedZakatRoute: AuthenticatedZakatRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
