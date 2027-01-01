@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { homeSummary } from "./home";
 import type { Bill, EventRow, Goal, Task, Tx, Wallet } from "./data";
 
-const wallet: Wallet = { id: "wallet", name: "Rekening", initial_balance: 1000000, card_type: "DEBIT", color: "terra", created_at: "2026-12-01", family_id: "family", kind: "Bank", label: "", last4: "", owner_member_id: null, sort: 0 };
+const wallet: Wallet = { id: "wallet", name: "Rekening", initial_balance: 1000000, card_type: "DEBIT", color: "terra", created_at: "2026-12-01", family_id: "family", kind: "Bank", label: "", last4: "", owner_member_id: null, sort: 0, credit_limit: null, due_day: null, statement_day: null };
 const tx: Tx = { id: "tx", amount: 118000, category_id: null, created_at: "2026-12-06T08:00:00Z", date: "2026-12-06", family_id: "family", fee: 0, member_id: null, note: "Sarapan", to_wallet_id: null, type: "expense", wallet_id: "wallet" };
 const bill: Bill = { id: "bill", amount: 100000, created_at: "2026-12-01", due_date: "2026-12-06", family_id: "family", kind: "Tagihan", name: "Listrik", paid: false };
 const task: Task = { id: "task", assignee_id: null, created_at: "2026-12-01", done_at: null, due_date: "2026-12-06", family_id: "family", repeat: "none", status: "pending", title: "Rapikan", xp: 5 };

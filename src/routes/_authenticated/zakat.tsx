@@ -28,7 +28,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Btn, Card, Field, ProgressBar, Screen, Select, TextInput } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/zakat")({
-  head: () => ({ meta: [{ title: "Zakat & Sedekah · Ruma" }] }),
+  head: () => ({ meta: [
+    { title: "Zakat & Sedekah · Ruma" },
+    { name: "description", content: "Hitung zakat dan catat zakat serta sedekah keluarga di Ruma." },
+    { property: "og:title", content: "Zakat & Sedekah · Ruma" },
+    { property: "og:description", content: "Hitung zakat dan catat zakat serta sedekah keluarga di Ruma." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ZakatPage,
 });
 
@@ -64,7 +71,7 @@ function Menu({ aktif, onPick }: { aktif: string | null; onPick: (id: string) =>
   return (
     <nav
       aria-label="Kalkulator zakat"
-      className={`shrink-0 space-y-2 overflow-hidden transition-[width] duration-300 motion-reduce:transition-none ${ciut ? "w-16" : "w-full"}`}
+      className={`col-span-2 col-start-1 row-start-1 min-w-0 self-start space-y-2 overflow-hidden transition-[width] duration-300 motion-reduce:transition-none ${ciut ? "w-16" : "w-full"}`}
     >
       {MENU.map(({ id, nama, ket, Icon }) => (
         <button
@@ -464,10 +471,10 @@ function ZakatPage() {
           )}
         </Card>
 
-        <div className="flex items-start gap-3">
+        <div className="isolate grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-x-3 overflow-x-clip">
           <Menu aktif={open} onPick={toggle} />
           {open && (
-            <div className="min-w-0 flex-1 space-y-2">
+            <div key={open} className="col-start-2 row-start-1 z-10 min-w-0 space-y-2 animate-in fade-in slide-in-from-right-full duration-300 motion-reduce:animate-none">
               <div className={showPay ? "hidden" : "space-y-2"}>
                 <Panel
                   title="Zakat fitrah"

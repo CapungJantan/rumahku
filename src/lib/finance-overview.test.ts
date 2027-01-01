@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { financeOverview } from "./finance-overview";
 import type { Category, Tx, Wallet } from "./data";
 
-const wallet: Wallet = { id: "a", initial_balance: 1000000, name: "Bank", kind: "bank", card_type: "DEBIT", color: "terra", created_at: "2026-01-01", family_id: "family", label: "", last4: "", owner_member_id: null, sort: 0 };
+const wallet: Wallet = { id: "a", initial_balance: 1000000, name: "Bank", kind: "bank", card_type: "DEBIT", color: "terra", created_at: "2026-01-01", family_id: "family", label: "", last4: "", owner_member_id: null, sort: 0, credit_limit: null, due_day: null, statement_day: null };
 const category: Category = { id: "food", family_id: "family", kind: "expense", name: "Makan", budget: 15000 };
 const tx: Tx = { id: "t", amount: 1000, fee: 0, category_id: "food", date: "2026-12-07", created_at: "2026-12-07T09:00:00Z", family_id: "family", wallet_id: "a", to_wallet_id: null, member_id: null, note: "Makan", type: "expense" };
 
