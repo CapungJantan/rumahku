@@ -27,3 +27,16 @@ export function debtTotals(list: Pick<Debt, "direction" | "total" | "paid">[]) {
   }
   return { hutang, piutang };
 }
+
+/**
+ * Tanggal tempo berikutnya. Cicilan berulang tiap bulan pada tanggal yang sama,
+ * jadi tempo bulan lalu digeser ke bulan berjalan (dipotong ke akhir bulan).
+ */
+export function nextDue(d: Pick<Debt, "due_date" | "installment">, today: string): string | null {
+  if (!d.due_date) return null;
+  const month = today.slice(0, 7);
+  if (Number(d.installment) <= 0 || d.due_date.slice(0, 7) >= month) return d.due_date;
+  const [y = 0, m = 0] = month.split("-").map(Number);
+  const day = Math.min(Number(d.due_date.slice(8, 10)), new Date(y, m, 0).getDate());
+  return `${month}-${String(day).padStart(2, "0")}`;
+}

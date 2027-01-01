@@ -1,6 +1,7 @@
 import { CashflowChart } from "@/components/app/cashflow-chart";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { debtsQuery, debtTotals } from "@/lib/debts";
+import { debtsQuery, debtTotals, debtRemaining, nextDue } from "@/lib/debts";
+import { Bar, DebtSummary, card, percent, short } from "@/components/app/debt-summary";
 import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
 import { Trash2, BanknoteArrowDown, BanknoteArrowUp, Repeat2 } from "lucide-react";
@@ -156,11 +157,6 @@ function KeuanganPage() {
       .reduce((sum, b) => sum + Number(b.amount), 0);
   }, [unpaidBills]);
 
-  const activeCicilan = useMemo(() => unpaidBills.filter((b) => b.kind === "cicilan"), [unpaidBills]);
-  const upcomingBills = useMemo(() => {
-    const today = toISODate(new Date());
-    return unpaidBills.filter((b) => b.due_date && b.due_date >= today);
-  }, [unpaidBills]);
 
   const kekayaanBersih = totalKas - sisaUtang - cardDebtTotal(walletBalances);
 
@@ -605,36 +601,6 @@ function KeuanganPage() {
           </div>
         )}
 
-        {/* Tagihan & Pengingat Cicilan Mendatang */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between mb-1">
-            <SectionTitle>Tagihan & Utang Berjalan</SectionTitle>
-            <Link to="/utang" className="text-[12px] font-medium text-terra hover:underline">
-              Buka Manajemen Utang →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Card className="p-2 bg-surface border border-line">
-              <span className="text-[11px] text-muted block">Total Utang & Cicilan</span>
-              <span className="text-[14px] font-semibold text-terra mt-0.5 block"><Money value={sisaUtang} /></span>
-              <span className="text-[10px] text-muted mt-1 block">
-                {activeCicilan.length} cicilan aktif
-              </span>
-            </Card>
-
-            <Card className="p-2 bg-surface border border-line">
-              <span className="text-[11px] text-muted block">Jatuh Tempo Terdekat</span>
-              <span className="text-[14px] font-semibold text-ink mt-0.5 block">
-                {upcomingBills[0] ? <Money value={Number(upcomingBills[0].amount)} /> : "Tidak ada"}
-              </span>
-              <span className="text-[10px] text-muted mt-1 block">
-                {upcomingBills[0]?.due_date ? shortDate(parseDate(upcomingBills[0].due_date)) : "Semua tagihan aman"}
-              </span>
-            </Card>
-          </div>
-        </div>
-
         {/* Riwayat Transaksi Terakhir dengan Efek Spotlight */}
         <div>
           <div className="flex items-center justify-between mb-2">
@@ -696,6 +662,40 @@ function KeuanganPage() {
               </div>
             )}
           </Card>
+        </div>
+
+        {/* Kelola Hutang */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <SectionTitle>Kelola hutang</SectionTitle>
+            <Link to="/utang" className="text-[12px] font-medium text-terra hover:underline">
+              Buka Manajemen Utang →
+            </Link>
+          </div>
+          {debtList.some((d) => d.direction !== "piutang") ? (
+            <>
+              <DebtSummary list={debtList} />
+              {debtList.filter((d) => d.direction !== "piutang").map((d) => {
+                const pct = percent(Number(d.paid), Number(d.total));
+                const due = nextDue(d, toISODate(new Date()));
+                return (
+                  <Link key={d.id} to="/utang" className={`${card} block space-y-2`}>
+                    <span className="flex justify-between gap-2 text-[13px] font-bold">
+                      <span className="min-w-0 break-words">{d.party}</span>
+                      <span className="shrink-0">{short(debtRemaining(d))}</span>
+                    </span>
+                    <Bar pct={pct} />
+                    <span className="flex justify-between gap-2 text-[12px]">
+                      <span>{pct}% lunas dari {short(Number(d.total))}</span>
+                      {due && <span className="shrink-0">tempo {shortDate(parseDate(due))}</span>}
+                    </span>
+                  </Link>
+                );
+              })}
+            </>
+          ) : (
+            <Card className="border border-line bg-surface p-4 text-center text-[13px] text-muted">Belum ada catatan hutang.</Card>
+          )}
         </div>
 
         {/* Analisis Arus Kas Bulanan */}
