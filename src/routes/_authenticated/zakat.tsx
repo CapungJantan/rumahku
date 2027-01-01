@@ -383,6 +383,7 @@ function ZakatPage() {
       return;
     }
     toast.success("Tercatat. Semoga berkah.");
+    setShowPay(false);
     setNominal("");
     setPenerima("");
     void qc.invalidateQueries({ queryKey: ["keuangan"] });
@@ -465,151 +466,183 @@ function ZakatPage() {
           <Menu aktif={open} onPick={toggle} />
           {open && (
             <div className="min-w-0 flex-1 space-y-2">
-              <Panel
-                title="Zakat fitrah"
-                sub="Per jiwa, dibayar sebelum salat Idulfitri"
-                open={open === "fitrah"}
-                onToggle={() => toggle("fitrah")}
-              >
-                <Field label="Jumlah jiwa">
-                  <TextInput
-                    inputMode="numeric"
-                    placeholder={String(jumlahJiwa)}
-                    value={jiwa}
-                    onChange={(e) => setJiwa(e.target.value)}
+              <div className={showPay ? "hidden" : "space-y-2"}>
+                <Panel
+                  title="Zakat fitrah"
+                  sub="Per jiwa, dibayar sebelum salat Idulfitri"
+                  open={open === "fitrah"}
+                  onToggle={() => toggle("fitrah")}
+                >
+                  <Field label="Jumlah jiwa">
+                    <TextInput
+                      inputMode="numeric"
+                      placeholder={String(jumlahJiwa)}
+                      value={jiwa}
+                      onChange={(e) => setJiwa(e.target.value)}
+                    />
+                  </Field>
+                  <Result
+                    amount={fitrah}
+                    note={`${jumlahJiwa} jiwa × ${rp(settings.fitrah)}`}
+                    onPay={() => pay("Zakat fitrah", fitrah)}
                   />
-                </Field>
-                <Result
-                  amount={fitrah}
-                  note={`${jumlahJiwa} jiwa × ${rp(settings.fitrah)}`}
-                  onPay={() => pay("Zakat fitrah", fitrah)}
-                />
-              </Panel>
+                </Panel>
 
-              <Panel
-                title="Zakat penghasilan"
-                sub="2,5% jika mencapai nisab bulanan"
-                open={open === "gaji"}
-                onToggle={() => toggle("gaji")}
-              >
-                <Amount label="Penghasilan bulan ini" value={gaji ?? autoGaji} onChange={setGaji} />
-                <Result
-                  amount={penghasilan.zakat}
-                  note={
-                    penghasilan.wajib
-                      ? "Penghasilan × 2,5%"
-                      : `Di bawah nisab ${rp(settings.nisabPenghasilan)}. Belum wajib.`
-                  }
-                  onPay={() => pay("Zakat penghasilan", penghasilan.zakat)}
-                />
-              </Panel>
-
-              <Panel
-                title="Zakat maal"
-                sub="Tabungan, emas, investasi. Nisab 85 gram emas"
-                open={open === "maal"}
-                onToggle={() => toggle("maal")}
-              >
-                <Amount
-                  label="Tabungan dan kas"
-                  value={tabungan ?? autoTabungan}
-                  onChange={setTabungan}
-                />
-                <Field label="Emas (gram)">
-                  <TextInput
-                    inputMode="decimal"
-                    placeholder="0"
-                    value={emas}
-                    onChange={(e) => setEmas(e.target.value)}
+                <Panel
+                  title="Zakat penghasilan"
+                  sub="2,5% jika mencapai nisab bulanan"
+                  open={open === "gaji"}
+                  onToggle={() => toggle("gaji")}
+                >
+                  <Amount
+                    label="Penghasilan bulan ini"
+                    value={gaji ?? autoGaji}
+                    onChange={setGaji}
                   />
-                </Field>
-                <Amount label="Investasi, saham" value={investasi} onChange={setInvestasi} />
-                <Amount
-                  label="Piutang lancar"
-                  value={piutang ?? autoPiutang}
-                  onChange={setPiutang}
-                />
-                <Amount label="Utang jatuh tempo" value={utang ?? autoUtang} onChange={setUtang} />
-                {check("Harta sudah dimiliki 1 tahun (haul)", haul, setHaul)}
-                <Result
-                  amount={maal.zakat}
-                  note={nisabNote(maal, haul)}
-                  onPay={() => pay("Zakat maal", maal.zakat)}
-                />
-              </Panel>
-
-              <Panel
-                title="Zakat dagang"
-                sub="Modal, kas, dan piutang usaha"
-                open={open === "dagang"}
-                onToggle={() => toggle("dagang")}
-              >
-                <Amount label="Nilai stok barang" value={modal} onChange={setModal} />
-                <Amount label="Kas usaha" value={kasDagang} onChange={setKasDagang} />
-                <Amount label="Piutang lancar" value={piutangDagang} onChange={setPiutangDagang} />
-                <Amount label="Utang jatuh tempo" value={utangDagang} onChange={setUtangDagang} />
-                {check("Usaha sudah berjalan 1 tahun (haul)", haulDagang, setHaulDagang)}
-                <Result
-                  amount={dagang.zakat}
-                  note={nisabNote(dagang, haulDagang)}
-                  onPay={() => pay("Zakat dagang", dagang.zakat)}
-                />
-              </Panel>
-
-              <Panel
-                title="Zakat pertanian"
-                sub={`Nisab ${z.NISAB_GABAH_KG} kg gabah, dibayar saat panen`}
-                open={open === "tani"}
-                onToggle={() => toggle("tani")}
-              >
-                <Amount label="Hasil panen (kg)" value={panen} onChange={setPanen} />
-                <Amount label="Harga per kg" value={hargaPanen} onChange={setHargaPanen} />
-                {check("Pengairan berbiaya (5%, jika tidak 10%)", berbiaya, setBerbiaya)}
-                <Result
-                  amount={tani.zakat}
-                  note={
-                    tani.wajib
-                      ? `Nilai panen × ${berbiaya ? 5 : 10}%`
-                      : "Panen di bawah nisab. Belum wajib."
-                  }
-                  onPay={() => pay("Zakat pertanian", tani.zakat)}
-                />
-              </Panel>
-
-              <Panel
-                title="Fidyah"
-                sub="Pengganti puasa bagi yang berhalangan tetap"
-                open={open === "fidyah"}
-                onToggle={() => toggle("fidyah")}
-              >
-                <Field label="Jumlah hari">
-                  <TextInput
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={hari}
-                    onChange={(e) => setHari(e.target.value)}
+                  <Result
+                    amount={penghasilan.zakat}
+                    note={
+                      penghasilan.wajib
+                        ? "Penghasilan × 2,5%"
+                        : `Di bawah nisab ${rp(settings.nisabPenghasilan)}. Belum wajib.`
+                    }
+                    onPay={() => pay("Zakat penghasilan", penghasilan.zakat)}
                   />
-                </Field>
-                <Result
-                  amount={bayarFidyah}
-                  note={`${num(hari)} hari × ${rp(settings.fidyah)}`}
-                  onPay={() => pay("Fidyah", bayarFidyah)}
-                />
-              </Panel>
+                </Panel>
+
+                <Panel
+                  title="Zakat maal"
+                  sub="Tabungan, emas, investasi. Nisab 85 gram emas"
+                  open={open === "maal"}
+                  onToggle={() => toggle("maal")}
+                >
+                  <Amount
+                    label="Tabungan dan kas"
+                    value={tabungan ?? autoTabungan}
+                    onChange={setTabungan}
+                  />
+                  <Field label="Emas (gram)">
+                    <TextInput
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={emas}
+                      onChange={(e) => setEmas(e.target.value)}
+                    />
+                  </Field>
+                  <Amount label="Investasi, saham" value={investasi} onChange={setInvestasi} />
+                  <Amount
+                    label="Piutang lancar"
+                    value={piutang ?? autoPiutang}
+                    onChange={setPiutang}
+                  />
+                  <Amount
+                    label="Utang jatuh tempo"
+                    value={utang ?? autoUtang}
+                    onChange={setUtang}
+                  />
+                  {check("Harta sudah dimiliki 1 tahun (haul)", haul, setHaul)}
+                  <Result
+                    amount={maal.zakat}
+                    note={nisabNote(maal, haul)}
+                    onPay={() => pay("Zakat maal", maal.zakat)}
+                  />
+                </Panel>
+
+                <Panel
+                  title="Zakat dagang"
+                  sub="Modal, kas, dan piutang usaha"
+                  open={open === "dagang"}
+                  onToggle={() => toggle("dagang")}
+                >
+                  <Amount label="Nilai stok barang" value={modal} onChange={setModal} />
+                  <Amount label="Kas usaha" value={kasDagang} onChange={setKasDagang} />
+                  <Amount
+                    label="Piutang lancar"
+                    value={piutangDagang}
+                    onChange={setPiutangDagang}
+                  />
+                  <Amount label="Utang jatuh tempo" value={utangDagang} onChange={setUtangDagang} />
+                  {check("Usaha sudah berjalan 1 tahun (haul)", haulDagang, setHaulDagang)}
+                  <Result
+                    amount={dagang.zakat}
+                    note={nisabNote(dagang, haulDagang)}
+                    onPay={() => pay("Zakat dagang", dagang.zakat)}
+                  />
+                </Panel>
+
+                <Panel
+                  title="Zakat pertanian"
+                  sub={`Nisab ${z.NISAB_GABAH_KG} kg gabah, dibayar saat panen`}
+                  open={open === "tani"}
+                  onToggle={() => toggle("tani")}
+                >
+                  <Amount label="Hasil panen (kg)" value={panen} onChange={setPanen} />
+                  <Amount label="Harga per kg" value={hargaPanen} onChange={setHargaPanen} />
+                  {check("Pengairan berbiaya (5%, jika tidak 10%)", berbiaya, setBerbiaya)}
+                  <Result
+                    amount={tani.zakat}
+                    note={
+                      tani.wajib
+                        ? `Nilai panen × ${berbiaya ? 5 : 10}%`
+                        : "Panen di bawah nisab. Belum wajib."
+                    }
+                    onPay={() => pay("Zakat pertanian", tani.zakat)}
+                  />
+                </Panel>
+
+                <Panel
+                  title="Fidyah"
+                  sub="Pengganti puasa bagi yang berhalangan tetap"
+                  open={open === "fidyah"}
+                  onToggle={() => toggle("fidyah")}
+                >
+                  <Field label="Jumlah hari">
+                    <TextInput
+                      inputMode="numeric"
+                      placeholder="0"
+                      value={hari}
+                      onChange={(e) => setHari(e.target.value)}
+                    />
+                  </Field>
+                  <Result
+                    amount={bayarFidyah}
+                    note={`${num(hari)} hari × ${rp(settings.fidyah)}`}
+                    onPay={() => pay("Fidyah", bayarFidyah)}
+                  />
+                </Panel>
+              </div>
               {showPay && (
                 <div id="bayar" className="space-y-2">
-                  <h3 className="text-[14px] font-semibold">Bayar dan catat</h3>
+                  <div className="flex items-center gap-2 rounded-[20px] bg-sand p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12px] text-muted">{jenis}</p>
+                      <p className="font-num text-[20px] font-semibold text-terra">
+                        {rp(num(nominal))}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowPay(false)}
+                      className="min-h-10 px-2 text-[12px] font-semibold text-terra"
+                    >
+                      Ubah
+                    </button>
+                  </div>
                   <form onSubmit={submit} className="space-y-2">
-                    <Field label="Jenis">
-                      <Select value={jenis} onChange={(e) => setJenis(e.target.value)}>
-                        {JENIS.map((j) => (
-                          <option key={j} value={j}>
-                            {j}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Amount label="Nominal (Rp)" value={nominal} onChange={setNominal} />
+                    {!showPay && (
+                      <>
+                        <Field label="Jenis">
+                          <Select value={jenis} onChange={(e) => setJenis(e.target.value)}>
+                            {JENIS.map((j) => (
+                              <option key={j} value={j}>
+                                {j}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+                        <Amount label="Nominal (Rp)" value={nominal} onChange={setNominal} />
+                      </>
+                    )}
                     <Field label="Penerima">
                       <TextInput
                         placeholder="Kosong: Hamba Allah"
